@@ -204,7 +204,7 @@ class TestSkillFiles(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_skills -v`
-Expected: ERROR。`SKILL_DIR` 还不存在，读目录就报错；原有 285 个用例不受影响
+Expected: ERROR。`SKILL_DIR` 还不存在，读目录就报错；原有 286 个用例不受影响
 
 - [ ] **Step 3: 只建目录，不写 skill**
 
@@ -213,7 +213,7 @@ Expected: ERROR。`SKILL_DIR` 还不存在，读目录就报错；原有 285 个
 - [ ] **Step 4: 跑全部测试，确认状态**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: 7 个新用例都不过（skills 还没写），其余通过（共 292 个用例，2 个跳过）
+Expected: 7 个新用例都不过（skills 还没写），其余通过（共 293 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -545,7 +545,7 @@ class TestCheck(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_scenarios -v`
-Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'`；原有 292 个用例不受影响
+Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'`；原有 293 个用例不受影响
 
 - [ ] **Step 3: 把 `copy_kit()` 挪进 `kitpath.py`，再写测试台**
 
@@ -653,7 +653,7 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS，除了任务 1 那 7 个仍然 ERROR 的（原 292 个 + 新 9 个，共 301 个用例：7 个 ERROR、2 个跳过，其余通过）
+Expected: PASS，除了任务 1 那 7 个仍然 ERROR 的（原 293 个 + 新 9 个，共 302 个用例：7 个 ERROR、2 个跳过，其余通过）
 
 - [ ] **Step 5: 提交**
 
@@ -959,7 +959,7 @@ description: 用于刚装好文档套件、在一个项目里第一次使用的�
 
 - [ ] **Step 3: GREEN**——跑 `doc-init`（用户不在：只出问题和建议）和 `doc-init-filled`（用户已回答：写约定区）。Expected: 都退出 0。
 - [ ] **Step 4: REFACTOR**——同任务 3 Step 4。
-- [ ] **Step 5: 测试**——`python3 -m unittest discover -s tests`。Expected: PASS（301 个用例，2 个跳过）——7 个 skill 都在了，结构测试第一次全过。
+- [ ] **Step 5: 测试**——`python3 -m unittest discover -s tests`。Expected: PASS（302 个用例，2 个跳过）——7 个 skill 都在了，结构测试第一次全过。
 - [ ] **Step 6: 提交**——`git add .claude/skills/doc-init/SKILL.md docs/superpowers/skill-tests/`，`git commit -m "feat(skills): doc-init——安装后的约定访谈"`。
 
 ---
@@ -1019,7 +1019,7 @@ class TestAnalysis(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_docs -v`
-Expected: ERROR（两个文件都还不存在）；原有 301 个用例不受影响
+Expected: ERROR（两个文件都还不存在）；原有 302 个用例不受影响
 
 - [ ] **Step 3: 写两份文档**
 
@@ -1036,7 +1036,7 @@ Expected: ERROR（两个文件都还不存在）；原有 301 个用例不受影
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 301 个 + 新 4 个，共 305 个用例，2 个跳过）
+Expected: PASS（原 302 个 + 新 4 个，共 306 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1104,7 +1104,7 @@ class TestBootstrappedKit(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_bootstrap -v`
-Expected: ERROR（`AGENTS.md` 还不存在）；原有 305 个用例不受影响
+Expected: ERROR（`AGENTS.md` 还不存在）；原有 306 个用例不受影响
 
 - [ ] **Step 3: 自举**（在套件根执行）
 
@@ -1129,7 +1129,7 @@ Expected: 退出 0；全是「跳过 / 不变」。这一步把第 4 步改过�
 - [ ] **Step 6: 最终验证**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 305 个 + 新 2 个，共 307 个用例，2 个跳过）——设计 V1
+Expected: PASS（原 306 个 + 新 2 个，共 308 个用例，2 个跳过）——设计 V1
 
 Run: `python3 tools/doc_kit/doc_lint.py`
 Expected: 没有 error，退出 0——设计 V8（对套件自身）

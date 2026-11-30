@@ -174,7 +174,7 @@ class TestCoreMatchesSource(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestCore` 的用例因为 `core.md` 不存在报错；`TestNoSourceValues` 通过（`kit/` 还是空的）；原有 166 个用例不受影响
+Expected: FAIL / ERROR。`TestCore` 的用例因为 `core.md` 不存在报错；`TestNoSourceValues` 通过（`kit/` 还是空的）；原有 167 个用例不受影响
 
 - [ ] **Step 3: 写 `kit/agents/core.md`**
 
@@ -196,7 +196,7 @@ Run: `DOC_KIT_SOURCE_AGENTS=/home/wangwenrong/work/wangwrtest/IOTEG/IOTEG_HPM/AG
 Expected: PASS（10 个用例，没有跳过）
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 166 个 + 新 9 个通过、新 1 个跳过，共 176 个用例，2 个跳过）
+Expected: PASS（原 167 个 + 新 9 个通过、新 1 个跳过，共 177 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -270,7 +270,7 @@ class TestGitignoreTemplate(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR。三个测试类因为文件不存在报错；原有 176 个用例不受影响
+Expected: ERROR。三个测试类因为文件不存在报错；原有 177 个用例不受影响
 
 - [ ] **Step 3: 写三个文件**
 
@@ -300,7 +300,7 @@ Expected: ERROR。三个测试类因为文件不存在报错；原有 176 个用
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 176 个 + 新 4 个，共 180 个用例，2 个跳过）
+Expected: PASS（原 177 个 + 新 4 个，共 181 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -374,7 +374,7 @@ class TestPresets(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestPresets` 的用例因为目录不存在失败；原有 180 个用例不受影响
+Expected: FAIL / ERROR。`TestPresets` 的用例因为目录不存在失败；原有 181 个用例不受影响
 
 - [ ] **Step 3: 写四个文件**（来源都在 `$SRC/AGENTS.md` 与 `$SRC/docs/开发文档/代码检查/index.md`，只读）
 
@@ -390,7 +390,7 @@ Expected: FAIL / ERROR。`TestPresets` 的用例因为目录不存在失败；�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 180 个 + 新 5 个，共 185 个用例，2 个跳过）
+Expected: PASS（原 181 个 + 新 5 个，共 186 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -464,7 +464,7 @@ class TestSkeletonIndex(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；原有 185 个用例不受影响
+Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；原有 186 个用例不受影响
 
 - [ ] **Step 3: 写五份骨架文档**
 
@@ -481,7 +481,7 @@ Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；原�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 185 个 + 新 3 个，共 188 个用例，2 个跳过）
+Expected: PASS（原 186 个 + 新 3 个，共 189 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -540,7 +540,7 @@ class TestSkeletonTemplates(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR / FAIL。结构测试因为五个文件不存在报错，模板测试因为读不到文件报错；原有 188 个用例不受影响
+Expected: ERROR / FAIL。结构测试因为五个文件不存在报错，模板测试因为读不到文件报错；原有 189 个用例不受影响
 
 - [ ] **Step 3: 写五份骨架文档**
 
@@ -557,7 +557,7 @@ Expected: ERROR / FAIL。结构测试因为五个文件不存在报错，模板�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 188 个 + 新 2 个，共 190 个用例，2 个跳过）
+Expected: PASS（原 189 个 + 新 2 个，共 191 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -617,7 +617,7 @@ class TestSkeletonDirectories(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR / FAIL。八个文件和六个占位都还不存在；原有 190 个用例不受影响
+Expected: ERROR / FAIL。八个文件和六个占位都还不存在；原有 191 个用例不受影响
 
 - [ ] **Step 3: 写八份骨架文档和六个空占位**
 
@@ -635,7 +635,7 @@ Expected: ERROR / FAIL。八个文件和六个占位都还不存在；原有 190
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 190 个 + 新 3 个，共 193 个用例，2 个跳过）
+Expected: PASS（原 191 个 + 新 3 个，共 194 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -714,7 +714,7 @@ Expected: 前两条（文件清单、占位符）通过；后两条很可能**�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 193 个 + 新 4 个，共 197 个用例，2 个跳过）
+Expected: PASS（原 194 个 + 新 4 个，共 198 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -947,7 +947,7 @@ class TestCompose(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: 导入失败，`ModuleNotFoundError: No module named 'install'`；原有 197 个用例不受影响
+Expected: 导入失败，`ModuleNotFoundError: No module named 'install'`；原有 198 个用例不受影响
 
 - [ ] **Step 3: 写 `install.py` 的文件头与文本装配函数**
 
@@ -963,7 +963,7 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'install'`；原�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 197 个 + 新 19 个，共 216 个用例，2 个跳过）
+Expected: PASS（原 198 个 + 新 19 个，共 217 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1119,7 +1119,7 @@ class TestWriteAndBackup(SettingsCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。导入 `install` 成功了，但 `SettingsError` 不存在（模块级没有引用它，所以是各个用例报 `AttributeError`）；原有 216 个用例不受影响
+Expected: FAIL / ERROR。导入 `install` 成功了，但 `SettingsError` 不存在（模块级没有引用它，所以是各个用例报 `AttributeError`）；原有 217 个用例不受影响
 
 - [ ] **Step 3: 先核对钩子写法，再实现**
 
@@ -1131,7 +1131,7 @@ Expected: FAIL / ERROR。导入 `install` 成功了，但 `SettingsError` 不存
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 216 个 + 新 14 个，共 230 个用例，2 个跳过）
+Expected: PASS（原 217 个 + 新 14 个，共 231 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1374,7 +1374,7 @@ class TestSelftest(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。新用例因为函数不存在报 `AttributeError`；原有 230 个用例不受影响
+Expected: FAIL / ERROR。新用例因为函数不存在报 `AttributeError`；原有 231 个用例不受影响
 
 - [ ] **Step 3: 实现**
 
@@ -1388,7 +1388,7 @@ Expected: FAIL / ERROR。新用例因为函数不存在报 `AttributeError`；�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 230 个 + 新 15 个，共 245 个用例，2 个跳过；在 Windows 上多跳过一个）
+Expected: PASS（原 231 个 + 新 15 个，共 246 个用例，2 个跳过；在 Windows 上多跳过一个）
 
 - [ ] **Step 5: 提交**
 
@@ -1521,7 +1521,7 @@ class TestOptions(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestPlan` 因为 `Plan` 不存在报错，其余因为函数不存在报 `AttributeError`；原有 245 个用例不受影响
+Expected: FAIL / ERROR。`TestPlan` 因为 `Plan` 不存在报错，其余因为函数不存在报 `AttributeError`；原有 246 个用例不受影响
 
 - [ ] **Step 3: 实现**
 
@@ -1533,7 +1533,7 @@ Expected: FAIL / ERROR。`TestPlan` 因为 `Plan` 不存在报错，其余因为
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 245 个 + 新 7 个，共 252 个用例，2 个跳过）
+Expected: PASS（原 246 个 + 新 7 个，共 253 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1787,7 +1787,7 @@ class TestIdempotent(InstallCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError`（注意辅助函数 `run_install` 与被测函数同名：测试模块里的是上面这个包装，安装器里的是 `install.run_install`）；子进程场景因为 `install.py` 没有入口、什么都不做而失败；原有 252 个用例不受影响
+Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError`（注意辅助函数 `run_install` 与被测函数同名：测试模块里的是上面这个包装，安装器里的是 `install.run_install`）；子进程场景因为 `install.py` 没有入口、什么都不做而失败；原有 253 个用例不受影响
 
 - [ ] **Step 3: 实现 `read_raw`、`run_install`、`main`**
 
@@ -1854,7 +1854,7 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 252 个 + 新 14 个，共 266 个用例，2 个跳过）
+Expected: PASS（原 253 个 + 新 14 个，共 267 个用例，2 个跳过）
 
 - [ ] **Step 5: 在真套件上只跑 `--dry-run`**（在套件根执行；这一步不写任何文件）
 
@@ -2035,7 +2035,7 @@ Expected: 这 13 条检查的是任务 12 的安装器在设计 5.9 与第 10 �
 - [ ] **Step 4: 跑全部测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 266 个 + 新 13 个，共 279 个用例，2 个跳过）
+Expected: PASS（原 267 个 + 新 13 个，共 280 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -2146,7 +2146,7 @@ class TestUninstall(InstallCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`install.run_uninstall` 不存在报 `AttributeError`；原有 279 个用例不受影响
+Expected: FAIL / ERROR。`install.run_uninstall` 不存在报 `AttributeError`；原有 280 个用例不受影响
 
 - [ ] **Step 3: 实现 `run_uninstall`，给 `parse_args` 加 `--uninstall`，`main` 按它分派**
 
@@ -2159,7 +2159,7 @@ Expected: FAIL / ERROR。`install.run_uninstall` 不存在报 `AttributeError`�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 279 个 + 新 5 个，共 284 个用例，2 个跳过）
+Expected: PASS（原 280 个 + 新 5 个，共 285 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -2204,7 +2204,7 @@ class TestBootstrap(unittest.TestCase):
 - [ ] **Step 2: 跑全部测试**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 284 个 + 新 1 个，共 285 个用例，2 个跳过）。`TestBootstrap` 失败的话按任务 13 Step 2 的办法定性质再处理
+Expected: PASS（原 285 个 + 新 1 个，共 286 个用例，2 个跳过）。`TestBootstrap` 失败的话按任务 13 Step 2 的办法定性质再处理
 
 - [ ] **Step 3: 自检一遍设计 5.9 的安装步骤与卸载段**
 
@@ -2212,7 +2212,7 @@ Expected: PASS（原 284 个 + 新 1 个，共 285 个用例，2 个跳过）。
 
 - [ ] **Step 4: 记进度**
 
-在 `docs/开发文档/记忆/进度记忆.md` 的「已执行」顶部加一条（编号 = 现在最上面那条 + 1；小标签用「用户指令」「结论」「修改」「验证」「未做」「[验收]」；60 行以内）：写明计划 3 做出了什么（模板、预设、骨架、`install.py` 的六部分）、测试数（285 个用例，2 个跳过）、**还没有做的**是真正的自举（`python3 install.py --target .`）——它要等计划 4 把七个 skills 写完，在那份计划的最后一个任务里做。
+在 `docs/开发文档/记忆/进度记忆.md` 的「已执行」顶部加一条（编号 = 现在最上面那条 + 1；小标签用「用户指令」「结论」「修改」「验证」「未做」「[验收]」；60 行以内）：写明计划 3 做出了什么（模板、预设、骨架、`install.py` 的六部分）、测试数（286 个用例，2 个跳过）、**还没有做的**是真正的自举（`python3 install.py --target .`）——它要等计划 4 把七个 skills 写完，在那份计划的最后一个任务里做。
 
 - [ ] **Step 5: 提交**
 

@@ -344,7 +344,7 @@ class TestSelftest(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: `tests/test_hooks.py` 导入失败，`ModuleNotFoundError: No module named 'doc_hooks'`；原有 87 个用例不受影响
+Expected: `tests/test_hooks.py` 导入失败，`ModuleNotFoundError: No module named 'doc_hooks'`；原有 88 个用例不受影响
 
 - [ ] **Step 3: 写 `tools/doc_kit/doc_hooks.py` 的骨架**
 
@@ -358,7 +358,7 @@ Expected: `tests/test_hooks.py` 导入失败，`ModuleNotFoundError: No module n
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 87 个 + 新 19 个，共 106 个用例，1 个跳过）
+Expected: PASS（原 88 个 + 新 19 个，共 107 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -474,7 +474,7 @@ class TestPreCompact(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`TestSessionStart` 的前五个用例与 `TestPreCompact` 的前两个失败（子命令还只会放行）；原有 106 个用例不受影响
+Expected: FAIL。`TestSessionStart` 的前五个用例与 `TestPreCompact` 的前两个失败（子命令还只会放行）；原有 107 个用例不受影响
 
 - [ ] **Step 3: 实现两个子命令与公共的 `resolve_project`**
 
@@ -485,7 +485,7 @@ Expected: FAIL。`TestSessionStart` 的前五个用例与 `TestPreCompact` 的�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 106 个 + 新 10 个，共 116 个用例，1 个跳过）
+Expected: PASS（原 107 个 + 新 10 个，共 117 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -602,7 +602,7 @@ class TestPromptSubmit(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`TestPromptSubmit` 的 8 个用例全部失败（子命令还只会放行）；原有 116 个用例不受影响
+Expected: FAIL。`TestPromptSubmit` 的 8 个用例全部失败（子命令还只会放行）；原有 117 个用例不受影响
 
 - [ ] **Step 3: 实现 prompt-submit**
 
@@ -611,7 +611,7 @@ Expected: FAIL。`TestPromptSubmit` 的 8 个用例全部失败（子命令还�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 116 个 + 新 8 个，共 124 个用例，1 个跳过）
+Expected: PASS（原 117 个 + 新 8 个，共 125 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -736,7 +736,7 @@ class TestPostTool(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`test_lint_error_is_reported_with_exit_2`、两个 `…_is_flagged`、`test_agents_md_is_checked_for_placeholders`、`test_windows_style_path`、`test_root_comes_from_the_file_not_from_cwd` 失败（子命令还只会放行）；其余用例本来就期望放行，会通过；原有 124 个用例不受影响
+Expected: FAIL。`test_lint_error_is_reported_with_exit_2`、两个 `…_is_flagged`、`test_agents_md_is_checked_for_placeholders`、`test_windows_style_path`、`test_root_comes_from_the_file_not_from_cwd` 失败（子命令还只会放行）；其余用例本来就期望放行，会通过；原有 125 个用例不受影响
 
 - [ ] **Step 3: 实现 post-tool**
 
@@ -745,7 +745,7 @@ Expected: FAIL。`test_lint_error_is_reported_with_exit_2`、两个 `…_is_flag
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 124 个 + 新 13 个，共 137 个用例，1 个跳过）
+Expected: PASS（原 125 个 + 新 13 个，共 138 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -935,7 +935,7 @@ class TestStopGuard(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。需要拦截的几个用例失败，`test_rename_entry_does_not_crash`、`test_more_than_ten_files_are_folded`、`test_temp_turn_is_released_and_kept_open`、`test_disabled_releases` 报错（状态没被正确处理）；只期望放行且不检查状态的用例会通过；原有 137 个用例不受影响
+Expected: FAIL / ERROR。需要拦截的几个用例失败，`test_rename_entry_does_not_crash`、`test_more_than_ten_files_are_folded`、`test_temp_turn_is_released_and_kept_open`、`test_disabled_releases` 报错（状态没被正确处理）；只期望放行且不检查状态的用例会通过；原有 138 个用例不受影响
 
 - [ ] **Step 3: 实现 stop 与 `changed_set`**
 
@@ -944,7 +944,7 @@ Expected: FAIL / ERROR。需要拦截的几个用例失败，`test_rename_entry_
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 137 个 + 新 14 个，共 151 个用例，1 个跳过）
+Expected: PASS（原 138 个 + 新 14 个，共 152 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1007,7 +1007,7 @@ class TestSkipAndGuardOn(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。四个用例都失败（两个子命令还只会静默放行）；原有 151 个用例不受影响
+Expected: FAIL。四个用例都失败（两个子命令还只会静默放行）；原有 152 个用例不受影响
 
 - [ ] **Step 3: 实现两个子命令**
 
@@ -1016,7 +1016,7 @@ Expected: FAIL。四个用例都失败（两个子命令还只会静默放行）
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 151 个 + 新 4 个，共 155 个用例，1 个跳过）
+Expected: PASS（原 152 个 + 新 4 个，共 156 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1233,7 +1233,7 @@ class TestHookCommand(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR。`TestHookSettings`、`TestHookCommand` 因为没有 `HOOK_COMMAND_TEMPLATE`、`hook_settings` 等属性报错；原有 155 个用例不受影响
+Expected: ERROR。`TestHookSettings`、`TestHookCommand` 因为没有 `HOOK_COMMAND_TEMPLATE`、`hook_settings` 等属性报错；原有 156 个用例不受影响
 
 - [ ] **Step 3: 实现配置生成**
 
@@ -1243,7 +1243,7 @@ Expected: ERROR。`TestHookSettings`、`TestHookCommand` 因为没有 `HOOK_COMM
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 155 个 + 新 11 个，共 166 个用例，1 个跳过）。`TestHookCommand` 每次子进程 0.1 秒上下，整类几秒内跑完
+Expected: PASS（原 156 个 + 新 11 个，共 167 个用例，1 个跳过）。`TestHookCommand` 每次子进程 0.1 秒上下，整类几秒内跑完
 
 - [ ] **Step 5: 提交**
 
@@ -1262,7 +1262,7 @@ git commit -m "feat(hooks): 钩子配置生成——跨平台 shell form 命令�
 - [ ] **Step 1: 全部测试通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（166 个用例，1 个跳过）
+Expected: PASS（167 个用例，1 个跳过）
 
 - [ ] **Step 2: 把脚本拷进一个临时项目，用安装器将来会写进配置的那条命令原样跑 `selftest`**（在套件根执行）
 

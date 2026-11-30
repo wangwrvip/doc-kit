@@ -32,7 +32,7 @@
 - 不改 IOTEG_HPM 任何已跟踪文件；产物只放 `$KIT`。读 IOTEG_HPM 的文件一律只读；**不要运行** `IOTEG_HPM/tools/doc_symbol_checker.py`（它会覆写已跟踪的 `符号检查报告.json`），也**不要对 IOTEG_HPM 用 `--write-baseline`**。（设计 C5）
 - 退出码：两支脚本都是 `0` 没有 error（符号检查是全部 PASS / SKIP）、`1` 有 error（符号检查是有 FAIL，或规则文件本身有问题）、`2` 用法或配置错误。
 - 注释（IOTEG `AGENTS.md` 规则 6 的 Python 写法）：模块顶部写中文模块 docstring（职责、用法、退出码）；每个函数与类写中文 docstring，列清参数与返回值；模块级常量与关键正则旁注明用途。
-- 3.8 兼容靠两件事保证：类型标注写在 `from __future__ import annotations` 之后；`tests/test_common.py::TestCompat` 用 `ast.parse(..., feature_version=(3, 8))` 检查全部 `.py`。不用 3.9+ 才有的东西：`str.removeprefix` / `removesuffix`、`dict | dict`、`functools.cache`、`math.lcm`。
+- 3.8 兼容靠两件事保证：类型标注写在 `from __future__ import annotations` 之后；`tests/test_common.py::TestCompat` 用 `ast.parse(..., feature_version=(3, 8))` 检查全部 `.py`。不用 3.9+ 才有的东西：`str.removeprefix` / `removesuffix`、`dict | dict`、`functools.cache`、`math.lcm`。`TestCompat` 查得出的是语法；上面这些运行时才暴露的 API 靠评审把关。
 - 性能指标：对 IOTEG_HPM 全量检查 5 秒内（未排除的 .md 共 77 份、最大 678 KB）；单文件 1 秒内。文件内容按路径缓存。
 - 提交：只发生在套件目录自己的 git 仓库里（执行前确认 `$KIT` 已单独 `git init`）。**绝不向外层 IOTEG_HPM 仓库提交或暂存任何东西。**如果 `$KIT` 没有建仓，把每个任务的「提交」步骤换成「在 `docs/开发文档/记忆/进度记忆.md` 的「已执行」顶部记一条」，评审时用改动前后的文件副本代替 diff。
 - 设计 5.1 的文件清单之外，本计划多了一个内部模块 `tools/doc_kit/doc_common.py`（三个脚本与后面的钩子、安装器共用：读配置、找文档根、容错读文本、排除项匹配）。它属于设计第 8 节「实现者可以自己定的」里的脚本内部结构，会被安装器随 `tools/doc_kit/` 一起复制。
@@ -423,6 +423,8 @@ class TestConfig(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write('{"docs_root": "docs"}')
         self.assertEqual(doc_common.load_config(self.root, path)["docs_root"], "docs")
+        with self.assertRaises(doc_common.ConfigError):          # 显式给出的文件不存在：不能悄悄回落到默认值
+            doc_common.load_config(self.root, os.path.join(self.root, "不存在.json"))
 
 
 class TestPaths(unittest.TestCase):
@@ -571,7 +573,7 @@ SKELETON_FILES = (
 几个签名定不下来的点：
 
 - `fnmatch_path` 把模式翻译成正则后用 `fullmatch`：`**/` → `(?:.*/)?`；其余位置的 `**` → `.*`；`*` → `[^/]*`；`?` → `[^/]`；别的字符 `re.escape`。
-- `load_config`：配置文件不存在 → 返回默认值；存在但读不出、不是 JSON、不是对象 → `ConfigError`，消息以「配置文件」开头并带路径与原因；`rules` 不是字典，或它的值不在 `error` / `warning` / `off` 里 → `ConfigError`（规则号是否认识由 `doc_lint` 判断）。读取时容忍 BOM。
+- `load_config`：没有给 `config_file` 时读默认路径，默认路径上没有文件 → 返回默认值；显式给了 `config_file` 而那个文件不存在 → `ConfigError`（路径打错不能悄悄按默认值跑）；文件存在但读不出、不是 JSON、不是对象 → `ConfigError`，消息以「配置文件」开头并带路径与原因；`rules` 不是字典，或它的值不在 `error` / `warning` / `off` 里 → `ConfigError`（规则号是否认识由 `doc_lint` 判断）。读取时容忍 BOM。
 - `read_text`：先去掉 UTF-8 BOM，按 UTF-8 严格解码，失败返回 `None`；成功后把 `\r\n` 和单独的 `\r` 都换成 `\n`。
 - `iter_md_files`：`os.walk` 文档根，跳过被排除的文件与不是 `.md` 的文件；被整体排除的目录（例如 `资料/` 下有 1.5 万个文件）可以直接剪枝，不再往下走。
 - `rel_posix`：两个路径先 `os.path.normpath(os.path.abspath(...))`，用 `os.path.commonpath` 判断是否在 `base` 下。
@@ -602,9 +604,10 @@ git commit -m "feat(common): 配置、路径、排除项与容错读文本的共
 
   ```text
   Rule = collections.namedtuple("Rule", "id name default_level scope run")
-  #   run(ctx, path=None) -> Iterable[(line: int | None, message: str, default_level: str)]
-  #   scope == "project"：只在全量模式跑
-  #   scope == "file"：全量模式对每个未排除的 .md 跑一次；单文件模式对给定文件跑一次（不适用就返回空）
+  #   scope == "file"：run(ctx, path) -> Iterable[(line: int | None, message: str, default_level: str)]
+  #     全量模式对每个未排除的 .md 跑一次；单文件模式对给定文件跑一次（不适用就返回空）
+  #   scope == "project"：run(ctx) -> Iterable[(path, line, message, default_level)]，只在全量模式跑；
+  #     path 是这条发现所属文件的绝对路径（报「文件缺失」时是它本该在的路径），一条发现只说一个文件
   RULES: dict                 # 规则号 -> Rule，由 RULE_TABLE（按编号排列的元组）生成；本任务之后 RULE_TABLE 还是空的
   READ_RULE_ID = "READ"       # 伪规则：文件无法解码。恒为 warning，不能配置，不能关闭
 
@@ -619,7 +622,8 @@ git commit -m "feat(common): 配置、路径、排除项与容错读文本的共
   def lint_project(project_root, config=None, *, only=None, ignore_baseline=False) -> dict
   def lint_files(project_root, files, config=None, *, only=None, ignore_baseline=False) -> dict
   #   都返回 {"errors": int, "warnings": int, "suppressed": int, "findings": [Finding, …]}
-  #   findings 按 (file, line, rule) 排序；file 是相对 project_root 的 POSIX 路径
+  #   findings 按 (file, line or 0, rule) 排序：没有行号的发现（line 是 None）排在同一文件的最前面；
+  #   file 是相对 project_root 的 POSIX 路径
   #   config 给 None 时用 load_config(project_root)；only 是规则号的集合
   def finding_key(finding) -> str      # "规则号|文件|消息"，基线键，不含行号
   def write_baseline(project_root, config=None) -> str   # 写 tools/doc_kit/lint_baseline.json，返回路径
@@ -675,6 +679,8 @@ def run_cli(args):
 
 
 class TestFramework(unittest.TestCase):
+    # 本类的调用一律带 only={"X99"}：后面任务加进来的规则（S01、S03 等）会对这里的简易夹具报问题，
+    # 那与本类要验证的框架行为无关；「全部规则一起跑」由后面各个规则自己的测试类去验。
     def setUp(self):
         self.root = kitpath.make_project(
             {"index.md": "# 入口\nTODO-TEST 甲\n", "记忆/进度记忆.md": "TODO-TEST 乙\nTODO-TEST 丙\n",
@@ -703,19 +709,31 @@ class TestFramework(unittest.TestCase):
         return kitpath.doc_path(self.root, rel)
 
     def test_project_mode_runs_file_rules_on_every_doc(self):
-        res = doc_lint.lint_project(self.root)
+        res = doc_lint.lint_project(self.root, only={"X99"})
         self.assertEqual(kitpath.hits(res), [("X99", 2), ("X99", 1), ("X99", 2)])
         self.assertEqual((res["errors"], res["warnings"], res["suppressed"]), (0, 3, 0))
         self.assertEqual(res["findings"][0], {"rule": "X99", "level": "warning",
                                               "file": "docs/开发文档/index.md", "line": 2,
                                               "message": "发现 TODO-TEST"})
 
+    def test_project_rule_and_findings_without_line(self):
+        def whole(ctx, path=None):                 # project 规则：每份文档报一条，用四元组带自己的路径
+            for p in ctx.md_files():
+                yield (p, None, "整份文档的发现", "warning")
+        doc_lint.RULES["X98"] = doc_lint.Rule("X98", "测试用整文件规则", "warning", "project", whole)
+        self.addCleanup(doc_lint.RULES.pop, "X98", None)
+        res = doc_lint.lint_project(self.root, only={"X98", "X99"})
+        self.assertEqual(res["findings"][0]["file"], "docs/开发文档/index.md")
+        self.assertEqual(kitpath.hits(res),                      # 没有行号的发现排在本文件最前面
+                         [("X98", None), ("X99", 2), ("X98", None), ("X99", 1), ("X99", 2)])
+
     def test_file_mode_runs_only_the_given_file(self):
-        res = doc_lint.lint_files(self.root, [self.doc("index.md")])
+        res = doc_lint.lint_files(self.root, [self.doc("index.md")], only={"X99"})
         self.assertEqual(kitpath.hits(res), [("X99", 2)])
 
     def test_file_mode_skips_excluded_files(self):
-        res = doc_lint.lint_files(self.root, [self.doc("资料/x.md"), self.doc("详细设计/_模板_模块README.md")])
+        res = doc_lint.lint_files(self.root, [self.doc("资料/x.md"), self.doc("详细设计/_模板_模块README.md")],
+                                  only={"X99"})
         self.assertEqual(res["findings"], [])
 
     def test_level_off_and_only(self):
@@ -723,37 +741,37 @@ class TestFramework(unittest.TestCase):
         with self.assertRaises(doc_common.ConfigError):
             doc_lint.lint_project(self.root, only={"NOPE"})
         kitpath.write_config(self.root, {"rules": {"X99": "off"}})
-        self.assertEqual(doc_lint.lint_project(self.root)["findings"], [])
+        self.assertEqual(doc_lint.lint_project(self.root, only={"X99"})["findings"], [])
 
     def test_baseline_suppresses_and_ignore_shows(self):
-        self.assertEqual(len(doc_lint.lint_project(self.root)["findings"]), 3)
+        self.assertEqual(len(doc_lint.lint_project(self.root, only={"X99"})["findings"]), 3)
         path = doc_lint.write_baseline(self.root)
         self.assertEqual(os.path.basename(path), "lint_baseline.json")
-        res = doc_lint.lint_project(self.root)
+        res = doc_lint.lint_project(self.root, only={"X99"})
         self.assertEqual((res["findings"], res["suppressed"]), ([], 3))
-        self.assertEqual(len(doc_lint.lint_project(self.root, ignore_baseline=True)["findings"]), 3)
+        self.assertEqual(len(doc_lint.lint_project(self.root, only={"X99"}, ignore_baseline=True)["findings"]), 3)
 
     def test_baseline_ignores_line_numbers(self):
         doc_lint.write_baseline(self.root)
         with open(self.doc("index.md"), "w", encoding="utf-8") as fh:
             fh.write("\n# 入口\nTODO-TEST 甲\n")
-        moved = doc_lint.lint_project(self.root, ignore_baseline=True)["findings"]
+        moved = doc_lint.lint_project(self.root, only={"X99"}, ignore_baseline=True)["findings"]
         self.assertEqual(moved[0]["line"], 3)
-        self.assertEqual(doc_lint.lint_project(self.root)["findings"], [])
+        self.assertEqual(doc_lint.lint_project(self.root, only={"X99"})["findings"], [])
 
     def test_corrupt_baseline_is_ignored_with_notice(self):
         with open(os.path.join(self.root, "tools", "doc_kit", "lint_baseline.json"), "w", encoding="utf-8") as fh:
             fh.write("{oops")
-        code, out, err = run_cli(["--root", self.root])
+        code, out, err = run_cli(["--root", self.root, "--only", "X99"])
         self.assertEqual((code, "TODO-TEST" in out, "基线" in err), (0, True, True))
 
     def test_cli_exit_codes_and_json(self):
-        self.assertEqual(run_cli(["--root", self.root])[0], 0)             # X99 配成了 warning
-        code, out, _ = run_cli(["--root", self.root, "--json"])
+        self.assertEqual(run_cli(["--root", self.root, "--only", "X99"])[0], 0)             # X99 配成了 warning
+        code, out, _ = run_cli(["--root", self.root, "--only", "X99", "--json"])
         data = json.loads(out)
         self.assertEqual((code, sorted(data)), (0, ["errors", "findings", "suppressed", "warnings"]))
         self.assertEqual(sorted(data["findings"][0]), ["file", "level", "line", "message", "rule"])
-        self.assertEqual(run_cli(["--root", self.root, "--strict"])[0], 1)
+        self.assertEqual(run_cli(["--root", self.root, "--only", "X99", "--strict"])[0], 1)
         self.assertEqual(run_cli(["--root", self.root, "--only", "NOPE"])[0], 2)
         path = kitpath.write_config(self.root, {})
         with open(path, "w", encoding="utf-8") as fh:
@@ -781,7 +799,7 @@ class TestFramework(unittest.TestCase):
     def test_undecodable_file_reports_read_warning(self):
         with open(self.doc("坏文件.md"), "wb") as fh:
             fh.write(b"\xff\xfe\x00")
-        res = doc_lint.lint_project(self.root)
+        res = doc_lint.lint_project(self.root, only={"X99"})      # READ 伪规则不受 only 影响，照常登记
         self.assertIn(("READ", None), kitpath.hits(res))
         self.assertEqual(res["errors"], 0)
 ```
@@ -793,7 +811,7 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'doc_lint'`
 
 - [ ] **Step 3: 写 `tools/doc_kit/doc_lint.py` 的框架部分**
 
-模块顶部 `from __future__ import annotations`。`RULE_TABLE` 先留空元组，`RULES = {r.id: r for r in RULE_TABLE}`。命令行这一版只实现 `--root`、`--config`、`--json`、`--only`、`--strict`、`--quiet-warnings`、`--ignore-baseline`、`--write-baseline`（`--file`、`--staged`、`init-config` 在任务 11 加）。签名定不下来的点：
+模块顶部 `from __future__ import annotations`。`RULE_TABLE` 先留空元组，`RULES = {r.id: r for r in RULE_TABLE}`。命令行这一版只实现 `--root`（不给时用当前目录）、`--config`、`--json`、`--only`、`--strict`、`--quiet-warnings`、`--ignore-baseline`、`--write-baseline`（`--file`、`--staged`、`init-config` 在任务 11 加）。签名定不下来的点：
 
 - **级别的决定**：`ctx.levels` 里配了 `off` → 这条规则不跑；配了 `error` / `warning` → 这条规则的所有发现都用配置的级别；没配 → 用发现自带的默认级别。`READ` 恒为 `warning`。
 - **配置校验**：`config["rules"]` 里出现 `RULES` 没有的规则号，或 `only` 里有不认识的规则号 → 抛 `doc_common.ConfigError`，消息里带那个规则号。级别取值的校验在 `doc_common.load_config` 里已经做了。
@@ -801,12 +819,12 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'doc_lint'`
 - **`lint_files`**：对每个给定路径先把 `\` 换成 `/` 并转成绝对路径；不是 `.md`、或不存在、或在文档根下但被排除、或既不在文档根下也不是项目根的 `AGENTS.md` / `CLAUDE.md` → 跳过；其余的跑全部 `scope == "file"` 的规则（规则自己判断适不适用）。
 - **基线**：文件是 `<项目根>/tools/doc_kit/lint_baseline.json`，内容 `{"version": 1, "keys": [发现键, …]}`（已排序）。默认把键在基线里的发现计入 `suppressed` 而不放进 `findings`；`--ignore-baseline` 时全部照报。基线文件读不出来或不是 JSON → 当作没有基线，往 stderr 写一句含「基线」的提示。`write_baseline` 把当前全部发现（无视已有基线）的键写进去，这是全脚本唯一的写文件入口（任务 11 的 `init-config` 除外）。
 - **文本输出**（`format_text`）：每条发现一行，`文件:行: [规则号 级别] 说明`；没有行号的写成 `文件: [规则号 级别] 说明`；最后一行 `汇总：N error，M warning，K 条被基线抑制`。`quiet_warnings=True` 时不列 warning 的行，汇总照常。
-- **`main`**：退出码 = 有 error → 1；没有 error 但 `--strict` 且有 warning → 1；否则 0。`ConfigError` 与 argparse 的用法错误都把原因写到 stderr 并**返回** 2（不抛 `SystemExit`）。`--only` 是逗号分隔的规则号。`--write-baseline` 写完后把路径打印出来。
+- **`main`**：退出码 = 有 error → 1；没有 error 但 `--strict` 且有 warning → 1；否则 0。`ConfigError` 与 argparse 的用法错误都把原因写到 stderr 并**返回** 2（不抛 `SystemExit`）。`--only` 是逗号分隔的规则号。`--write-baseline`：把基线写好后，只把基线文件的路径打印到 stdout，不打印报告，退出 0（这一步的目的是写基线，不是报告问题）。`--config` 显式给的文件不存在时，`load_config` 抛的 `ConfigError` 同样走「返回 2」。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 16 个 + 新 10 个，共 26 个用例）
+Expected: PASS（原 16 个 + 新 11 个，共 27 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -922,11 +940,11 @@ class TestHeadings(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestS01`、`TestS02`、`TestS03` 因为「规则号不认识：S01」报错，`TestHeadings` 因为没有 `headings` 属性报错；原有 26 个用例不受影响
+Expected: FAIL / ERROR。`TestS01`、`TestS02`、`TestS03` 因为「规则号不认识：S01」报错，`TestHeadings` 因为没有 `headings` 属性报错；原有 27 个用例不受影响
 
 - [ ] **Step 3: 实现三条规则与两个辅助函数**
 
-- **S01**（全量模式）：`doc_common.SKELETON_FILES` 共 24 项，其中 18 项是 `.md`。S01 只检查这 18 项，按固定路径看文件在不在，不看排除项（设计 5.6 里唯一的例外）。缺 `index.md`、`记忆/经验记忆.md`、`记忆/进度记忆.md` → error；缺其余骨架文档（含两个 `_模板` 文件和草稿本）→ warning。每个缺失文件一条发现，没有行号，说明里带「重跑安装器」。
+- **S01**（全量模式）：`doc_common.SKELETON_FILES` 共 24 项，其中 18 项是 `.md`。S01 只检查这 18 项，按固定路径看文件在不在，不看排除项（设计 5.6 里唯一的例外）。缺 `index.md`、`记忆/经验记忆.md`、`记忆/进度记忆.md` → error；缺其余骨架文档（含两个 `_模板` 文件和草稿本）→ warning。每个缺失文件一条发现，用四元组 `(它本该在的绝对路径, None, 说明, 级别)`（见任务 3 的 `Rule` 注释），说明里带「重跑安装器」。
 - **S02**（单文件规则，只对 `记忆/经验记忆.md` 生效）：取二级标题，「使用说明」「目录索引」「主题路由表」「用户设定」四个前缀各找一次；某个前缀没有任何二级标题以它开头 → 一条 error，说明里写出缺的是哪一章。文件不存在或读不出来 → 不报（缺文件归 S01 管）。
 - **S03**（单文件规则，只对 `记忆/进度记忆.md` 生效）：三个二级标题「正在执行」「计划执行」「已执行」必须按这个顺序出现。缺一章 → 一条 error；都齐全但顺序不对 → 一条 error。
 - **`strip_code`**：先处理围栏代码块（行首连续三个及以上的反引号或 `~` 开始，到同样字符的围栏行为止，连围栏行一起挖掉），再处理剩下的反引号行内代码。结果与原文等长、换行位置相同。后面的规则凡是要「跳过代码」都用它，不要再各写一套。
@@ -936,7 +954,7 @@ Expected: FAIL / ERROR。`TestS01`、`TestS02`、`TestS03` 因为「规则号不
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 26 个 + 新 10 个，共 36 个用例）
+Expected: PASS（原 27 个 + 新 10 个，共 37 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -986,7 +1004,7 @@ class TestIterLinks(unittest.TestCase):
             "[e](h%20i.md)",
         ])
         self.assertEqual([(lk.line, lk.target) for lk in doc_lint.iter_links(text)],
-                         [(1, "b.md"), (5, "e f.md#x"), (6, "g.png"), (7, "h%20i.md")])
+                         [(1, "b.md"), (6, "e f.md#x"), (7, "g.png"), (8, "h%20i.md")])
 
 
 class TestSlugify(unittest.TestCase):
@@ -1056,7 +1074,7 @@ class TestRealAnchors(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestIterLinks`、`TestSlugify` 因为没有对应函数报错；`TestL01`、`TestL02` 因为「规则号不认识」报错；原有 36 个用例不受影响
+Expected: FAIL / ERROR。`TestIterLinks`、`TestSlugify` 因为没有对应函数报错；`TestL01`、`TestL02` 因为「规则号不认识」报错；原有 37 个用例不受影响
 
 - [ ] **Step 3: 实现链接解析与两条规则**
 
@@ -1069,7 +1087,7 @@ Expected: FAIL / ERROR。`TestIterLinks`、`TestSlugify` 因为没有对应函�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 36 个 + 新 5 个，共 41 个用例）
+Expected: PASS（原 37 个 + 新 5 个，共 42 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1094,10 +1112,11 @@ git commit -m "feat(lint): 相对链接目标存在、锚点可解析（L01、L0
   def linked_files(ctx) -> set          # 从文档根 index.md 出发，沿相对链接可达的文件（绝对路径）
   def is_linked_by_any(ctx, path) -> bool   # 有没有别的未排除 .md 链接到 path（不算它自己链接自己）
   Rule("I01", "索引可达性", "error", "project", _i01)
-  Rule("I02", "索引体量预算", "warning", "file", _i02)   # 只对文件名是 index.md 的文档生效
+  Rule("I02", "索引体量预算", "warning", "project", _i02)
+  #   project 规则：全量模式遍历未排除的文档，只查文件名是 index.md 的；规格 5.6 规定单文件模式不跑
   ```
 
-  `lint_files` 从本任务起多一个特例（设计 5.6「单文件模式」）：给定的文件在文档根下、是 `.md`、不是文档根自己的 `index.md`、且 `is_linked_by_any` 为假 → 加一条 I01 发现（没有行号）。
+  `lint_files` 从本任务起多一个特例（设计 5.6「单文件模式」）：给定的文件在文档根下、是 `.md`、不是文档根自己的 `index.md`、且 `is_linked_by_any` 为假 → 加一条 I01 发现（没有行号）。这条特例也算 I01 的一次发现：`only` 给了且不含 I01、或 `levels["I01"]` 是 `off` 时不加；级别按 I01 的配置定。
 
 - [ ] **Step 1: 写失败测试**（追加到 `tests/test_lint.py` 末尾）
 
@@ -1151,19 +1170,19 @@ class TestI02(RuleCase, unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestI01`、`TestI02` 因为「规则号不认识」报错；原有 41 个用例不受影响
+Expected: FAIL / ERROR。`TestI01`、`TestI02` 因为「规则号不认识」报错；原有 42 个用例不受影响
 
 - [ ] **Step 3: 实现两条规则与单文件特例**
 
 - **`linked_files`**：从 `<文档根>/index.md` 出发做广度优先搜索。只走进未被排除的 `.md` 文件（不读被排除文件的内容）；`resolve_target` 得到的路径用 `os.path.normpath` 归一化之后比较。
-- **I01**（全量模式）：`index.md` 不存在就什么都不报（缺文件归 S01 管）；否则 `ctx.md_files()` 里每个不在 `linked_files` 里的文件报一条 error，说明「没有从 index.md 链接到本文档」。
+- **I01**（全量模式）：`index.md` 不存在就什么都不报（缺文件归 S01 管）；否则 `ctx.md_files()` 里每个不在 `linked_files` 里的文件报一条 error（四元组，带该文件的绝对路径），说明「没有从 index.md 链接到本文档」。
 - **单文件特例**：改 `lint_files`，按 Interfaces 里写的条件加 I01 发现。`is_linked_by_any` 遍历 `ctx.md_files()` 里除它以外的文档，看有没有链接解析到这个文件。
-- **I02**：文件名是 `index.md` 才生效。超过 `limits.index_line_chars`（默认 200）字符的行 → 整个文件汇总成一条 warning（说明里写有几行、最长多少字符）；全文超过 `limits.index_file_chars`（默认 20000）字符 → 另报一条。字符数按 `len()` 计，不含换行。
+- **I02**（project 规则）：遍历 `ctx.md_files()`，文件名是 `index.md` 的才查，每条发现用四元组带该文件的绝对路径。超过 `limits.index_line_chars`（默认 200）字符的行 → 整个文件汇总成一条 warning（说明里写有几行、最长多少字符）；全文超过 `limits.index_file_chars`（默认 20000）字符 → 另报一条。字符数按 `len()` 计，不含换行。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 41 个 + 新 6 个，共 47 个用例）
+Expected: PASS（原 42 个 + 新 6 个，共 48 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1239,7 +1258,7 @@ class TestT01(RuleCase, unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestD01`、`TestT01` 因为「规则号不认识」报错；原有 47 个用例不受影响
+Expected: FAIL / ERROR。`TestD01`、`TestT01` 因为「规则号不认识」报错；原有 48 个用例不受影响
 
 - [ ] **Step 3: 实现两条规则**
 
@@ -1249,7 +1268,7 @@ Expected: FAIL / ERROR。`TestD01`、`TestT01` 因为「规则号不认识」报
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 47 个 + 新 3 个，共 50 个用例）
+Expected: PASS（原 48 个 + 新 3 个，共 51 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1320,7 +1339,7 @@ class TestM01(RuleCase, unittest.TestCase):
 
 class TestM02(RuleCase, unittest.TestCase):
     RULE, LEVEL = "M02", "warning"
-    NO_CRITERION = "- 2026-11-27：**结论**：没有任何判据词的条目\n"
+    NO_CRITERION = "- 2026-11-27：**结论**：只有结论的条目\n"      # 八个默认关键词一个都不出现
     CASES = [
         ("没有判据", {"记忆/经验记忆.md": kitpath.memory_md(("开发经验", NO_CRITERION))},
          [("M02", kitpath.line_of(kitpath.memory_md(("开发经验", NO_CRITERION)), "**结论**"))]),
@@ -1354,19 +1373,20 @@ class TestM04(RuleCase, unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestM01`~`TestM04` 因为「规则号不认识」报错；原有 50 个用例不受影响
+Expected: FAIL / ERROR。`TestM01`~`TestM04` 因为「规则号不认识」报错；原有 51 个用例不受影响
 
 - [ ] **Step 3: 实现四条规则**
 
 - **M01**：每个主题章节里顶格的 `- ` 行必须匹配 `ENTRY_RE`，不匹配就在那一行报 error。
 - **M02**：每个条目的范围里（含缩进续行）没有任何一个 `config["memory_keywords"]` 里的词，就在条目首行报 warning。
-- **M03**：每个主题章节，在「目录索引」一章的正文里必须有一个纯锚点链接 `#<slugify(章节标题)>`；没有就在章节标题行报 error，说明里带章节名。
-- **M04**：在「主题路由表」一章的正文里，逐行看以 `|` 开头的行，跳过表头（第一行）和分隔行（单元格都是 `-` 组成）。把每行拆成单元格（去掉首尾空白），每个单元格再按 `、` `，` `,` 拆成若干项。这一行只要有**某一项**是某个二级标题的前缀（相等也算）就算通过；一项都对不上就在这一行报 warning。
+- **M03**：每个主题章节，在「目录索引」一章的正文里（章节同样按二级标题前缀找）必须有一个纯锚点链接 `#<slugify(章节标题)>`；没有就在章节标题行报 error，说明里带章节名。
+- **M04**：在「主题路由表」一章的正文里（章节按二级标题**前缀**识别，实际标题是「主题路由表（按场景跳转）」：先用 `headings()` 找到那个标题的完整文字，再用 `section_body` 取正文范围），逐行看以 `|` 开头的行，跳过表头（第一行）和分隔行（单元格都是 `-` 组成）。把每行拆成单元格（去掉首尾空白），每个单元格再按 `、` `，` `,` 拆成若干项。这一行只要有**某一项**是某个二级标题的前缀（相等也算）就算通过；一项都对不上就在这一行报 warning。
+- **顺手归一**（改完重跑全部用例）：任务 4 的 S02 / S03 里写死的 `记忆/经验记忆.md`、`记忆/进度记忆.md` 和四个章节前缀，改成用本任务的 `MEMORY_DOC`、`PROGRESS_DOC`、`REQUIRED_MEMORY_CHAPTERS`——同一份取值只留一处。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 50 个 + 新 4 个，共 54 个用例）
+Expected: PASS（原 51 个 + 新 4 个，共 55 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1393,12 +1413,12 @@ git commit -m "feat(lint): 经验条目格式、带判据、章节与目录索�
                         re.compile(r"^-\s*(\d+)：(\d{4}-\d{2}-\d{2})"))     # 旧写法（只给 warning）
   def progress_entries(text) -> list   # 「已执行」里的条目：[(编号, 是否旧写法, 首行行号, 末行行号), …]
   Rule("M05", "进度条目与编号", "error", "file", _m05)    # 编号重复 error；编号变大、旧写法 warning
-  Rule("M06", "已执行条数", "warning", "file", _m06)
+  Rule("M06", "已执行条数", "warning", "project", _m06)   # 规格 5.6：单文件模式不跑
   Rule("M07", "单条进度体量", "warning", "file", _m07)
   Rule("M08", "经验记忆体量", "warning", "file", _m08)
   ```
 
-  M05~M07 只对 `记忆/进度记忆.md` 的「已执行」一章生效，M08 只对 `记忆/经验记忆.md` 生效。条目的范围：从匹配 `PROGRESS_ENTRY_RES` 的行起，到下一个条目或下一个二级及更高级标题的上一行为止。
+  M05、M07 是单文件规则，只对 `记忆/进度记忆.md` 的「已执行」一章生效；M06 是 project 规则（规格 5.6 规定单文件模式不跑），全量模式下对 `记忆/进度记忆.md` 查一次，发现用四元组带它的绝对路径；M08 只对 `记忆/经验记忆.md` 生效。条目的范围：从匹配 `PROGRESS_ENTRY_RES` 的行起，到下一个条目或下一个二级及更高级标题的上一行为止。
 
 - [ ] **Step 1: 写失败测试**（追加到 `tests/test_lint.py` 末尾）
 
@@ -1485,19 +1505,19 @@ class TestM08(RuleCase, unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestM05`~`TestM08` 因为「规则号不认识」报错；原有 54 个用例不受影响
+Expected: FAIL / ERROR。`TestM05`~`TestM08` 因为「规则号不认识」报错；原有 55 个用例不受影响
 
 - [ ] **Step 3: 实现四条规则**
 
 - **M05**：按 `progress_entries` 的顺序过一遍。编号与前面出现过的重复 → 在这一条的首行报 error；编号比上一条大 → 在这一条的首行报 warning；旧写法 → 在首行报 warning。
-- **M06**：条目数超过 `limits.progress_entries`（默认 100）→ 一条 warning，没有行号。
-- **M07**：某一条的行数（末行 − 首行 + 1）超过 `limits.progress_entry_lines`（默认 60）→ 在首行报 warning，说明里写「细节下沉到检查文档 / 任务文档」。
+- **M06**（project 规则）：`ctx.md_files()` 里有 `记忆/进度记忆.md` 时，条目数超过 `limits.progress_entries`（默认 100）→ 一条 warning，没有行号（四元组）。
+- **M07**：行号按 `text.splitlines()` 的结果计（文件末尾因换行产生的空串不算一行）。某一条的行数（末行 − 首行 + 1）超过 `limits.progress_entry_lines`（默认 60）→ 在首行报 warning，说明里写「细节下沉到检查文档 / 任务文档」。
 - **M08**：全文行数超过 `limits.memory_total_lines`（默认 2000）→ 一条 warning，没有行号；某个二级章节的正文行数超过 `limits.memory_chapter_lines`（默认 400）→ 在该章节标题行报 warning。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 54 个 + 新 8 个，共 62 个用例）
+Expected: PASS（原 55 个 + 新 8 个，共 63 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1521,7 +1541,7 @@ git commit -m "feat(lint): 进度条目与编号、条数、单条体量、经�
   def git_output(project_root, *args) -> tuple    # (退出码, 标准输出文本)；命令统一是 git -C <项目根> --no-optional-locks …
   Rule("M09", "草稿本不入库", "error", "project", _m09)   # 被 git 跟踪 error；存在但没被忽略 warning
   CHECK_DOC_GLOB = "代码检查/src/**"
-  CHECK_ID_RE = re.compile(r"^[A-Za-z]+\d+$")             # 问题编号，如 N13、A7
+  CHECK_ID_RE = re.compile(r"^[A-Z]\d+$")                   # 问题编号：一个大写字母加数字，如 N13、A7；STM32、GPIO2 这类不算
   def check_issue_ids(text) -> list    # 检查文档里的问题编号：[(编号, 行号), …]，来自三级标题「### <编号> …」
   Rule("C01", "检查文档编号唯一", "error", "file", _c01)
   Rule("C02", "决策项引用有效", "warning", "file", _c02)
@@ -1565,7 +1585,7 @@ CHECK_DOC = """# application.cpp 代码检查
 | 问题编号 | 问题 | 用户决定 |
 | --- | --- | --- |
 | N1 | 是否修 | 待定 |
-| STM32 上的行为另议 |  |  |
+| STM32 | 中断里的行为另议 |  |
 - N9：是否处理未用参数
 
 ### N1 缺少判空（中）【待决策】
@@ -1597,7 +1617,7 @@ class TestC02(unittest.TestCase):
         return doc_lint.lint_project(root, only={"C02"})["findings"]
 
     def test_reference_to_missing_number_is_warning(self):
-        text = CHECK_DOC.replace("| STM32 上的行为另议 |  |  |", "| N3 | 另一件事 | 待定 |")
+        text = CHECK_DOC.replace("| STM32 | 中断里的行为另议 |  |", "| N3 | 另一件事 | 待定 |")
         found = self.findings(text)
         self.assertEqual(kitpath.hits(found),
                          [("C02", kitpath.line_of(text, "| N3 |")), ("C02", kitpath.line_of(text, "- N9："))])
@@ -1616,18 +1636,18 @@ class TestC02(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestM09`、`TestC01`、`TestC02` 因为「规则号不认识」报错；原有 62 个用例不受影响
+Expected: FAIL / ERROR。`TestM09`、`TestC01`、`TestC02` 因为「规则号不认识」报错；原有 63 个用例不受影响
 
 - [ ] **Step 3: 实现三条规则**
 
 - **M09**（全量模式）：对象是 `<文档根>/记忆/草稿本.md`。项目不在 git 仓库里（`git rev-parse --is-inside-work-tree` 失败）、或这个文件不存在 → 不报。`git ls-files --error-unmatch <文件>` 成功（被跟踪）→ error；否则 `git check-ignore -q <文件>` 失败（没被忽略）→ warning。
 - **C01**：对 `ctx.rel_docs(path)` 命中 `CHECK_DOC_GLOB` 的文档，`check_issue_ids` 取三级标题里 `### ` 后面的第一个词；只有它匹配 `CHECK_ID_RE` 才算编号。同一个编号第二次及以后出现 → 在那一行报 error。
-- **C02**：在标题以「决策项汇总」开头的二级章节正文里，只看两种位置——表格行（以 `|` 开头，跳过表头与分隔行）的**第一列**、`- ` 列表项的**第一个词**（按空白与 `：` `:` 切开）。这两处出现、且 `CHECK_ID_RE` 完全匹配的编号，如果不在本文档的 `check_issue_ids` 里 → 在那一行报 warning。别的位置出现的词（比如正文里提到 `STM32`）不看。
+- **C02**：在标题以「决策项汇总」开头的二级章节正文里，只看两种位置——表格行（以 `|` 开头，跳过表头与分隔行）的**第一列**（整个单元格，去掉首尾空白）、`- ` 列表项的**第一个词**（按空白与 `：` `:` 切开）。这两处出现、且 `CHECK_ID_RE` 完全匹配的编号，如果不在本文档的 `check_issue_ids` 里 → 在那一行报 warning。别的位置出现的词（比如正文里提到 `STM32`）不看。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 62 个 + 新 9 个，共 71 个用例）
+Expected: PASS（原 63 个 + 新 9 个，共 72 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1721,7 +1741,7 @@ class TestPerformance(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`test_file_option_checks_only_given_files`、`test_staged_option_checks_only_staged_docs`、`test_init_config_writes_defaults_once` 失败（功能还没有）；原有 71 个用例不受影响
+Expected: FAIL。`test_file_option_checks_only_given_files`、`test_staged_option_checks_only_staged_docs`、`test_init_config_writes_defaults_once` 失败（功能还没有）；原有 72 个用例不受影响
 
 - [ ] **Step 3: 实现**
 
@@ -1741,7 +1761,7 @@ Expected: FAIL。`test_file_option_checks_only_given_files`、`test_staged_optio
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 71 个 + 新 7 个通过、新 1 个跳过，共 79 个用例；跳过的是 `TestPerformance`）
+Expected: PASS（原 72 个 + 新 7 个通过、新 1 个跳过，共 80 个用例；跳过的是 `TestPerformance`）
 
 - [ ] **Step 5: 带上真实数据跑性能测试**
 
@@ -1775,7 +1795,7 @@ git commit -m "feat(lint): --file、--staged、init-config；套件自己的默�
   #   message：中文说明；源文件不存在时含「文件已移动？」
   def load_rules(path: str) -> list      # 规则表里的 rules 数组；校验，问题抛 RuleError
   def read_source(project_root, rel) -> str | None     # 源文件内容；按 UTF-8 → GBK → Latin-1 依次尝试
-  def check(project_root, rules, cache=None) -> list   # [Result, …]，顺序与规则表一致；cache 是 {文件路径: 内容}
+  def check(project_root, rules, cache=None) -> list   # [Result, …]，顺序与规则表一致；rules 是 load_rules 的输出（规则组的列表）；cache 是 {文件路径: 内容}
   def format_report(results, quiet=False) -> str
   def main(argv=None) -> int             # --root DIR --rules FILE --json-out FILE --quiet
   ```
@@ -1841,7 +1861,8 @@ def check(rules):
     """对临时项目跑一次检查，返回 [(符号, 状态, 位置), …]。"""
     root = project(rules)
     try:
-        return [(r["name"], r["status"], r["location"]) for r in doc_symbols.check(root, rules)]
+        return [(r["name"], r["status"], r["location"])
+                for r in doc_symbols.check(root, [{"doc": "详细设计/a/README.md", "symbols": rules}])]
     finally:
         shutil.rmtree(root, True)
 
@@ -1876,14 +1897,15 @@ class TestSimpleTypes(unittest.TestCase):
         with open(os.path.join(root, "a.cpp"), "w", encoding="utf-8") as fh:
             fh.write("bool operator==(const T& o) const;\nstruct A+B { } a_b;\n")
         rules = [sym("operator==", "function", file="a.cpp"), sym("A+B", "struct", file="a.cpp")]
-        self.assertEqual([(r["name"], r["status"]) for r in doc_symbols.check(root, rules)],
+        self.assertEqual([(r["name"], r["status"])
+                          for r in doc_symbols.check(root, [{"doc": "d.md", "symbols": rules}])],
                          [("operator==", "PASS"), ("A+B", "PASS")])
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: `tests/test_symbols.py` 导入失败，`ModuleNotFoundError: No module named 'doc_symbols'`；原有 79 个用例不受影响
+Expected: `tests/test_symbols.py` 导入失败，`ModuleNotFoundError: No module named 'doc_symbols'`；原有 80 个用例不受影响
 
 - [ ] **Step 3: 写 `tools/doc_kit/doc_symbols.py`**
 
@@ -1905,7 +1927,7 @@ Expected: `tests/test_symbols.py` 导入失败，`ModuleNotFoundError: No module
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 79 个 + 新 2 个，共 81 个用例）
+Expected: PASS（原 80 个 + 新 2 个，共 82 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -1993,14 +2015,14 @@ class TestErrorsAndRobustness(unittest.TestCase):
 
     def test_missing_source_file_fails_all_its_symbols(self):
         rules = [sym("x", "class", file="moved.h"), sym("e", "example", file="moved.h")]
-        found = doc_symbols.check(self.root, rules)
+        found = doc_symbols.check(self.root, [{"doc": "d.md", "symbols": rules}])
         self.assertEqual([(r["name"], r["status"]) for r in found], [("x", "FAIL"), ("e", "SKIP")])
         self.assertIn("文件已移动", found[0]["message"])
 
     def test_gbk_source_is_readable(self):
         with open(os.path.join(self.root, "a.c"), "w", encoding="gbk") as fh:
             fh.write("int 温度 = 0;\n")
-        found = doc_symbols.check(self.root, [sym("温度", "variable", file="a.c")])
+        found = doc_symbols.check(self.root, [{"doc": "d.md", "symbols": [sym("温度", "variable", file="a.c")]}])
         self.assertEqual([(r["name"], r["status"]) for r in found], [("温度", "PASS")])
 
     def test_cli_exit_codes_and_json_out(self):
@@ -2032,16 +2054,16 @@ class TestErrorsAndRobustness(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestFieldLikeTypes` 的子用例与 `TestErrorsAndRobustness` 的各用例失败（字段类类型还没实现、校验还是半截）；原有 81 个用例不受影响
+Expected: FAIL / ERROR。`TestFieldLikeTypes` 的子用例与 `TestErrorsAndRobustness` 的各用例失败（字段类类型还没实现、校验还是半截）；原有 82 个用例不受影响
 
 - [ ] **Step 3: 实现剩余的类型与完整校验**
 
-- **`field`、`field_func`、`variable`**：照搬原脚本的 `check_field_exists`、`check_variable_exists`（只读参考，不要运行原脚本），按设计 5.7 的表：
+- **`field`、`field_func`、`variable`**：照搬原脚本的 `check_field_exists`、`check_variable_exists`（只读参考，不要运行原脚本）。原脚本 `check_field_exists(…, is_func_ptr)` 的两个分支就是这两种类型：向上找结构体时从字段所在行开始（含这一行），向下确认时也从字段所在行开始。按设计 5.7 的表：
 
   | 类型 | 判定「存在」的条件 |
   | --- | --- |
-  | `field` | `Struct.field`：逐行找函数指针形 `\(\s*\*name\s*\)` 或 `\bname\s*[;\[]`；向上 ≤150 行确认所属的 `typedef struct` / `class Name` / `struct Name {`；typedef 形式再向下 ≤200 行确认 `}\s*Struct\s*;` |
-  | `field_func` | 同 `field`，但只认函数指针形 |
+  | `field` | `Struct.field`：逐行只找普通字段形 `\bname\s*[;\[]`（函数指针形不算普通字段）；从字段所在行向上 ≤150 行确认所属的 `typedef struct` / `class Name` / `struct Name {`；typedef 形式再从字段所在行**向下** ≤200 行确认 `}\s*Struct\s*;`（在字段上方就闭合的不算，所以别的结构体里的同名字段不会误判） |
+  | `field_func` | 同 `field`，但逐行只找函数指针形 `\(\s*\*\s*name\s*\)` |
   | `variable` | `\bextern\s+…Name\b` 或 `\bName\s*[;=]` |
 
 - **源文件不存在**：这个文件下的全部符号 FAIL，说明里含「文件已移动？」；`example` 类型仍然是 SKIP。
@@ -2051,7 +2073,7 @@ Expected: FAIL / ERROR。`TestFieldLikeTypes` 的子用例与 `TestErrorsAndRobu
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 81 个 + 新 6 个，共 87 个用例）
+Expected: PASS（原 82 个 + 新 6 个，共 88 个用例）
 
 - [ ] **Step 5: 提交**
 
@@ -2072,7 +2094,7 @@ git commit -m "feat(symbols): 字段、函数指针字段、变量；规则表�
 - [ ] **Step 1: 全部测试通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（87 个用例，1 个跳过——`TestPerformance`，不带环境变量时跳过）
+Expected: PASS（88 个用例，1 个跳过——`TestPerformance`，不带环境变量时跳过）
 
 - [ ] **Step 2: 性能测试带上真实数据**
 
@@ -2126,7 +2148,7 @@ Expected: 第一条打出基线文件的路径；第二条的汇总是 `0 error`
 - [ ] **Step 6: 跑全部测试，确认恢复通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（87 个用例，1 个跳过）
+Expected: PASS（88 个用例，1 个跳过）
 
 - [ ] **Step 7: 记进度并提交**
 

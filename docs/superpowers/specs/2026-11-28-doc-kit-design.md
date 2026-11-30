@@ -554,8 +554,8 @@ python3 tools/doc_kit/doc_symbols.py [--root DIR] [--rules FILE] [--json-out FIL
 | `class` | `\bclass\s+Name\b`；`Outer::Inner` 要求两者都出现 | 沿用原脚本 |
 | `struct` | `}\s*Name\s*;`（typedef 形式）或 `\bstruct\s+Name\s*\{` | 沿用原脚本 |
 | `function` | `\bName\s*\(` | 宽松：声明、定义、调用点都算 |
-| `field` | `Struct.field`：逐行找函数指针形 `\(\s*\*name\s*\)` 或 `\bname\s*[;\[]`，向上 ≤150 行确认所属的 `typedef struct` / `class Name` / `struct Name {`；typedef 形式再向下 ≤200 行确认 `}\s*Struct\s*;` | 沿用原脚本 |
-| `field_func` | 同 `field`，但只认函数指针形 | 沿用原脚本 |
+| `field` | `Struct.field`：逐行只找普通字段形 `\bname\s*[;\[]`（函数指针形不算普通字段）；从字段所在行向上 ≤150 行确认所属的 `typedef struct` / `class Name` / `struct Name {`；typedef 形式再从字段所在行**向下** ≤200 行确认 `}\s*Struct\s*;` | 沿用原脚本 |
+| `field_func` | 同 `field`，但逐行只找函数指针形 `\(\s*\*\s*name\s*\)` | 沿用原脚本 |
 | `variable` | `\bextern\s+…Name\b` 或 `\bName\s*[;=]` | 沿用原脚本 |
 | `macro` | `#\s*define\s+Name\b` | 新增 |
 | `enum` | `\benum\s+Name\b` | 新增 |
