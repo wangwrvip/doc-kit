@@ -35,6 +35,8 @@ doc-kit init
 
 `doc-kit init` 与 `doc-kit upgrade` 都是「装到当前目录」（等价于 `--target .`）；`doc-kit uninstall` 卸载。装完在项目里启动 `claude`，第一次执行 `/doc-init`：它先按仓库证据判断平台（Linux/bash 还是 Windows/PowerShell）、构建与测试命令、设计文档现状与是否已有历史工作记录，再分两轮、每轮最多 4 个问题请你确认，最后填约定区、`CLAUDE.md` 项目补充区与符号规则表；概要设计/详细设计为空时会问是否生成（生成前先走 brainstorming），发现既有 spec/计划/任务记录时会问是否导入任务列表。
 
+可选插件：安装收尾会检测 superpowers（`brainstorming` 等工作方式来自它）。已装则报出版本；没装会给出安装命令——在 Claude Code 里执行 `/plugin install superpowers@claude-plugins-official`（命令行等价 `claude plugin install superpowers@claude-plugins-official`）。装好后重启 `claude` 生效；`/doc-init` 也会先问你要不要现在安装、或改用普通提问。`openspec` 不是本套件的依赖，不主动安装。
+
 升级工具本身：`pipx reinstall doc-kit`（或 `pip install -U git+…`）；升级项目里的套件文件：在项目目录再跑一次 `doc-kit upgrade`。
 
 **方式二：直接用源码目录，不装**

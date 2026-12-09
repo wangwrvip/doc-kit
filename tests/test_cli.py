@@ -80,5 +80,27 @@ class TestPackagingMetadata(unittest.TestCase):
             self.assertTrue(os.path.isfile(path), name)
 
 
+class TestSuperpowersGuidance(unittest.TestCase):
+    """安装收尾对可选插件 superpowers 的检测与引导。"""
+
+    def test_detects_installed_plugin(self):
+        home = tempfile.mkdtemp(prefix="dockit-home-")
+        self.addCleanup(__import__("shutil").rmtree, home, True)
+        plugins = os.path.join(home, ".claude", "plugins")
+        os.makedirs(plugins)
+        with open(os.path.join(plugins, "installed_plugins.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"plugins": {"superpowers@claude-plugins-official": '
+                     '[{"version": "1.2.3"}]}}')
+        self.assertEqual(install.superpowers_status(home), (True, "1.2.3"))
+        self.assertIn("1.2.3", install.superpowers_hint(home))
+
+    def test_missing_plugin_shows_install_command(self):
+        home = tempfile.mkdtemp(prefix="dockit-home-")
+        self.addCleanup(__import__("shutil").rmtree, home, True)
+        self.assertEqual(install.superpowers_status(home), (False, None))
+        hint = install.superpowers_hint(home)
+        self.assertIn("/plugin install superpowers@claude-plugins-official", hint)
+
+
 if __name__ == "__main__":
     unittest.main()

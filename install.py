@@ -447,6 +447,55 @@ def sha256_file(path: str) -> str:
     return digest.hexdigest()
 
 
+# 可选配合使用的 Claude Code 插件（本套件不依赖它，只做引导）。
+SUPERPOWERS_PLUGIN = "superpowers@claude-plugins-official"
+
+
+def superpowers_status(home: str = None) -> tuple:
+    """查本机 Claude Code 是否装了 superpowers 插件。
+
+    读 `~/.claude/plugins/installed_plugins.json`（Claude Code 的插件清单）。
+    文件不存在、不是 JSON 或结构不认识时一律当作「没装」，不抛异常——安装
+    器不能因为一个可选插件的信息读不到而失败。
+
+    参数：home —— 用于测试替换的家目录；None 表示当前用户
+    返回：二元组 `(是否安装, 版本号或 None)`
+    """
+    base = home or os.path.expanduser("~")
+    path = os.path.join(base, ".claude", "plugins", "installed_plugins.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return (False, None)
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    entries = plugins.get(SUPERPOWERS_PLUGIN) if isinstance(plugins, dict) else None
+    if not isinstance(entries, list) or not entries:
+        return (False, None)
+    version = None
+    for entry in entries:
+        if isinstance(entry, dict) and isinstance(entry.get("version"), str):
+            version = entry["version"]
+            break
+    return (True, version)
+
+
+def superpowers_hint(home: str = None) -> str:
+    """给安装收尾用的一句可选插件引导（已装报版本，没装给安装方法）。
+
+    参数：home —— 用于测试替换的家目录；None 表示当前用户
+    返回：str，一行中文提示
+    """
+    installed, version = superpowers_status(home)
+    if installed:
+        return ("可选插件：已检测到 superpowers %s；`/doc-init` 会问你是否沿用它"
+                "（brainstorming 等工作方式）。" % (version or ""))
+    return ("可选插件：未检测到 superpowers。需要 brainstorming 等工作方式时，"
+            "在 Claude Code 里执行 `/plugin install %s`"
+            "（命令行等价 `claude plugin install %s`）。"
+            % (SUPERPOWERS_PLUGIN, SUPERPOWERS_PLUGIN))
+
+
 def kit_version(kit_root: str = KIT_ROOT) -> str:
     """读取套件根下 `VERSION` 文件的内容（去掉首尾空白）。
 
@@ -1980,6 +2029,7 @@ def run_install(args) -> int:
     print("文档根：%s；预设：%s；钩子：%s（%s，%s）"
           % (effective_docs_root, presets_text, options["hooks"],
              SETTINGS_FILES[options["settings"]], hook_form))
+    print(superpowers_hint())
     print("下一步：在目标项目里启动 claude，执行 /doc-init")
     return 1 if plan.count("keep") or not selftest_ok else 0
 
