@@ -7,7 +7,7 @@ description: 用于要把一条经验或一条用户设定记进项目记忆的�
 
 把一条经验记进项目记忆。一条经验只记一个可复用的结论和它的判据；写法与修改纪律在 `AGENTS.md`，这个 skill 只管「往哪儿写、怎么并」。
 
-文档根见 `AGENTS.md` 的「文档体系」（也可读项目根下 `tools/doc_kit/config.json` 的 `docs_root`）；下文路径都相对文档根。
+文档路径相对文档根；项目根文件（`AGENTS.md`、`CLAUDE.md`、`tools/doc_kit/…`）按项目根写全。
 
 ## 什么时候用 / 什么时候不用
 

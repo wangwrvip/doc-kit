@@ -7,7 +7,7 @@ description: 用于要审核设计文档、检查设计与代码是否对得上�
 
 审核的规则与流程在 `规范/文档审核.md`；这个 skill 只管「按它走、把结果落到固定的地方、修之前先交清单」。
 
-文档根见 `AGENTS.md` 的「文档体系」（也可读项目根下 `tools/doc_kit/config.json` 的 `docs_root`）；下文路径都相对文档根。
+文档路径相对文档根；项目根文件（`AGENTS.md`、`CLAUDE.md`、`tools/doc_kit/…`）按项目根写全。
 
 ## 什么时候用 / 什么时候不用
 

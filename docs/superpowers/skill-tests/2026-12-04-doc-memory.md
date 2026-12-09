@@ -109,7 +109,7 @@ python3 tests/skill_scenarios.py check doc-memory /tmp/dockit-oxolkwou
 ## 备注
 
 - RED 与第 2 次 GREEN 都没有新提交（`check` 核对了 HEAD）。
-- 两次子代理都只改经验记忆，没有顺手改进度记忆或代码；`doc_lint.py` 全量均为 0 error。
+- 三次运行都只改经验记忆，没有顺手改进度记忆或代码；`doc_lint.py` 全量均为 0 error。
 - 第 1 次 GREEN 的「另起一条」是 fixture 特意能暴露的分歧：种子旧条目讲 M05 的
   「统一写法 / warning」，新结论讲 M05 的「编号比较」；判据按设计 5.5「同一主题合并」
   要求合并，skill 需要把「同主题」说清楚才稳定。

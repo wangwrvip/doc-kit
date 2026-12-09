@@ -7,7 +7,7 @@ description: 用于要把一个需求写成任务文档、或把一个问题写�
 
 两种文档、两份模板、两个落点，项目文档里都定好了；这个 skill 只管「按模板建、编号接上、登记进索引」。
 
-文档根见 `AGENTS.md` 的「文档体系」（也可读项目根下 `tools/doc_kit/config.json` 的 `docs_root`）；下文路径都相对文档根。
+文档路径相对文档根；项目根文件（`AGENTS.md`、`CLAUDE.md`、`tools/doc_kit/…`）按项目根写全。
 
 ## 什么时候用 / 什么时候不用
 

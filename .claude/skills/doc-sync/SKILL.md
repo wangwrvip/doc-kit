@@ -7,7 +7,7 @@ description: 用于一轮工作收尾的时候：完成了一个阶段、用户�
 
 一轮工作收尾时同步进度。进度记忆每一步都记，但条目只留结论和指针；记录格式与修改纪律在 `AGENTS.md`，这个 skill 只管顺序。
 
-文档根见 `AGENTS.md` 的「文档体系」（也可读项目根下 `tools/doc_kit/config.json` 的 `docs_root`）；下文路径都相对文档根。
+文档路径相对文档根；项目根文件（`AGENTS.md`、`CLAUDE.md`、`tools/doc_kit/…`）按项目根写全。
 
 ## 什么时候用 / 什么时候不用
 
