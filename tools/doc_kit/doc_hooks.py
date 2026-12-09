@@ -31,6 +31,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 from typing import Optional
@@ -1389,26 +1390,45 @@ def handle(name: str, payload: dict) -> tuple:
     return (0, "", "")
 
 
-def _read_stdin_payload() -> dict | None:
-    """读取标准输入并解析成事件字典。
+# 读标准输入的最长等待（秒）。Claude Code 正常情况下会写入事件 JSON 后立即
+# 关闭管道；但个别版本 / 包装脚本会让写端一直开着，直接 read() 会卡到钩子
+# 超时（默认 10 秒）。超时按「没有输入」处理，静默放行。
+STDIN_TIMEOUT_SECONDS = 2.0
+
+
+def _read_stdin_payload(timeout: float = STDIN_TIMEOUT_SECONDS) -> dict | None:
+    """读取标准输入并解析成事件字典；超时当作「没有输入」。
 
     流上有 `buffer` 属性时先读 bytes 再按 UTF-8 解码（Windows 管道默认是
     本地代码页，必须显式解码）；没有（测试里的 `StringIO`）就直接读文本。
-    以下情况返回 None，由调用方放行：读到空内容、解码失败、不是 JSON、
-    顶层不是对象。
+    读操作放在守护线程里，最多等 `timeout` 秒：写端不关闭时立即返回 None，
+    不让钩子拖到框架的超时时间。以下情况返回 None，由调用方放行：超时、
+    读到空内容、解码失败、不是 JSON、顶层不是对象。
 
+    参数：timeout —— 等待标准输入的最长秒数（测试可调小）
     返回：dict | None，事件字典；不可用时为 None
     """
-    stream = sys.stdin
-    buffer = getattr(stream, "buffer", None)
-    if buffer is not None:
-        raw = buffer.read()
+    collected = {}
+
+    def reader():
+        """在后台线程里读完整个标准输入，结果放进 collected。"""
         try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            return None
-    else:
-        text = stream.read()
+            stream = sys.stdin
+            buffer = getattr(stream, "buffer", None)
+            if buffer is not None:
+                raw = buffer.read()
+                collected["text"] = raw.decode("utf-8")
+            else:
+                collected["text"] = stream.read()
+        except Exception:
+            collected["failed"] = True
+
+    worker = threading.Thread(target=reader, daemon=True)
+    worker.start()
+    worker.join(timeout)
+    if worker.is_alive() or collected.get("failed"):
+        return None
+    text = collected.get("text") or ""
     if not text.strip():
         return None
     try:

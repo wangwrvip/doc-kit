@@ -952,3 +952,30 @@ class TestHookCommand(unittest.TestCase):
             code, out, err = self.run_case(shell, normal, stdin="")
             self.assertEqual((code, json.loads(out)["stdin"]), (0, ""))
         self.check(fn)
+
+
+class TestStdinReadDeadline(unittest.TestCase):
+    """写端不关闭时，读事件不能把钩子拖到框架超时。"""
+
+    def test_blocking_stdin_is_abandoned(self):
+        class BlockingStream:
+            def read(self):
+                time.sleep(5)
+                return ""
+
+        old = sys.stdin
+        sys.stdin = BlockingStream()
+        try:
+            start = time.time()
+            self.assertIsNone(doc_hooks._read_stdin_payload(0.2))
+            self.assertLess(time.time() - start, 1.5)
+        finally:
+            sys.stdin = old
+
+    def test_text_stream_still_parses(self):
+        old = sys.stdin
+        sys.stdin = io.StringIO('{"prompt": "x"}')
+        try:
+            self.assertEqual(doc_hooks._read_stdin_payload(1.0), {"prompt": "x"})
+        finally:
+            sys.stdin = old
