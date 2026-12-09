@@ -91,16 +91,16 @@
   def find_project_root(start: str, env: dict = None) -> str | None
   #   1) 从 start 逐级向上找含 tools/doc_kit/config.json 的目录
   #   2) env（默认 os.environ）里 CLAUDE_PROJECT_DIR 指向的目录（它自己得含配置文件）
-  #   3) 本脚本所在目录的上两级（套件自己的根）
+  #   3) 本脚本所在目录的上两级（套件自己的根）——每次调用时按当时的 __file__ 算，不要缓存成模块常量
+  #   （测试会替换 doc_hooks.__file__ 来模拟「哪里都没装」）
   #   三步都没有 → None
   def hooks_enabled(config: dict, environ: dict = None) -> bool
   def state_dir(environ: dict = None) -> str
   def state_path(session_id: str) -> str | None   # session_id 里的非法字符换成 _；空的 session_id 返回 None
   def load_state(session_id: str) -> dict | None  # 读不了或不是 JSON → None
-  def save_state(state: dict) -> None             # state["session_id"] 为空时不写
+  def save_state(state: dict) -> None             # state["session_id"] 为空时不写；状态目录不存在就先建出来
   def close_turn(session_id: str) -> None         # 删除状态文件
   def cleanup_old_states(now: float) -> int       # 删除 24 小时前的状态文件，返回删了几个
-  def git_output(project_root: str, *args) -> tuple    # (退出码, 标准输出文本)；git -C 项目根 --no-optional-locks …
   def _now() -> float                             # 当前时间（epoch 秒）；测试替换它来拨时钟
   def _cwd() -> str                               # 当前目录；取不到返回空串
   def handle(name: str, payload: dict) -> tuple   # (退出码, 标准输出, 标准错误)：所有子命令的统一入口
@@ -115,6 +115,7 @@
   ```
 
   `snapshot` 是轮次开始时 `git status --porcelain -z` 里的路径集合（绝对路径、用 `/` 分隔），不是 git 仓库时为 `null`。
+  git 会把整个未跟踪目录折叠成一条以 `/` 结尾的记录（`?? docs/`）；这类目录项丢弃，只留文件路径。
 
   本任务里 `handle()` 只实现 `selftest`，其余子命令先一律返回 `(0, "", "")`，任务 2~6 逐个填上。`main()` 的行为现在就要完整：
 
@@ -184,7 +185,7 @@ class HookCase(unittest.TestCase):
         """跑命令行入口，返回 (退出码, 标准输出, 标准错误)。"""
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
-                contextlib.redirect_stdin(io.StringIO(stdin)):
+                unittest.mock.patch.object(sys, "stdin", io.StringIO(stdin)):
             code = doc_hooks.main(args)
         return code, out.getvalue(), err.getvalue()
 
@@ -344,21 +345,27 @@ class TestSelftest(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: `tests/test_hooks.py` 导入失败，`ModuleNotFoundError: No module named 'doc_hooks'`；原有 87 个用例不受影响
+Expected: `tests/test_hooks.py` 导入失败，`ModuleNotFoundError: No module named 'doc_hooks'`；原有 127 个用例不受影响
 
 - [ ] **Step 3: 写 `tools/doc_kit/doc_hooks.py` 的骨架**
 
-- 模块顶部 `from __future__ import annotations`；直接 `import doc_common`、`import doc_lint`（同目录）。被当作脚本运行时，Python 自动把脚本所在目录放进搜索路径，不需要额外处理。
+- 模块顶部 `from __future__ import annotations`。先设「运行时不写字节码」：
+  ```python
+  import sys
+  if __name__ == "__main__":
+      sys.dont_write_bytecode = True
+  ```
+  然后是**显式导入**：`from doc_common import ConfigError, default_config, fnmatch_path, load_config, rel_posix`，再 `import doc_lint`（同目录）。显式导入让测试能 `patch.object(doc_hooks, "load_config", …)`；被当作脚本运行时 Python 自动把脚本所在目录放进搜索路径，不需要额外处理。
 - `handle()` 一进来先 `cleanup_old_states(_now())`，再按子命令分发。
 - **`selftest`**：项目根按 `find_project_root(_cwd(), os.environ)` 解析，找不到就用默认配置。输出只有一行：`doc-kit selftest: python=<版本> exe=<sys.executable> root=<项目根或 none> hooks=<on 或 off>`。自己恒为 `(0, 那一行, "")`。
 - **`hooks_enabled`**：环境变量 `DOC_KIT_HOOKS` 的值是 `off`，或配置里 `hooks.enabled` 是假 → `False`。
 - **状态文件名**：`re.sub(r"[^A-Za-z0-9_-]", "_", session_id)[:100] + ".json"`。
-- **`git_output`**：`subprocess.run(["git", "-C", 项目根, "--no-optional-locks", *args], stdout=PIPE, stderr=PIPE)`，标准输出按 UTF-8 解码（解不了的字符用替换符）。找不到 `git` 可执行文件时返回 `(128, "")`。
+- **`git_output`**：不要自己再写一份，直接用计划 1 的 `doc_lint.git_output(项目根, *args)`——它返回三元组 `(退出码, 标准输出, 标准错误)`，git 不可用时退出码是 127。本文件里凡是调它的地方按三元组解包。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 87 个 + 新 19 个，共 106 个用例，1 个跳过）
+Expected: PASS（原 127 个 + 新 19 个，共 146 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -474,7 +481,7 @@ class TestPreCompact(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`TestSessionStart` 的前五个用例与 `TestPreCompact` 的前两个失败（子命令还只会放行）；原有 106 个用例不受影响
+Expected: FAIL。`TestSessionStart` 的前五个用例与 `TestPreCompact` 的前两个失败（子命令还只会放行）；原有 146 个用例不受影响
 
 - [ ] **Step 3: 实现两个子命令与公共的 `resolve_project`**
 
@@ -485,7 +492,7 @@ Expected: FAIL。`TestSessionStart` 的前五个用例与 `TestPreCompact` 的�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 106 个 + 新 10 个，共 116 个用例，1 个跳过）
+Expected: PASS（原 146 个 + 新 10 个，共 156 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -508,13 +515,14 @@ git commit -m "feat(hooks): session-start 注入「正在执行」摘要，pre-c
 
   ```text
   def new_state(now: float, project_root: str) -> dict
-  #     一份新的轮次状态：turn_start = now、snapshot = git_snapshot(项目根)、blocks = 0、
+  #     一份新的轮次状态：version、session_id 为空串（由调用方填本次的会话号再保存）、turn_start = now、
+  #     snapshot = git_snapshot(项目根)、blocks = 0、
   #     temp_mode = False、temp_released_at = None
   def git_snapshot(project_root: str) -> list | None
   #     git status --porcelain -z 里的路径（绝对路径、已排序）；不是 git 仓库返回 None
   def parse_porcelain_z(text: str) -> list
   #     把 git status --porcelain -z 的输出解析成路径列表（相对仓库根）。重命名 / 复制的记录带两个路径，
-  #     只留新路径
+  #     只留新路径；以 `/` 结尾的目录项（git 折叠的未跟踪目录）丢弃
   ```
 
   **prompt-submit 的逻辑**（`guard` 是配置里的 `guard` 一节）：
@@ -602,16 +610,16 @@ class TestPromptSubmit(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`TestPromptSubmit` 的 8 个用例全部失败（子命令还只会放行）；原有 116 个用例不受影响
+Expected: FAIL。`TestPromptSubmit` 的 8 个用例全部失败（子命令还只会放行）；原有 156 个用例不受影响
 
 - [ ] **Step 3: 实现 prompt-submit**
 
-按 Interfaces 里的八步写。`git_snapshot` 用 `git_output(项目根, "status", "--porcelain", "-z")`：退出码非 0 → `None`；否则用 `git rev-parse --show-toplevel` 取仓库根，把 `parse_porcelain_z` 的结果拼成绝对路径。
+按 Interfaces 里的八步写。`git_snapshot` 用 `doc_lint.git_output(项目根, "status", "--porcelain", "-z")` 取三元组的前两项：退出码非 0 → `None`；否则用 `git rev-parse --show-toplevel` 取仓库根，把 `parse_porcelain_z` 的结果拼成绝对路径。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 116 个 + 新 8 个，共 124 个用例，1 个跳过）
+Expected: PASS（原 156 个 + 新 8 个，共 164 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -639,7 +647,7 @@ git commit -m "feat(hooks): prompt-submit——轮次登记、关键词提醒、
   **post-tool 的逻辑**（输入：`tool_input.file_path`、`tool_response.type`、`cwd`、`session_id`）：
 
   1. 没有 `file_path` → 放行。把反斜杠换成 `/`；相对路径按输入里的 `cwd` 补全。
-  2. 起点是被改文件**所在目录**（以文件为准，不看 `cwd`）。`resolve_project` 得到 `None` 时，再看当前会话状态里的 `project_root`；还没有 → 放行。
+  2. 起点是被改文件**所在目录**（以文件为准，不看 `cwd`）。`resolve_project` 得到 `None` 时，再看当前会话状态里的 `project_root`；还没有 → 放行。从状态里拿到的根**要先重新读它的配置并用 `hooks_enabled` 判一次**——钩子被关掉时不能靠这条回落继续工作。
   3. 不是 `.md`、或既不在文档根下也不是项目根的 `AGENTS.md` / `CLAUDE.md` → 放行。
   4. `doc_lint.lint_files(项目根, [文件], 配置)`，取级别是 `error` 的发现（warning 不报；存量基线由 lint 自己尊重）。
   5. `unlinked` = 文件在文档根下、不是文档根自己的 `index.md`、且发现里有一条 I01 的 `file` 等于这个文件的相对路径。
@@ -706,11 +714,13 @@ class TestPostTool(HookCase):
             self.write(path, text)
             self.assertEqual(self.call(None, path=path), (0, "", ""))
 
-    def test_agents_md_is_checked_for_placeholders(self):
+    def test_agents_md_is_checked(self):
+        # 规格 5.8：有 error 才拦、warning 不报（T01 是 warning，所以用 L01 的坏链接来验证「AGENTS.md 确实被检查」）
         agents = os.path.join(self.root, "AGENTS.md")
-        self.write(agents, "# 规则\n\n文档在 {{DOCS_ROOT}} 下\n")
+        self.write(agents, "# 规则\n\n[坏](缺失.md)\n")
         code, out, err = self.call(None, path=agents)
-        self.assertEqual((code, "T01" in err), (2, True))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("L01", err)
 
     def test_excluded_docs_release(self):
         self.write(kitpath.doc_path(self.root, "资料/x.md"), "[坏](缺失.md)\n")
@@ -736,7 +746,7 @@ class TestPostTool(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。`test_lint_error_is_reported_with_exit_2`、两个 `…_is_flagged`、`test_agents_md_is_checked_for_placeholders`、`test_windows_style_path`、`test_root_comes_from_the_file_not_from_cwd` 失败（子命令还只会放行）；其余用例本来就期望放行，会通过；原有 124 个用例不受影响
+Expected: FAIL。`test_lint_error_is_reported_with_exit_2`、两个 `…_is_flagged`、`test_agents_md_is_checked`、`test_windows_style_path`、`test_root_comes_from_the_file_not_from_cwd` 失败（子命令还只会放行）；其余用例本来就期望放行，会通过；原有 164 个用例不受影响
 
 - [ ] **Step 3: 实现 post-tool**
 
@@ -745,7 +755,7 @@ Expected: FAIL。`test_lint_error_is_reported_with_exit_2`、两个 `…_is_flag
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 124 个 + 新 13 个，共 137 个用例，1 个跳过）
+Expected: PASS（原 164 个 + 新 13 个，共 177 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -778,7 +788,7 @@ git commit -m "feat(hooks): post-tool——文档写完即检与新文档未登�
   3. `guard.scope` 是 `off` → 放行并关闭轮次。
   4. 处于临时模式 → 记下 `temp_released_at = now` 并保存，放行（**不关闭**轮次，临时模式靠它延续）。
   5. `changed_set` 为空 → 放行并关闭轮次。
-  6. 进度记忆存在，且修改时间晚于 `turn_start` → 放行并关闭轮次。
+  6. 进度记忆存在，且修改时间**不早于** `turn_start`（`>=`；粗粒度文件系统上同一秒内写入会相等）→ 放行并关闭轮次。
   7. 本轮已经拦截过 `guard.max_blocks` 次 → 关闭轮次，输出 `{"systemMessage": "本轮有 N 个文件的改动没有同步到进度记忆"}`（N 是变更集大小），放行。
   8. 否则拦截：`blocks` 加一并保存；输出 `{"decision": "block", "reason": <下面这段>}`；退出码是 0。
 
@@ -935,7 +945,7 @@ class TestStopGuard(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。需要拦截的几个用例失败，`test_rename_entry_does_not_crash`、`test_more_than_ten_files_are_folded`、`test_temp_turn_is_released_and_kept_open`、`test_disabled_releases` 报错（状态没被正确处理）；只期望放行且不检查状态的用例会通过；原有 137 个用例不受影响
+Expected: FAIL / ERROR。需要拦截的几个用例失败，`test_rename_entry_does_not_crash`、`test_more_than_ten_files_are_folded`、`test_temp_turn_is_released_and_kept_open`、`test_disabled_releases` 报错（状态没被正确处理）；只期望放行且不检查状态的用例会通过；原有 177 个用例不受影响
 
 - [ ] **Step 3: 实现 stop 与 `changed_set`**
 
@@ -944,7 +954,7 @@ Expected: FAIL / ERROR。需要拦截的几个用例失败，`test_rename_entry_
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 137 个 + 新 14 个，共 151 个用例，1 个跳过）
+Expected: PASS（原 177 个 + 新 14 个，共 191 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1007,7 +1017,7 @@ class TestSkipAndGuardOn(HookCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL。四个用例都失败（两个子命令还只会静默放行）；原有 151 个用例不受影响
+Expected: FAIL。四个用例都失败（两个子命令还只会静默放行）；原有 191 个用例不受影响
 
 - [ ] **Step 3: 实现两个子命令**
 
@@ -1016,7 +1026,7 @@ Expected: FAIL。四个用例都失败（两个子命令还只会静默放行）
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 151 个 + 新 4 个，共 155 个用例，1 个跳过）
+Expected: PASS（原 191 个 + 新 4 个，共 195 个用例，1 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1051,9 +1061,10 @@ git commit -m "feat(hooks): skip-once 与 guard-on"
   def shell_command(subcommand: str) -> str
   #     把 HOOK_COMMAND_TEMPLATE 里的 <子命令> 换成 subcommand
   def split_python_cmd(cmd: str) -> list
-  #     按空白拆开，双引号里的空白不算，拆完去掉双引号；带路径分隔符的相对路径转成绝对路径，光名字（py）不动
-  def hook_settings(python_cmd: str = None) -> dict
+  #     按空白拆开，双引号里的空白不算，拆完去掉双引号；`os.path.isabs` 为假、且字符串里含 `/` 或当前平台的路径分隔符（`os.sep`）时转成绝对路径，其余（光名字、别的平台的盘符路径）原样保留
+  def hook_settings(python_cmd: Optional[str] = None) -> dict
   #     python_cmd 为 None → shell form：handler 是 {"type": "command", "timeout": 超时, "command": shell_command(子命令)}
+  #     python_cmd 为空串或纯空白 → 抛 ValueError（不生成 "command": "" 的坏配置）
   #     否则 exec form：第一段是 command，其余各段排在 [脚本路径, 子命令] 前面作为 args
   #     返回值就是设计 5.8 里那个片段的形状：
   #     {"hooks": {事件名: [{"matcher": …（没有 matcher 的事件不带这个键）, "hooks": [handler]}]}}
@@ -1113,7 +1124,14 @@ class TestHookSettings(unittest.TestCase):
         for cmd, want in cases:
             with self.subTest(cmd):
                 self.assertEqual(doc_hooks.split_python_cmd(cmd), want)
-        self.assertTrue(os.path.isabs(doc_hooks.split_python_cmd("venv/bin/python")[0]))
+        # 相对路径的解释器两种分隔符都要转绝对路径（Windows 上常见正斜杠写法）。
+        for relative in ("venv/bin/python", "venv" + os.sep + "python"):
+            self.assertTrue(os.path.isabs(doc_hooks.split_python_cmd(relative)[0]))
+
+    def test_empty_python_cmd_is_rejected(self):
+        for empty in ("", "   "):
+            with self.assertRaises(ValueError):
+                doc_hooks.hook_settings(empty)
 
     def test_is_kit_handler(self):
         shell = doc_hooks.hook_settings()["hooks"]["Stop"][0]["hooks"][0]
@@ -1134,7 +1152,10 @@ class TestHookCommand(unittest.TestCase):
             "exit 9009\n")
 
     def setUp(self):
-        self.shells = [candidate for candidate in (["sh"], ["bash", "--posix"], ["dash"])
+        # 用绝对路径保存 shell：run_case 会把子进程的 PATH 收窄成假解释器目录，
+        # subprocess 按这个 PATH 查找可执行文件，裸名字会找不到 sh/bash/dash。
+        self.shells = [[shutil.which(candidate[0])] + candidate[1:]
+                       for candidate in (["sh"], ["bash", "--posix"], ["dash"])
                        if shutil.which(candidate[0])]
         if not self.shells:
             self.skipTest("没有 POSIX shell")
@@ -1217,7 +1238,9 @@ class TestHookCommand(unittest.TestCase):
         def fn(shell):
             normal = os.path.dirname(sys.executable)
             self.assertEqual(self.run_case(shell, normal, env_var=False), (0, "", ""))
-            os.remove(self.script)
+            # check() 对每个 shell 各跑一遍 fn，脚本只删得掉一次；已删过就跳过。
+            if os.path.exists(self.script):
+                os.remove(self.script)
             self.assertEqual(self.run_case(shell, normal), (0, "", ""))
         self.check(fn)
 
@@ -1233,7 +1256,7 @@ class TestHookCommand(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR。`TestHookSettings`、`TestHookCommand` 因为没有 `HOOK_COMMAND_TEMPLATE`、`hook_settings` 等属性报错；原有 155 个用例不受影响
+Expected: ERROR。`TestHookSettings`、`TestHookCommand` 因为没有 `HOOK_COMMAND_TEMPLATE`、`hook_settings` 等属性报错；原有 195 个用例不受影响
 
 - [ ] **Step 3: 实现配置生成**
 
@@ -1243,7 +1266,7 @@ Expected: ERROR。`TestHookSettings`、`TestHookCommand` 因为没有 `HOOK_COMM
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 155 个 + 新 11 个，共 166 个用例，1 个跳过）。`TestHookCommand` 每次子进程 0.1 秒上下，整类几秒内跑完
+Expected: PASS（原有与本任务新增的用例全部通过，1 个跳过）。`TestHookCommand` 每次子进程 0.1 秒上下，整类几秒内跑完
 
 - [ ] **Step 5: 提交**
 
@@ -1261,8 +1284,8 @@ git commit -m "feat(hooks): 钩子配置生成——跨平台 shell form 命令�
 
 - [ ] **Step 1: 全部测试通过**
 
-Run: `python3 -m unittest discover -s tests`
-Expected: PASS（166 个用例，1 个跳过）
+Run: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests`
+Expected: PASS（全部用例通过，1 个跳过；不写 `__pycache__`）
 
 - [ ] **Step 2: 把脚本拷进一个临时项目，用安装器将来会写进配置的那条命令原样跑 `selftest`**（在套件根执行）
 

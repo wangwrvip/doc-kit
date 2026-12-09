@@ -1,0 +1,270 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kitpath  # noqa: E402
+import tempfile  # noqa: E402
+import doc_common  # noqa: E402
+import tempfile  # noqa: E402
+import doc_common  # noqa: E402
+
+
+class TestKitpath(unittest.TestCase):
+    def test_make_project_writes_docs_and_config(self):
+        root = kitpath.make_project({"index.md": "# 入口\n", "记忆/进度记忆.md": "x\n"},
+                                    {"limits": {"index_line_chars": 50}})
+        self.addCleanup(shutil.rmtree, root, True)
+        with open(kitpath.doc_path(root, "记忆/进度记忆.md"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "x\n")
+        with open(os.path.join(root, "tools", "doc_kit", "config.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["limits"]["index_line_chars"], 50)
+        self.assertFalse(os.path.exists(os.path.join(root, ".git")))
+
+    def test_memory_md_has_four_required_chapters(self):
+        text = kitpath.memory_md(("开发经验", "- 2026-11-27：**c**：判据 x\n"))
+        for title in ("## 使用说明", "## 目录索引", "## 主题路由表", "## 用户设定", "## 开发经验"):
+            self.assertIn(title, text)
+        self.assertEqual(kitpath.line_of(text, "判据 x"), kitpath.line_of(text, "## 开发经验") + 2)
+
+    def test_progress_md_and_entry(self):
+        text = kitpath.progress_md(kitpath.entry(795) + kitpath.entry(794))
+        self.assertLess(text.index("## 正在执行"), text.index("## 计划执行"))
+        self.assertLess(text.index("## 计划执行"), text.index("## 已执行"))
+        self.assertEqual(kitpath.line_of(text, "- 794（"), kitpath.line_of(text, "- 795（") + 3)
+
+
+class TestKitpathGit(unittest.TestCase):
+    def test_overrides_local_signing_and_hooks(self):
+        """开发者全局 / 仓库本地配置（签名、钩子）不能漏进测试。"""
+        root = kitpath.make_project({"x.md": "x\n"}, git=True)
+        self.addCleanup(shutil.rmtree, root, True)
+        subprocess.run(["git", "-C", root, "config", "commit.gpgsign", "true"], check=True)
+        subprocess.run(["git", "-C", root, "config", "gpg.program", "false"], check=True)
+        hooks = os.path.join(root, "hooks")
+        os.makedirs(hooks)
+        hook = os.path.join(hooks, "pre-commit")
+        with open(hook, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("#!/bin/sh\nexit 1\n")
+        os.chmod(hook, 0o755)
+        subprocess.run(["git", "-C", root, "config", "core.hooksPath", hooks], check=True)
+        code, out = kitpath.git("add", "-A", cwd=root)
+        self.assertEqual(code, 0, out)
+        code, out = kitpath.git("commit", "-qm", "x", cwd=root)
+        self.assertEqual(code, 0, out)
+
+
+class TestFnmatchPath(unittest.TestCase):
+    CASES = [
+        ("资料/a.md", "资料/**", True),
+        ("资料/x/b.md", "资料/**", True),
+        ("资源/a.md", "资料/**", False),
+        ("任务列表/res/1.a任务/x.md", "**/res/**", True),
+        ("任务列表/res/", "**/res/**", True),
+        ("x/res.md", "**/res/**", False),
+        ("测试记录/证据/a.png", "**/证据/**", True),
+        ("记忆/草稿本.md", "**/草稿本.md", True),
+        ("记忆/经验记忆.md", "记忆/**", True),
+        ("tools/doc_kit/doc_lint.py", "tools/doc_kit/**", True),
+        ("a/b/c.md", "a/**/*.md", True),
+        ("a/c.md", "a/**/*.md", True),
+        ("旧文档/b.md", "旧文档/**", True),
+    ]
+
+    def test_cases(self):
+        for path, pattern, want in self.CASES:
+            with self.subTest("%s ~ %s" % (path, pattern)):
+                self.assertEqual(doc_common.fnmatch_path(path, pattern), want)
+
+
+class TestConfig(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="dockit-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def test_defaults_when_file_missing(self):
+        cfg = doc_common.load_config(self.root)
+        self.assertEqual(cfg["docs_root"], "docs/开发文档")
+        self.assertEqual(cfg["limits"]["index_line_chars"], 200)
+        self.assertEqual(cfg["limits"]["memory_chapter_lines"], 400)
+        self.assertEqual(cfg["guard"]["temp_idle_seconds"], 900)
+        self.assertEqual(cfg["guard"]["context_keywords"],
+                         ["上下文不足", "上下文不够", "上下文快满", "上下文要溢出"])
+        self.assertEqual(cfg["hooks"], {"enabled": True})
+        self.assertIn("压缩摘要", cfg["pre_compact_text"])
+
+    def test_override_merges_without_mutating_defaults(self):
+        before = json.dumps(doc_common.default_config(), sort_keys=True, ensure_ascii=False)
+        kitpath.write_config(self.root, {"limits": {"index_line_chars": 50}, "exclude": ["旧文档/**"]})
+        cfg = doc_common.load_config(self.root)
+        self.assertEqual((cfg["limits"]["index_line_chars"], cfg["limits"]["index_file_chars"]), (50, 20000))
+        self.assertEqual(cfg["exclude"], ["旧文档/**"])
+        self.assertEqual(json.dumps(doc_common.default_config(), sort_keys=True, ensure_ascii=False), before)
+
+    def test_invalid_json_raises_config_error(self):
+        path = kitpath.write_config(self.root, {})
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("{oops")
+        with self.assertRaises(doc_common.ConfigError):
+            doc_common.load_config(self.root)
+
+    def test_bad_rule_level_raises_config_error(self):
+        kitpath.write_config(self.root, {"rules": {"S01": "maybe"}})
+        with self.assertRaises(doc_common.ConfigError):
+            doc_common.load_config(self.root)
+
+    def test_non_object_limits_raises_config_error(self):
+        kitpath.write_config(self.root, {"limits": "200"})
+        with self.assertRaises(doc_common.ConfigError) as raised:
+            doc_common.load_config(self.root)
+        self.assertIn("limits", str(raised.exception))
+
+    def test_non_integer_limit_raises_config_error(self):
+        kitpath.write_config(self.root, {"limits": {"index_line_chars": "200"}})
+        with self.assertRaises(doc_common.ConfigError) as raised:
+            doc_common.load_config(self.root)
+        self.assertIn("index_line_chars", str(raised.exception))
+
+    def test_wrongly_typed_config_values_raise_config_error(self):
+        cases = [
+            ({"exclude": "旧文档/**"}, "exclude"),          # 写成字符串会被逐字符拆开
+            ({"docs_root": 123}, "docs_root"),
+            ({"memory_keywords": 123}, "memory_keywords"),
+            ({"exclude": ["旧文档/**", 1]}, "exclude"),     # 列表里混了非字符串
+        ]
+        for config, key in cases:
+            with self.subTest(key):
+                kitpath.write_config(self.root, config)
+                with self.assertRaises(doc_common.ConfigError) as raised:
+                    doc_common.load_config(self.root)
+                message = str(raised.exception)
+                self.assertIn("配置文件", message)
+                self.assertIn(key, message)
+
+    def test_explicit_config_file(self):
+        path = os.path.join(self.root, "c.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write('{"docs_root": "docs"}')
+        self.assertEqual(doc_common.load_config(self.root, path)["docs_root"], "docs")
+        with self.assertRaises(doc_common.ConfigError):          # 显式给出的文件不存在：不能悄悄回落到默认值
+            doc_common.load_config(self.root, os.path.join(self.root, "不存在.json"))
+
+
+class TestPaths(unittest.TestCase):
+    def setUp(self):
+        self.root = kitpath.make_project(
+            {"index.md": "# 入口\n", "资料/x.md": "", "详细设计/_模板_模块README.md": "", "旧文档/a.md": ""},
+            {"exclude": ["旧文档/**"]})
+
+    def tearDown(self):
+        shutil.rmtree(self.root, True)
+
+    def test_to_posix_and_rel_posix(self):
+        self.assertEqual(doc_common.to_posix("docs\\开发文档\\index.md"), "docs/开发文档/index.md")
+        self.assertEqual(doc_common.rel_posix("/a/b/c.md", "/a"), "b/c.md")
+        self.assertIsNone(doc_common.rel_posix("/a/b/../x/c.md", "/a/b"))
+
+    def test_docs_root_is_absolute(self):
+        self.assertEqual(doc_common.docs_root(self.root, {"docs_root": "docs/开发文档"}),
+                         os.path.join(self.root, "docs", "开发文档"))
+
+    def test_is_excluded(self):
+        cfg = doc_common.load_config(self.root)
+        cases = [("详细设计/_模板_模块README.md", True), ("记忆/草稿本.md", True), ("资料/lvgl/a.md", True),
+                 ("任务列表/res/1.x任务/a.md", True), ("测试记录/证据/a.png", True), ("旧文档/a.md", True),
+                 ("index.md", False), ("记忆/经验记忆.md", False), ("任务列表/tasks/1.x任务.md", False)]
+        for rel, want in cases:
+            with self.subTest(rel):
+                self.assertEqual(doc_common.is_excluded(rel, cfg), want)
+
+    def test_read_text_tolerates_bom_crlf_and_reports_bad_bytes(self):
+        good = os.path.join(self.root, "a.md")
+        with open(good, "wb") as fh:
+            fh.write(b"\xef\xbb\xbf# \xe6\xa0\x87\xe9\xa2\x98\r\nx\r\n")
+        self.assertEqual(doc_common.read_text(good), "# 标题\nx\n")
+        bad = os.path.join(self.root, "b.md")
+        with open(bad, "wb") as fh:
+            fh.write(b"\xff\xfe\x00")
+        self.assertIsNone(doc_common.read_text(bad))
+
+    def test_iter_md_files_skips_excluded_and_sorts(self):
+        cfg = doc_common.load_config(self.root)
+        got = doc_common.iter_md_files(doc_common.docs_root(self.root, cfg), cfg)
+        self.assertEqual([os.path.relpath(p, self.root).replace(os.sep, "/") for p in got],
+                         ["docs/开发文档/index.md"])
+
+
+class TestSkeletonFiles(unittest.TestCase):
+    def test_unique_posix_and_complete(self):
+        files = doc_common.SKELETON_FILES
+        self.assertEqual(len(set(files)), len(files))
+        self.assertFalse(any("\\" in p for p in files))
+        for must in ("index.md", "记忆/经验记忆.md", "记忆/进度记忆.md", "记忆/草稿本.md",
+                     "详细设计/_模板_模块README.md", "代码检查/src/_模板_代码检查.md", "资料/.gitkeep"):
+            self.assertIn(must, files)
+
+
+class TestNoBytecodeWrites(unittest.TestCase):
+    """安装后以脚本方式运行不得写 __pycache__：用子进程跑真实脚本观察目录。"""
+
+    def snapshot(self, root):
+        """递归列出 root 下的全部目录与文件（相对路径、已排序）。"""
+        entries = []
+        for dirpath, dirnames, filenames in os.walk(root):
+            for name in dirnames + filenames:
+                entries.append(os.path.relpath(os.path.join(dirpath, name), root))
+        return sorted(entries)
+
+    def test_scripts_do_not_create_pycache(self):
+        root = tempfile.mkdtemp(prefix="dockit-")
+        self.addCleanup(shutil.rmtree, root, True)
+        tool_dir = os.path.join(root, "tools", "doc_kit")
+        os.makedirs(tool_dir)
+        for name in ("doc_common.py", "doc_lint.py", "doc_symbols.py", "doc_hooks.py"):
+            shutil.copyfile(os.path.join(kitpath.KIT_ROOT, "tools", "doc_kit", name),
+                            os.path.join(tool_dir, name))
+        # doc_hooks 的 selftest 要按 config.json 找项目根；给一个最小配置。
+        with open(os.path.join(tool_dir, "config.json"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write('{\n  "version": 1\n}\n')
+        os.makedirs(os.path.join(root, "docs", "开发文档"))
+        with open(os.path.join(root, "docs", "开发文档", "index.md"), "w",
+                  encoding="utf-8", newline="\n") as fh:
+            fh.write("# 入口\n")
+        before = self.snapshot(root)
+        # 三个脚本各跑一次：doc_lint 会因骨架文档缺失退出 1，doc_symbols 默认
+        # 规则表不存在退出 0，doc_hooks selftest 恒为 0；退出码本身不是本用例
+        # 的断言目标，重点是运行后项目里不新增任何文件（尤其 __pycache__）。
+        # 子进程会继承测试进程的环境；外部若带 PYTHONDONTWRITEBYTECODE=1
+        # （计划里的全量命令就是这样），Python 本来就不写 .pyc，本用例的
+        # 「不新增文件」断言会失去负向控制力，所以复制一份 env 并清掉它。
+        child_env = dict(os.environ)
+        child_env.pop("PYTHONDONTWRITEBYTECODE", None)
+        for script, args in (("doc_lint.py", ["--root", root]),
+                             ("doc_symbols.py", ["--root", root]),
+                             ("doc_hooks.py", ["selftest"])):
+            proc = subprocess.run(
+                [sys.executable, os.path.join(tool_dir, script)] + args,
+                cwd=root, env=child_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace")
+            self.assertIn(proc.returncode, (0, 1), proc.stderr)
+            self.assertEqual(self.snapshot(root), before, "%s 运行后新增了文件" % script)
+        self.assertFalse(os.path.exists(os.path.join(tool_dir, "__pycache__")))
+
+
+class TestCompat(unittest.TestCase):
+    def test_all_python_files_parse_as_py38(self):
+        import ast
+        paths = [os.path.join(kitpath.KIT_ROOT, "install.py")]  # install.py 要到计划 3 才出现
+        for folder in ("tools/doc_kit", "tests"):
+            base = os.path.join(kitpath.KIT_ROOT, *folder.split("/"))
+            paths += [os.path.join(base, n) for n in sorted(os.listdir(base))]
+        paths = [p for p in paths if p.endswith(".py") and os.path.isfile(p)]
+        self.assertGreater(len(paths), 0)
+        for path in paths:
+            with open(path, encoding="utf-8") as fh:
+                src = fh.read()
+            with self.subTest(os.path.relpath(path, kitpath.KIT_ROOT)):
+                ast.parse(src, filename=path, feature_version=(3, 8))

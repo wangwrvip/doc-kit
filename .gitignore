@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+
+# >>> doc-kit begin >>>
+docs/开发文档/记忆/草稿本.md
+# <<< doc-kit end <<<

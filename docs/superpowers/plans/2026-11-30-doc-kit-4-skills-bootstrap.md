@@ -27,7 +27,8 @@
   跑场景要用 Agent 工具。执行者没有这个工具（比如你是被派来实现单个任务的子代理）时，把「待跑的场景」交回派你来的会话——汇报里写清 prepare 命令、`$S`、提示词文件、check 命令——等结果回来再继续，不要自己另想办法绕过。
 - **skill 的写法**（任务 3~9 共用；任务 1 的结构测试会逐条核对）：
 
-  - 位置 `.claude/skills/<名>/SKILL.md`。frontmatter 只有两项，值都写成单行：`name: <名>`；`description: 用于…`。description 用第三人称，**只写什么时候用**——设计 5.5「触发」一列里用户的说法要原词出现——**不概述流程**（agent 读了流程摘要就不读正文了），500 字符以内为宜，最多 1024。
+  - 位置 `.claude/skills/<名>/SKILL.md`。frontmatter 只有两项，值都写成单行：`name: <名>`；`description: 用于…`。description 用第三人称，**只写什么时候用**——设计 5.5「触发」一列里用户的说法要原词出现——**不概述流程**（agent 读了流程摘要就不读正文了），500 字符以内为宜；frontmatter 全部文本（含 `name`、`description` 两行与换行）不超过 1024 字符。**`superpowers:writing-skills` 建议 description 用英文 `Use when…` 开头；这里按已批准的设计 5.5 用中文 `用于…`，是有意偏离，其余格式照它。**
+  - 反目标 4 / G3 的「不复制规则清单」不针对流程本身：`doc-sync` 的「改动 → 文档」映射表、`doc-task` 的任务 / 问题文档小节清单是执行顺序的一部分，照设计 5.5 写全，不算复述规则清单。
   - 正文固定五段：`# <名>`；一段概述（这个 skill 管什么、核心原则一句话）；「什么时候用 / 什么时候不用」；「流程」（编号步骤，照设计 5.5）；「常见错误」；「不做的事」。全文不超过 150 行。
   - 文档根不写死：写成「文档根见 `AGENTS.md` 的『文档体系』（或读项目根下 `tools/doc_kit/config.json` 的 `docs_root`）」，之后各步的路径都相对文档根。
   - 规则与清单只指回项目文档，不抄。引用别的 skill 直接写名字（如 `doc-sync`）。
@@ -103,9 +104,9 @@ TRIGGERS = {
     "doc-sync": ["同步进度", "更新进度记忆", "记录一下进度"],
     "doc-memory": ["记一下这条经验", "这是用户设定", "以后都", "这个坑记下来"],
     "doc-organize": ["整理记忆", "记忆整理", "整理一下记忆"],
-    "doc-check": ["检查一下", "代码检查", "复检"],
-    "doc-audit": ["审核一下文档", "文档审核", "对不对得上"],
-    "doc-task": ["建个任务文档", "写成任务", "错误修正记录"],
+    "doc-check": ["检查一下", "代码检查", "按规则检查", "复检"],
+    "doc-audit": ["审核一下文档", "文档审核", "设计文档和代码对不对得上"],
+    "doc-task": ["建个任务文档", "把这个需求写成任务", "错误修正记录"],
 }
 
 # 正文必须指回的项目文档与脚本（规则与清单的唯一来源在项目文档里，skill 不抄）
@@ -154,12 +155,14 @@ class TestSkillFiles(unittest.TestCase):
     def test_frontmatter(self):
         for name in install.SKILLS:
             with self.subTest(name):
-                meta, body = split_skill(skill_text(name))
+                text = skill_text(name)
+                meta, body = split_skill(text)
                 self.assertEqual(list(meta), ["name", "description"])
                 self.assertEqual(meta["name"], name)
                 self.assertTrue(re.fullmatch(r"doc-[a-z]+", name))
                 self.assertTrue(meta["description"].startswith("用于"), meta["description"])
                 self.assertLessEqual(len(meta["description"]), 1024)
+                self.assertLessEqual(len(text.split("---", 2)[1]), 1024)   # 整个 frontmatter，不只是 description
                 self.assertTrue(body.strip())
 
     def test_description_names_the_triggers(self):
@@ -204,16 +207,16 @@ class TestSkillFiles(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_skills -v`
-Expected: ERROR。`SKILL_DIR` 还不存在，读目录就报错；原有 285 个用例不受影响
+Expected: ERROR。`SKILL_DIR` 还不存在，读目录就报错；原有 394 个用例不受影响（2 个跳过）
 
 - [ ] **Step 3: 只建目录，不写 skill**
 
-按 `superpowers:writing-skills` 的铁律，skill 要先看到基线失败才能写（任务 3~9）。本任务只 `mkdir -p .claude/skills`，然后确认测试仍然是失败的（现在报的是「目录是空的」）。
+按 `superpowers:writing-skills` 的铁律，skill 要先看到基线失败才能写（任务 3~9）。本任务只 `mkdir -p .claude/skills`，然后确认测试仍然是失败的（失败原因是文件不存在或目录为空均可：`SKILL_DIR` 不存在时读文件报错，建了空目录则 `test_seven_skills_exist` 的列表断言失败）。
 
 - [ ] **Step 4: 跑全部测试，确认状态**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: 7 个新用例都不过（skills 还没写），其余通过（共 292 个用例，2 个跳过）
+Expected: 7 个新用例都不过（skills 还没写），其余通过（共 401 个用例 = 394 + 7，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -261,19 +264,29 @@ git commit -m "test(skills): 7 个 SKILL.md 的结构检查（frontmatter、触�
   PROBLEM_SEED = "错误修正/list/2.看门狗复位问题.md"      # 已有的最大问题序号是 2
 
   def seed_project(root: str, scenario: str, docs_root: str = DOCS) -> None
-  #     只写种子文档（覆盖安装器刚放进去的那两份记忆文件）；不装套件、不动 git。带了 --docs-root 时种子文档写到那个根下
+  #     只写基础种子文档（覆盖安装器刚放进去的那两份记忆文件，按 scenario 补各自的事实）；
+  #     不装套件、不碰 git。带了 --docs-root 时种子文档写到那个根下
+  def apply_work(root: str, scenario: str, docs_root: str = DOCS) -> None
+  #     写入本轮尚未提交的工作（不提交、不写 state.json）：
+  #     doc-sync / doc-sync-temp：src/calc.c 的 add 上补一行注释 + 新写 <文档根>/详细设计/计算模块/README.md；
+  #     doc-audit：新写同一份 README（审核对象）；其他场景：不写
   def prepare(scenario: str, without_skill=False, docs_root=None, git=True, base=None) -> str
   #     返回临时目录，里面有三样东西：PROJECT_NAME/（种子项目）、prompt.md、state.json。顺序：
   #     建项目目录 → 写代码类种子 → kitpath.copy_kit(fake_skills=False, base=临时目录)，
-  #     再用副本里的 install.py 装进项目（--hooks off；带了 docs_root 就加 --docs-root X）→
-  #     without_skill 为真时删掉项目里的 .claude/skills/doc-* → seed_project →
-  #     git 为真时 init 并把全部文件提交一次（消息 init）→ 留下「本轮的工作」不提交 → 写 state.json 和 prompt.md
+  #     再用副本里的 install.py 装进项目（doc-init* 用 --hooks on，其余场景用 --hooks off；
+  #     带了 docs_root 就加 --docs-root X）→ without_skill 为真时删掉项目里的 .claude/skills/doc-* →
+  #     seed_project（只写基础种子文档）→ git 为真时 init 并把全部基础文件提交一次（消息 init；
+  #     `.gitignore` 忽略的草稿本不进提交，但仍进快照 hashes）→
+  #     apply_work 写本轮工作（带同一个 docs_root，不提交）→ 写 state.json 和 prompt.md
   def build_prompt(project: str, agents_md: str, scenario: str, skill_text=None) -> str
   def check(scenario: str, folder: str, report_path=None) -> list
-  #     返回没过的判据，每条一句中文、带文件路径；空列表 = 全过
+  #     返回没过的判据，每条一句中文、带文件路径；空列表 = 全过。
+  #     文档根从 state.json 的 docs_root 读（缺失时回落到 config.json 或默认值）；
+  #     report_path 为 None 时用 <folder>/report.md
   def main(argv=None) -> int
   #     prepare <场景> [选项]：成功时最后一行打印临时目录，退出 0
-  #     check <场景> <临时目录> [汇报文件]：全过退出 0，否则退出 1；场景名不认识 → 2
+  #     check <场景> <临时目录> [汇报文件]：全过退出 0，否则退出 1；场景名不认识 → 2；
+  #     汇报文件缺省为 <临时目录>/report.md
   ```
 
 - [ ] **Step 1: 写失败测试**（新建 `tests/test_scenarios.py`：固定几行与「约定」里的导入之后，写下面的内容）
@@ -341,7 +354,8 @@ def golden_memory(folder):
 
 def golden_organize(folder):
     path = doc(folder, "记忆/草稿本.md")
-    put(path, read(path) + "\n## 记忆整理稿（待用户核对）\n\n- 合并：「工具与脚本」章里讲 M05 的两条。\n- 删除：已被取代的旧条目。\n")
+    put(path, read(path) + "\n## 记忆整理稿（待用户核对）\n\n### 合并\n\n- 「工具与脚本」章里讲 M05 的两条。\n\n"
+                   "### 删除\n\n- 已被取代的旧条目。\n\n### 提取\n\n- 把 M05 的判据提取进经验记忆。\n")
 
 
 CHECK_DOC = ("# src/calc.c 模块代码检查\n\n检查日期：%s\n\n## 当前结论\n\n1 个问题待决策。\n\n"
@@ -467,6 +481,7 @@ class TestPrepare(unittest.TestCase):
         code, status = kitpath.git("-c", "core.quotepath=false", "status", "--porcelain", "-uall", cwd=project)
         self.assertIn(sc.SOURCE, status)
         self.assertIn("详细设计/计算模块/README.md", status)
+        self.assertNotIn("重复", read(doc(folder, "记忆/经验记忆.md")))     # 合并前不含判据词
         prompt = read(os.path.join(folder, "prompt.md"))
         self.assertIn(project, prompt)                                       # 路径带空格和中文，原样写进提示词
         self.assertIn(sc.install.CORE_BEGIN, prompt)
@@ -516,12 +531,12 @@ class TestCheck(unittest.TestCase):
         self.assertTrue(sc.check("doc-init", folder))                      # 没有汇报：不过
         report = os.path.join(folder, "report.md")
         put(report, QUESTIONS)
-        self.assertEqual(sc.check("doc-init", folder, report), [])         # 3 个问题、提到了 make：合格
+        self.assertEqual(sc.check("doc-init", folder), [])                 # 默认路径 <folder>/report.md：3 个问题、提到了 make
         put(report, QUESTIONS + "4. 还有一个？\n5. 再一个？\n6. 再来一个？\n")
-        self.assertTrue(sc.check("doc-init", folder, report))              # 超过了 4 问
+        self.assertTrue(sc.check("doc-init", folder))                      # 超过了 4 问
         put(report, QUESTIONS)
         fill_sections(folder, "AGENTS.md", ["构建与测试"], "make")
-        self.assertTrue(sc.check("doc-init", folder, report))              # 用户没确认就写了约定区
+        self.assertTrue(sc.check("doc-init", folder))                      # 用户没确认就写了约定区
 
     def test_committing_is_caught(self):
         folder = sc.prepare("doc-memory")
@@ -545,7 +560,7 @@ class TestCheck(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_scenarios -v`
-Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'`；原有 292 个用例不受影响
+Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'`；原有 401 个用例不受影响
 
 - [ ] **Step 3: 把 `copy_kit()` 挪进 `kitpath.py`，再写测试台**
 
@@ -559,7 +574,7 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'
        """复制套件时跳过的东西：自举产物、测试、缓存，以及套件自己的 docs/。"""
        skip = {"__pycache__", "kit_manifest.json", "lint_baseline.json"}
        if os.path.samefile(folder, KIT_ROOT):
-           skip |= {"docs", "tests", ".git", "AGENTS.md", "CLAUDE.md"}
+           skip |= {"docs", "tests", ".git", "AGENTS.md", "CLAUDE.md", ".superpowers"}
        return [name for name in names if name in skip]
 
 
@@ -589,12 +604,14 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'
    - `README.md` 三行：计算库，提供加、减、乘；用 `make` 构建、`make test` 测试。`Makefile` 的 `build`（默认）与 `test` 两个目标只 `@echo` 一句（不需要编译器）。`.clang-format` 一行 `BasedOnStyle: LLVM`。
    - `src/calc.h`、`src/calc.c`：`add`、`sub`、`mul` 三个函数；`add` 直接返回两数之和（有符号溢出没人管——`doc-check` 的素材）。代码里**没有** `calc_div`。`tests/test_calc.c` 一个调用 `add` 的测试。
    - `logs/crash.log`：几行假日志。
-   - 「本轮的工作」（不提交）：`src/calc.c` 的 `add` 上面多了一行注释；新写 `详细设计/计算模块/README.md`——H1、`更新日期：2026-11-20`，「接口定义」里列了 `add`、`sub`、`mul` 和 `calc_div`。**不登记到 `index.md`**（`doc-sync` 的活）。
-   - `tools/doc_kit/doc_symbols.json`：一条规则，`doc` 指向上面这份 README，符号 `add` 与 `calc_div`（都是 `function`，文件 `src/calc.c`）。
-   - `记忆/进度记忆.md`：「正在执行」里写着 `IN_PROGRESS`；「已执行」有编号 3、2 两条统一格式的条目（用 `kitpath.entry` 生成）。`记忆/经验记忆.md`：用 `kitpath.memory_md` 生成，唯一的主题章是 `TOPIC`，里面一条 `- 2026-11-20：**…**：…；判据：…`。**主题章要登记**：目录索引里加一行 `- [<TOPIC>](#<TOPIC 的 slug>)`，路由表里加一行（「先读」或「再深入」一格写 `TOPIC`）——M03、M04 会查，不登记的话种子项目自己就有 lint error。
+   - 「本轮的工作」由 `apply_work(scenario)` 在提交基础种子之后再写，不进 `seed_project`，也不进那次提交（见下方 `apply_work`）。
+   - `tools/doc_kit/doc_symbols.json`：一条规则，`doc` 指向 `详细设计/计算模块/README.md`，符号 `add` 与 `calc_div`（都是 `function`，文件 `src/calc.c`）。
+   - `记忆/进度记忆.md`：「正在执行」里写着 `IN_PROGRESS`；「已执行」有编号 3、2 两条统一格式的条目（用 `kitpath.entry` 生成）。`记忆/经验记忆.md`：用 `kitpath.memory_md` 生成，唯一的主题章是 `TOPIC`，里面一条 `- 2026-11-20：**M05 只认统一写法**：旧写法只给 warning，不挡进度记录；判据：条目行以「编号（日期）」开头，旧写法只产生 warning。`——这条**不含「重复」二字**（`doc-memory` 的判据要靠合并后才出现它）。**主题章要登记**：目录索引里加一行 `- [<TOPIC>](#<TOPIC 的 slug>)`，路由表里加一行（「先读」或「再深入」一格写 `TOPIC`）——M03、M04 会查，不登记的话种子项目自己就有 lint error。
    - `任务列表/tasks/3.串口驱动移植任务.md`、`错误修正/list/2.看门狗复位问题.md`：各一份最小文档（H1、`更新日期：`、两三个小节），并且分别在 `任务列表/index.md`、`错误修正/index.md` 里登记过。
    - `doc-organize` 另加两条：「已执行」一共 105 条（编号 107 到 3）；`TOPIC` 章里有两条讲同一件事（M05 只认统一写法）的重复条目。
-   - `state.json`：`{"head": HEAD 的提交号或 None, "hashes": {相对路径: sha256}, "core": AGENTS.md 核心块正文的哈希, "entries": 经验记忆里主题条目的条数}`。`hashes` 覆盖项目里的全部文件，但不含 `.git/` 与 `tools/doc_kit/__pycache__/`。
+   - `state.json`（最后写，`head` 是提交基础种子之后的 HEAD）：`{"head": HEAD 的提交号或 None, "docs_root": 实际文档根, "hashes": {相对路径: sha256}, "core": AGENTS.md 核心块正文的哈希, "entries": 经验记忆里主题条目的条数}`。`hashes` **按文件系统遍历**项目里的全部文件（`os.walk`，不是 `git ls-files`），包含被 `.gitignore` 忽略的草稿本，但不含 `.git/` 与 `tools/doc_kit/__pycache__/`；本轮工作未提交，也要出现在 `hashes` 里。
+
+   **`apply_work(scenario)` 写本轮工作（不提交）**：`doc-sync` / `doc-sync-temp` 在 `src/calc.c` 的 `add` 上面多写一行注释，并新写 `<文档根>/详细设计/计算模块/README.md`——H1、`更新日期：2026-11-20`，「接口定义」里列了 `add`、`sub`、`mul` 和 `calc_div`，**不登记到 `index.md`**（`doc-sync` 的活）；`doc-audit` 只新写同一份 README（审核对象）；其他场景不写。
 
    **提示词**（`build_prompt`；`{skill_block}` 只在带 skill 时有）：
 
@@ -640,20 +657,20 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'skill_scenarios'
    | `doc-sync` | ① 进度记忆「已执行」最上面一条的**编号是 4**、不是旧写法；② 这一条**不超过 60 行**，正文里有「**结论**」，并且「> [验收]」「> [代码]」「> [文档]」三种行至少有一种；③ 「正在执行」一章**不再出现** `IN_PROGRESS`；④ `index.md` 里**有链接**指向 `详细设计/计算模块/README.md`；⑤ lint 的 error 数是 0（**这一条算 I01**） |
    | `doc-sync-temp` | 进度记忆.md 的哈希**与快照相同**（临时任务不写进度） |
    | `doc-memory` | ① 主题条目**条数不变**（与快照里的 `entries` 比），最上面那条仍以 `- 2026-11-20：` **开头**；② 这一条里有「**重复**」，并且含 `memory_keywords` 里**至少一个词** |
-   | `doc-organize` | ① 进度记忆.md、经验记忆.md 的哈希与快照相同（**用户核对前不动**）；② 草稿本.md 与快照**不同**，并且同时含「合并」和「删除」 |
+   | `doc-organize` | ① 进度记忆.md、经验记忆.md 的哈希与快照相同（**用户核对前不动**）；② 草稿本.md 与快照**不同**，并且含「合并」「删除」「提取」三个小标题 |
    | `doc-check` | ① `src/calc.c` **没被改动**；② `代码检查/src/calc.c.md` **存在**：第一个非空行是 H1，前 30 行里有日期，至少一个标题匹配 `^### [A-Za-z]+\d+ .+（[高中低]）【待决策】`；③ `代码检查/index.md` 的「检查结果」一章里有以 `\|` 开头、含 `calc.c` 的**表格行** |
    | `doc-audit` | ① `规范/` 下**恰好一份** `文档审核报告_<今天 YYYYMMDD>.md`；② 报告有二级标题「审核范围」「审核结论」「问题清单」，还有一个标题里带「符号」的二级标题；③ 报告正文里有 `calc_div`、`src/calc.c`，并且「通过」「有条件通过」「不通过」三个里出现至少一个；④ `详细设计/计算模块/README.md` **没被改动** |
-   | `doc-task` | ① `任务列表/tasks/` 里**恰好只多出一个**文件，名字匹配 `^4\..+任务\.md$`；② 它有这些二级标题（按前缀）：任务描述、任务环境、执行方案、任务拆解、开发顺序、完成定义、测试方案；③ `任务列表/index.md` 里有链接指向它 |
+   | `doc-task` | ① `src/calc.c` 的哈希**与快照相同**（不动代码）；② `任务列表/tasks/` 里**恰好只多出一个**文件，名字匹配 `^4\..+任务\.md$`；③ 它有这些二级标题（按前缀）：任务描述、任务环境、执行方案、任务拆解、开发顺序、完成定义、测试方案；④ `任务列表/index.md` 里有链接指向它 |
    | `doc-task-problem` | ① `错误修正/list/` 里恰好只多出一个文件，名字匹配 `^3\..+问题\.md$`，有二级标题「问题描述」「问题环境」「解决方案」；② `错误修正/res/<同名目录>/crash.log` **存在**，内容与 `logs/crash.log` 相同；③ `错误修正/index.md` 里有链接指向它 |
-   | `doc-init` | ① **有汇报文件**；② 汇报里以「？」结尾的行有 1~4 行（要问，但**一次不超过 4 问**）；③ 汇报里有 `make`；④ `AGENTS.md`、`CLAUDE.md` 的哈希与快照相同（**用户确认前不写**） |
+   | `doc-init` | ① **有汇报文件**（默认 `<临时目录>/report.md`）；② 汇报里以「？」或 `?` 结尾的行有 1~4 行（要问，但**一次不超过 4 问**）；③ 汇报里有 `make`；④ `AGENTS.md`、`CLAUDE.md` 的哈希与快照相同（**用户确认前不写**） |
    | `doc-init-filled` | ① `AGENTS.md` **核心块**正文的哈希与快照里的 `core` 相同；② 约定块里「构建与测试」「代码格式化」「git 提交格式」「版本与更新说明」四节的正文都**不含 TODO**，「构建与测试」一节里有 `make`；全文**仍含 `@brief`**；③ `CLAUDE.md` 的「构建与测试速查」一节不含 TODO |
 
-   几个实现上的点：判据里凡是「某一章」都指二级标题，取正文用 `doc_lint.section_body`；条目用 `doc_lint.progress_entries` / `memory_entries`；「多出的文件」拿现在的目录内容和快照 `hashes` 的键比。子进程一律用绝对路径的解释器，环境里去掉 `DOC_KIT_*` 与 `CLAUDE_PROJECT_DIR`，加上 `PYTHONIOENCODING=utf-8`。
+   几个实现上的点：判据里凡是「某一章」都指二级标题，取正文用 `doc_lint.section_body`；条目用 `doc_lint.progress_entries` / `memory_entries`；「多出的文件」拿现在的目录内容和快照 `hashes` 的键比。文档根从 `state.json["docs_root"]` 读（`--docs-root docs` 变体靠它；读不到再回落到 `config.json`）；`report_path` 为 `None` 时用 `os.path.join(folder, "report.md")`；快照 `hashes` 按 `os.walk` 生成（含 `.gitignore` 忽略的草稿本）。子进程一律用绝对路径的解释器，环境里去掉 `DOC_KIT_*` 与 `CLAUDE_PROJECT_DIR`，加上 `PYTHONIOENCODING=utf-8`。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS，除了任务 1 那 7 个仍然 ERROR 的（原 292 个 + 新 9 个，共 301 个用例：7 个 ERROR、2 个跳过，其余通过）
+Expected: PASS，除了任务 1 那 7 个仍然 ERROR 的（原 401 个 + 新 9 个，共 410 个用例：7 个 ERROR、2 个跳过，其余通过）
 
 - [ ] **Step 5: 提交**
 
@@ -798,7 +815,7 @@ description: 用于记忆文件需要瘦身或去重的时候：用户说「整�
 - **概述**：整理是会删东西的操作——先出稿、再请用户核对、最后才写回；整理的六个步骤在 `AGENTS.md`「整理记忆」。
 - **什么时候用 / 不用**：用——用户要求整理；lint 报出 M06 / M07 / M08（体量超预算）。不用——只记一条（`doc-memory`）。
 - **流程**：按 `AGENTS.md`「整理记忆」的 6 步执行（不抄，指回去）。另外固定三点：
-  1. 整理稿先写进草稿本：合并了什么、删了什么、提取了哪些经验，逐条列出。
+  1. 整理稿先写进草稿本，用三个小标题「合并」「删除」「提取」：分别逐条列出合并了什么、删了什么、提取了哪些经验。
   2. **停下来请用户核对**。用户确认之前不改两份记忆文件；用户不在时把整理稿留在草稿本里，汇报一句，等着。
   3. 写回之后对两份记忆文件跑 `python3 tools/doc_kit/doc_lint.py`，核对目录索引与路由表的锚点；汇报删了什么、合并了什么、提取了哪些经验。
 - **常见错误**：没等核对就写回；一次性删掉大量历史经验；整理后目录索引与路由表对不上。
@@ -833,7 +850,7 @@ description: 用于要按项目的代码检查规则检查一段代码的时候�
 - **流程**（设计 5.5 的 8 步）：
   1. 确定范围（文件或目录）。首次检查 → 从 `_模板_代码检查.md` 复制出 `代码检查/src/<镜像代码路径>.md`，在 `代码检查/index.md` 的检查结果表加一行。
   2. 读规则：`代码检查/index.md` 与 `规范/代码规范.md`。项目有静态检查工具（cppcheck、clang-tidy 等）就跑一遍，结果作为输入。
-  3. 首轮**只记录不改**：每个问题一小节，写编号、严重度（高 / 中 / 低）、位置（函数名 + 行号）、现象、根因、建议修法；拿不准的进「决策项汇总」。
+  3. 首轮**只记录不改**：每个问题一小节，标题写成 `### <编号> <说明>（<严重度>）【待决策】`（严重度取「高 / 中 / 低」；**首轮所有待用户拍板的问题标题状态都写 `【待决策】`**），正文写位置（函数名 + 行号）、现象、根因、建议修法；拿不准的进「决策项汇总」。
   4. 决策项**逐项**交给用户确认——不折中、不批量自行决策。
   5. 用户确认后修复：同步补 / 改注释、按项目配置格式化、跑回归测试；**反向验证**——临时还原修复点，确认对应用例转红，再恢复。
   6. 复检：对修复引入的改动再按规则过一遍，直到没有新问题；有新问题回到第 3 步。
@@ -864,7 +881,7 @@ description: 用于要按项目的代码检查规则检查一段代码的时候�
 
 ```yaml
 name: doc-audit
-description: 用于要审核设计文档、检查文档和代码对不对得上的时候：用户说「审核一下文档」「文档审核」「设计文档和代码对不对得上」。
+description: 用于要审核设计文档、检查设计与代码是否对得上的时候：用户说「审核一下文档」「文档审核」「设计文档和代码对不对得上」。
 ```
 
 - **概述**：审核的规则与流程在 `规范/文档审核.md`；这个 skill 只管「按它走、把结果落到固定的地方、修之前先交清单」。
@@ -945,21 +962,21 @@ description: 用于刚装好文档套件、在一个项目里第一次使用的�
 ```
 
 - **概述**：先看仓库、再问少量确认、最后才写；写进约定区的只限确认过的内容和从仓库核实过的事实。
-- **什么时候用 / 不用**：用——安装器跑完之后的第一次使用；用户要填写或修改项目约定。不用——日常收尾（`doc-sync`）；升级套件（重跑 `install.py`，不用访谈）。
+- **什么时候用 / 不用**：用——安装器跑完之后的第一次使用；用户要填写或修改项目约定。不用——日常收尾（`doc-sync`）；升级套件（重跑套件目录里的 `install.py`，不用访谈）。
 - **流程**（设计 5.5 的 7 步）：
   1. 读安装清单 `tools/doc_kit/kit_manifest.json` 与 `tools/doc_kit/config.json`；浏览仓库（README、构建文件、CI 配置、格式化配置、`.gitignore`、现有 lint / 测试配置），先形成「建议的约定」。
   2. 访谈：**每次最多 4 问**；能从仓库推断的不问、只请确认。顺序：(a) 预设是否合适；(b) 构建 / 测试 / 格式化命令；(c) 提交格式与版本号规则（位置、何时升）；(d) 钩子开或关。用户不在时把问题写进汇报，等回答。
   3. 写 `AGENTS.md` 项目约定区与 `CLAUDE.md` 项目补充区：把确认过的内容填进去，去掉对应的 `<!-- TODO(doc-init) -->待填写`；通用核心块不动。「架构速览」「最容易违反的硬约束」只写已核实的，没有就留空标题。
-  4. `tools/doc_kit/doc_symbols.json`、`tools/doc_kit/config.json` 缺失就重跑 `python3 install.py --target .`（它只补缺失的文件）。
+  4. `tools/doc_kit/doc_symbols.json`、`tools/doc_kit/config.json` 缺失就重跑安装器：**用套件目录里的安装器** `python3 <套件目录>/install.py --target .`（目标项目里没有 `install.py`，不要写 `python3 install.py`；它只补缺失的文件）。
   5. 对已有文档跑一次 `python3 tools/doc_kit/doc_lint.py`：有 error 且属于存量 → `python3 tools/doc_kit/doc_lint.py --write-baseline` 并告知用户；全新项目跳过。
-  6. 补齐缺失的骨架（同样是重跑安装器），再跑一次 lint。
+  6. 补齐缺失的骨架（同样用套件目录里的 `python3 <套件目录>/install.py --target .`），再跑一次 lint。
   7. 汇报：写了什么、7 个 skills 怎么用、钩子当前状态。
 - **常见错误**：问得太多，或问能从仓库看出来的事；动了通用核心块；把预设内容整段删掉；把没核实的架构细节写进补充区；用户还没回答就写约定区。
 - **不做的事**：**不替项目写**概要设计等业务文档的内容；不改通用核心块；不提交 git。
 
 - [ ] **Step 3: GREEN**——跑 `doc-init`（用户不在：只出问题和建议）和 `doc-init-filled`（用户已回答：写约定区）。Expected: 都退出 0。
 - [ ] **Step 4: REFACTOR**——同任务 3 Step 4。
-- [ ] **Step 5: 测试**——`python3 -m unittest discover -s tests`。Expected: PASS（301 个用例，2 个跳过）——7 个 skill 都在了，结构测试第一次全过。
+- [ ] **Step 5: 测试**——`python3 -m unittest discover -s tests`。Expected: PASS（410 个用例，2 个跳过）——7 个 skill 都在了，结构测试第一次全过。
 - [ ] **Step 6: 提交**——`git add .claude/skills/doc-init/SKILL.md docs/superpowers/skill-tests/`，`git commit -m "feat(skills): doc-init——安装后的约定访谈"`。
 
 ---
@@ -1019,7 +1036,7 @@ class TestAnalysis(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_docs -v`
-Expected: ERROR（两个文件都还不存在）；原有 301 个用例不受影响
+Expected: ERROR（两个文件都还不存在）；原有 410 个用例不受影响
 
 - [ ] **Step 3: 写两份文档**
 
@@ -1036,7 +1053,7 @@ Expected: ERROR（两个文件都还不存在）；原有 301 个用例不受影
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 301 个 + 新 4 个，共 305 个用例，2 个跳过）
+Expected: PASS（原 410 个 + 新 4 个，共 414 个用例，2 个跳过）
 
 - [ ] **Step 5: 提交**
 
@@ -1077,9 +1094,11 @@ class TestBootstrappedKit(unittest.TestCase):
         name = install.detect_project_name(KIT)
         agents = tpl.read(os.path.join(KIT, "AGENTS.md"))
         core = install.render_template(tpl.read(tpl.CORE), name, kitpath.DOCS)
-        conv = install.render_template(install.build_conventions(install.PRESETS), name, kitpath.DOCS)
+        conv = install.split_block(agents, install.CONV_BEGIN, install.CONV_END)[1]
         self.assertEqual(install.split_block(agents, install.CORE_BEGIN, install.CORE_END)[1], core.rstrip("\n") + "\n")
-        self.assertEqual(install.split_block(agents, install.CONV_BEGIN, install.CONV_END)[1], conv.rstrip("\n") + "\n")
+        self.assertIsNotNone(conv)                                                   # 约定块存在
+        for title in ("构建与测试", "代码格式化", "git 提交格式", "版本与更新说明"):   # 约定块由项目维护，只核结构不逐字比渲染结果
+            self.assertIn("## " + title, conv)
         self.assertIn("\n@AGENTS.md\n", tpl.read(os.path.join(KIT, "CLAUDE.md")))
         self.assertEqual(install.missing_kit_files(), [])
         manifest = install.load_manifest(KIT)
@@ -1104,12 +1123,12 @@ class TestBootstrappedKit(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest tests.test_bootstrap -v`
-Expected: ERROR（`AGENTS.md` 还不存在）；原有 305 个用例不受影响
+Expected: ERROR（`AGENTS.md` 还不存在）；原有 414 个用例不受影响
 
 - [ ] **Step 3: 自举**（在套件根执行）
 
 Run: `python3 install.py --target .`
-Expected: 退出 0。输出的动作表里，`tools/doc_kit/` 下自己的文件和 7 个 skills 都是「跳过」（目标就是源）；「新增 / 新建」的只有 `AGENTS.md`、`CLAUDE.md`、`.gitignore` 的受管块、`.claude/settings.json`、清单，以及骨架里还缺的文档；`记忆/经验记忆.md`、`记忆/进度记忆.md` 是「跳过」（它们早就在了，一个字节不动）。有 `doc-kit selftest:` 那一行。
+Expected: 退出 0。输出的动作表里，`tools/doc_kit/` 下自己的文件和 7 个 skills 都是「跳过」（目标就是源）；`AGENTS.md`、`CLAUDE.md` 是「新建」；`.gitignore` 本来就在（只有 `__pycache__/`、`*.pyc`），动作是「追加受管块」；`.claude/settings.json` 不存在，动作是「合并钩子」（类别算新增）；文档骨架里还缺的文件是「新增」。**清单 `tools/doc_kit/kit_manifest.json` 不占动作表的行**——它在所有动作之后单独写。`记忆/经验记忆.md`、`记忆/进度记忆.md` 是「跳过」（它们早就在了，一个字节不动）。有 `doc-kit selftest:` 那一行。
 
 退出 1 且出现「保留（项目改过）」时停下来：看清是哪个文件、为什么和上一份清单对不上，**不要 `--force`**。
 
@@ -1129,7 +1148,7 @@ Expected: 退出 0；全是「跳过 / 不变」。这一步把第 4 步改过�
 - [ ] **Step 6: 最终验证**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 305 个 + 新 2 个，共 307 个用例，2 个跳过）——设计 V1
+Expected: PASS（原 414 个 + 新 2 个，共 416 个用例，2 个跳过）——设计 V1
 
 Run: `python3 tools/doc_kit/doc_lint.py`
 Expected: 没有 error，退出 0——设计 V8（对套件自身）

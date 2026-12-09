@@ -1,0 +1,28 @@
+{
+  "kit_version": "0.1.0",
+  "docs_root": "docs/开发文档",
+  "presets": [
+    "c-cpp-embedded",
+    "windows-powershell"
+  ],
+  "hooks": {
+    "enabled": true,
+    "settings": "project",
+    "python_cmd": null
+  },
+  "files": {
+    ".claude/skills/doc-audit/SKILL.md": "c428bfb42043328fd58f51102096fab63f970a81dabdee1ed148684cc8b8f2b8",
+    ".claude/skills/doc-check/SKILL.md": "016a57cb75eb97c3b67c112ebe8aae8b6ed33617fb0f36e005033f5c8daf2ead",
+    ".claude/skills/doc-init/SKILL.md": "92b09fd15334bc2c8b0b7a8829d80dcf25936d7b75b9801401f331bb9606d545",
+    ".claude/skills/doc-memory/SKILL.md": "6d3332b37a6ae9977f0163b1fb4a594ef99cb0aad67033af9f8a2367e8c15226",
+    ".claude/skills/doc-organize/SKILL.md": "09f7b89f1164d5aaac726ec18b960e884a0ade05321e9febbc27294a4c4acd79",
+    ".claude/skills/doc-sync/SKILL.md": "4c9adbd181df336a5aa0581c7fcfd8a86e45202411ef8cfc93db95a598d3896f",
+    ".claude/skills/doc-task/SKILL.md": "4add3a0ea448fa5aa0b7012e3d85f33b876b1a4ac09daec637436a8c84b694d1",
+    "tools/doc_kit/config.json": "aaab0855181ba5b8b1732bce4e46687670775c33f7a76398c31a0a141535d399",
+    "tools/doc_kit/doc_common.py": "5f56c1b34321b44b385133e0256fd521914885460d686ef7b308c096ecb9047f",
+    "tools/doc_kit/doc_hooks.py": "a1df66ae563bdd4d62ba19dda71018443d9a0ae53a621e48e99bdfe2b96cc188",
+    "tools/doc_kit/doc_lint.py": "96b96f3aa2885cc0546949a6990ca68c23fbfd0a06ea0ee4aa0a8fad979f9c14",
+    "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
+    "tools/doc_kit/doc_symbols.py": "4e1b543205028c189aefd325944a997694311b680f80341fec9947d7d50c9bb8"
+  }
+}
