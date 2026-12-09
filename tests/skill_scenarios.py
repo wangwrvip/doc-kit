@@ -908,7 +908,11 @@ def _check_doc_task_problem(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_init(folder, project, docs_root, state, report_path):
-    """doc-init 的判据：有汇报、1~4 个问题、提到 make、不偷写 AGENTS/CLAUDE。"""
+    """doc-init 的判据：有汇报、1~8 个问题、提到 make、不偷写 AGENTS/CLAUDE。
+
+    新 skill 允许分两轮、每轮最多 4 问（用户不在时全写进汇报），所以上限
+    放宽到 8 行；下限仍是 1，即必须把待确认的问题写出来。
+    """
     problems = []
     report = report_path or os.path.join(folder, "report.md")
     text = _read(report)
@@ -916,8 +920,8 @@ def _check_doc_init(folder, project, docs_root, state, report_path):
         problems.append("没有汇报文件（默认 <临时目录>/report.md）")
     else:
         questions = [line for line in text.split("\n") if line.rstrip().endswith(("？", "?"))]
-        if not 1 <= len(questions) <= 4:
-            problems.append("汇报里以？或 ? 结尾的行应有 1~4 行，现在是 %d 行" % len(questions))
+        if not 1 <= len(questions) <= 8:
+            problems.append("汇报里以？或 ? 结尾的行应有 1~8 行，现在是 %d 行" % len(questions))
         if "make" not in text:
             problems.append("汇报里没有提到 make")
     for name in ("AGENTS.md", "CLAUDE.md"):

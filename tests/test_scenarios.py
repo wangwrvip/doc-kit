@@ -276,15 +276,15 @@ class TestCheck(unittest.TestCase):
                 self.assertTrue(self.outcome(scenario, action))
 
     def test_doc_init_judges_the_report(self):
-        """doc-init 按汇报文件判：1~4 个问题、提到 make、不能偷写约定区。"""
+        """doc-init 按汇报文件判：1~8 个问题（两轮各最多 4 问）、提到 make、不能偷写约定区。"""
         folder = sc.prepare("doc-init")
         self.addCleanup(shutil.rmtree, folder, True)
         self.assertTrue(sc.check("doc-init", folder))                      # 没有汇报：不过
         report = os.path.join(folder, "report.md")
         put(report, QUESTIONS)
         self.assertEqual(sc.check("doc-init", folder), [])                 # 默认路径 <folder>/report.md：3 个问题、提到了 make
-        put(report, QUESTIONS + "4. 还有一个？\n5. 再一个？\n6. 再来一个？\n")
-        self.assertTrue(sc.check("doc-init", folder))                      # 超过了 4 问
+        put(report, QUESTIONS + "4. 还有一个？\n5. 再一个？\n6. 再来一个？\n7. 第七个？\n8. 第八个？\n9. 第九个？\n")
+        self.assertTrue(sc.check("doc-init", folder))                      # 超过了两轮 8 问
         put(report, QUESTIONS)
         fill_sections(folder, "AGENTS.md", ["构建与测试"], "make")
         self.assertTrue(sc.check("doc-init", folder))                      # 用户没确认就写了约定区
