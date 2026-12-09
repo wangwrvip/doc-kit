@@ -496,6 +496,158 @@ def superpowers_hint(home: str = None) -> str:
             % (SUPERPOWERS_PLUGIN, SUPERPOWERS_PLUGIN))
 
 
+# 可选配合使用的代码语义索引工具（Comet 也会引导安装；本套件不依赖它）。
+CODEGRAPH_PACKAGE = "@colbymchenry/codegraph"
+
+
+def codegraph_status() -> bool:
+    """本机是否装了 CodeGraph 命令行（`codegraph` 在 PATH 上）。
+
+    返回：bool，找得到可执行文件时为 True
+    """
+    return shutil.which("codegraph") is not None
+
+
+def codegraph_hint() -> str:
+    """未装 CodeGraph 时给的一行安装与初始化方法。
+
+    返回：str，中文提示
+    """
+    return ("可选工具：未检测到 CodeGraph CLI。需要语义代码索引时执行 "
+            "`npm install -g %s`，再在项目里运行 `codegraph init`。" % CODEGRAPH_PACKAGE)
+
+
+def _interactive() -> bool:
+    """当前是否适合做交互问答：标准输入输出都是真实终端。
+
+    返回：bool，可交互时为 True
+    """
+    try:
+        return sys.stdin.isatty() and sys.stdout.isatty()
+    except (OSError, ValueError):
+        return False
+
+
+def _ask(question: str, default: bool) -> bool:
+    """问一个是非问题；回车取默认值，Ctrl-C / EOF 也按默认值处理。
+
+    参数：question —— 问题文本（不带方括号提示）
+    参数：default  —— 直接回车时的答案
+    返回：bool，用户的选择
+    """
+    suffix = "[Y/n]" if default else "[y/N]"
+    try:
+        answer = input("%s %s " % (question, suffix))
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return default
+    answer = answer.strip().lower()
+    if not answer:
+        return default
+    return answer in ("y", "yes", "是")
+
+
+def _run_installer_command(argv: list, label: str, timeout: int = 300) -> bool:
+    """执行一条外部安装命令并把输出回显；失败只打印原因、返回 False。
+
+    参数：argv    —— 完整命令（第一项是可执行文件名，会自动在 PATH 里找）
+    参数：label   —— 正在安装什么（用于提示）
+    参数：timeout —— 最长等待秒数
+    返回：bool，退出码为 0 时为 True
+    """
+    executable = shutil.which(argv[0])
+    if not executable:
+        print("没有找到 %s 命令，无法自动安装；请手动安装。" % argv[0], file=sys.stderr)
+        return False
+    print("正在安装 %s……" % label)
+    try:
+        proc = subprocess.run([executable] + argv[1:],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("自动安装失败：%s" % exc, file=sys.stderr)
+        return False
+    output = (proc.stdout or b"").decode("utf-8", "replace").strip()
+    if proc.returncode != 0:
+        print("自动安装失败（退出码 %d）：%s" % (proc.returncode, output), file=sys.stderr)
+        return False
+    print(output or "%s 已安装" % label)
+    return True
+
+
+def _offer_optional_deps(interactive: bool, assume_yes: bool) -> None:
+    """安装收尾的可选依赖引导：superpowers 与 CodeGraph。
+
+    `assume_yes`（`--yes`）只自动安装 superpowers——它是 brainstorming 等
+    工作方式的前提；CodeGraph 属可选工具，`--yes` 时也只打印安装方法。
+    交互终端里逐个询问；非交互环境只打印提示，不阻塞自动化。
+
+    参数：interactive —— 是否处于可交互终端
+    参数：assume_yes  —— 是否由 `--yes` 跳过询问
+    """
+    installed, _ = superpowers_status()
+    if installed:
+        print(superpowers_hint())
+    elif assume_yes or (interactive and _ask("未安装 superpowers。现在安装吗？", True)):
+        if install_superpowers():
+            print("重启 claude 后新插件才生效。")
+        else:
+            print(superpowers_hint())
+    else:
+        print(superpowers_hint())
+
+    if codegraph_status():
+        print("可选工具：已检测到 CodeGraph CLI；需要索引时在项目里运行 `codegraph init`。")
+    elif interactive and not assume_yes and _ask(
+            "未检测到 CodeGraph CLI（可选的语义代码索引）。现在安装吗？", False):
+        npm = shutil.which("npm")
+        if npm and _run_installer_command(
+                [npm, "install", "-g", CODEGRAPH_PACKAGE], "CodeGraph CLI"):
+            print("装好后在项目里运行 `codegraph init` 建立索引。")
+        else:
+            print(codegraph_hint())
+    else:
+        print(codegraph_hint())
+
+
+def install_superpowers() -> bool:
+    """用 Claude Code 的插件命令安装 superpowers。
+
+    返回：bool，安装命令成功退出时为 True
+    """
+    return _run_installer_command(
+        ["claude", "plugin", "install", SUPERPOWERS_PLUGIN], "superpowers", 180)
+
+
+def _keeps_preview(target: str) -> list:
+    """按当前清单预览哪些套件文件会被「保留（项目改过）」。
+
+    只读，不写任何文件；清单损坏时返回空表，让随后的安装流程自己报错。
+
+    参数：target —— 目标项目根
+    返回：list，相对路径（用 / 分隔）
+    """
+    try:
+        manifest = load_manifest(target)
+    except InstallerError:
+        return []
+    if not isinstance(manifest, dict):
+        return []
+    recorded = manifest.get("files")
+    if not isinstance(recorded, dict):
+        recorded = {}
+    keeps = []
+    for rel in kit_owned_files():
+        source = os.path.join(KIT_ROOT, *rel.split("/"))
+        if not os.path.isfile(source):
+            continue
+        destination = os.path.join(target, *rel.split("/"))
+        if decide_file_action(destination, recorded.get(rel),
+                              sha256_file(source), False) == "keep":
+            keeps.append(rel)
+    return keeps
+
+
 def kit_version(kit_root: str = KIT_ROOT) -> str:
     """读取套件根下 `VERSION` 文件的内容（去掉首尾空白）。
 
@@ -921,6 +1073,9 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="只打印计划表，不写任何文件（不支持 --uninstall）")
     parser.add_argument("--uninstall", action="store_true",
                         help="卸载：删掉本套件安装的文件，保留项目内容")
+    parser.add_argument("--yes", action="store_true",
+                        help="跳过交互：不问可选依赖与冲突，按默认值安装"
+                             "（缺失的 superpowers 会直接安装）")
     return parser.parse_args(argv)
 
 
@@ -2029,8 +2184,6 @@ def run_install(args) -> int:
     print("文档根：%s；预设：%s；钩子：%s（%s，%s）"
           % (effective_docs_root, presets_text, options["hooks"],
              SETTINGS_FILES[options["settings"]], hook_form))
-    print(superpowers_hint())
-    print("下一步：在目标项目里启动 claude，执行 /doc-init")
     return 1 if plan.count("keep") or not selftest_ok else 0
 
 
@@ -2327,7 +2480,24 @@ def main(argv=None) -> int:
             if args.dry_run:
                 raise InstallerError("--uninstall 不支持 --dry-run")
             return run_uninstall(args)
-        return run_install(args)
+        interactive = _interactive() and not args.yes
+        if not args.dry_run:
+            print("正在设置 doc-kit：%s" % os.path.abspath(args.target))
+        if not args.dry_run and interactive:
+            keeps = _keeps_preview(args.target)
+            if keeps:
+                print("检测到 %d 个套件文件被项目改过（默认保留）：" % len(keeps))
+                for rel in keeps[:10]:
+                    print("  - " + rel)
+                if len(keeps) > 10:
+                    print("  - ……共 %d 个" % len(keeps))
+                if _ask("全部覆盖？", False):
+                    args.force = True
+        code = run_install(args)
+        if not args.dry_run:
+            _offer_optional_deps(interactive, args.yes)
+            print("下一步：在目标项目里启动 claude，执行 /doc-init")
+        return code
     except (InstallerError, OSError) as exc:
         print("错误：%s" % exc, file=sys.stderr)
         return 2

@@ -37,6 +37,16 @@ doc-kit init
 
 可选插件：安装收尾会检测 superpowers（`brainstorming` 等工作方式来自它）。已装则报出版本；没装会给出安装命令——在 Claude Code 里执行 `/plugin install superpowers@claude-plugins-official`（命令行等价 `claude plugin install superpowers@claude-plugins-official`）。装好后重启 `claude` 生效；`/doc-init` 也会先问你要不要现在安装、或改用普通提问。`openspec` 不是本套件的依赖，不主动安装。
 
+交互式安装（在真实终端里运行 `doc-kit init` 时）：
+
+1. 显示「正在设置 doc-kit：<路径>」。
+2. 若检测到被项目改过的套件文件，列出清单并问「全部覆盖？」——回答 `y` 覆盖，回车默认保留（保留时命令以退出码 1 结束）。
+3. 已装 superpowers 只报版本；未装问「现在安装吗？」（默认是），同意就调用 `claude plugin install` 安装。
+4. CodeGraph 未装时问「现在安装吗？」（默认否），同意就 `npm install -g @colbymchenry/codegraph`。
+5. 最后打印安装动作表与「下一步 `/doc-init`」。
+
+管道、CI 等非交互环境不会提问，只打印提示；`--yes` 可显式走非交互默认值。
+
 升级工具本身：`pipx reinstall doc-kit`（或 `pip install -U git+…`）；升级项目里的套件文件：在项目目录再跑一次 `doc-kit upgrade`。
 
 **方式二：直接用源码目录，不装**
@@ -61,6 +71,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | `--force` | 覆盖项目改过的套件文件；卸载时也删掉这些文件 |
 | `--dry-run` | 只打印计划表，不写任何文件 |
 | `--uninstall` | 卸载套件：删掉本套件安装的文件，保留项目内容 |
+| `--yes` | 跳过交互问答，按默认值安装：有冲突默认保留，缺失的 superpowers 直接安装，CodeGraph 只提示 |
 
 重复执行同一条命令就是升级，没有单独的 `--upgrade`。上次给的 `--hooks`、`--settings`、`--python-cmd` 会记进清单，以后不写就沿用。
 

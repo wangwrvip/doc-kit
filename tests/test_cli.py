@@ -1,9 +1,11 @@
 """`doc-kit` 控制台入口（子命令归一）与打包元数据的测试。"""
 
+import json
 import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stdout
 from io import StringIO
 
@@ -100,6 +102,42 @@ class TestSuperpowersGuidance(unittest.TestCase):
         self.assertEqual(install.superpowers_status(home), (False, None))
         hint = install.superpowers_hint(home)
         self.assertIn("/plugin install superpowers@claude-plugins-official", hint)
+
+
+class TestInteractiveHelpers(unittest.TestCase):
+    """交互问答与冲突预览的小工具。"""
+
+    def test_ask_uses_default_on_empty_and_eof(self):
+        with unittest.mock.patch("builtins.input", return_value=""):
+            self.assertTrue(install._ask("继续？", True))
+            self.assertFalse(install._ask("继续？", False))
+        with unittest.mock.patch("builtins.input", side_effect=EOFError):
+            self.assertTrue(install._ask("继续？", True))
+
+    def test_ask_parses_yes_and_no(self):
+        for answer in ("y", "yes", "是", "Y"):
+            with unittest.mock.patch("builtins.input", return_value=answer):
+                self.assertTrue(install._ask("继续？", False), answer)
+        for answer in ("n", "no", "否"):
+            with unittest.mock.patch("builtins.input", return_value=answer):
+                self.assertFalse(install._ask("继续？", True), answer)
+
+    def test_keeps_preview_lists_modified_kit_file(self):
+        target = tempfile.mkdtemp(prefix="dockit-keeps-")
+        self.addCleanup(__import__("shutil").rmtree, target, True)
+        rel = "tools/doc_kit/doc_hooks.py"
+        path = os.path.join(target, *rel.split("/"))
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("# 项目改过的版本\n")
+        manifest = os.path.join(target, "tools", "doc_kit", "kit_manifest.json")
+        with open(manifest, "w", encoding="utf-8") as fh:
+            json.dump({"docs_root": "docs/开发文档", "files": {rel: "0" * 64}}, fh)
+        self.assertIn(rel, install._keeps_preview(target))
+
+    def test_yes_flag_is_parsed(self):
+        args = install.parse_args(["--yes", "--target", "."])
+        self.assertTrue(args.yes)
 
 
 if __name__ == "__main__":
