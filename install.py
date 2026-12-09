@@ -816,6 +816,27 @@ def check_python(version_info=sys.version_info) -> str | None:
     return None
 
 
+def _normalize_argv(argv: list) -> list:
+    """把 pip 入口的子命令写法归一成安装器自己的选项写法。
+
+    `doc-kit init` 与 `doc-kit upgrade` 都等价于「在目标项目里原地安装 /
+    升级」，也就是不带任何子命令时 `--target .` 的默认行为，因此直接把
+    子命令词丢掉；`doc-kit uninstall` 换成 `--uninstall` 开关。其它词
+    （包括 `--help`、未知子命令）原样保留，交给 argparse 判定。
+
+    参数：argv —— 命令行参数列表（已去掉程序名）
+    返回：list，可交给 `parse_args` 的参数列表
+    """
+    if not argv:
+        return []
+    first = argv[0]
+    if first in ("init", "upgrade"):
+        return list(argv[1:])
+    if first == "uninstall":
+        return ["--uninstall"] + list(argv[1:])
+    return list(argv)
+
+
 def parse_args(argv=None) -> argparse.Namespace:
     """解析安装器的命令行参数。
 
@@ -829,8 +850,10 @@ def parse_args(argv=None) -> argparse.Namespace:
           settings / python_cmd / force / dry_run / uninstall 属性
     """
     parser = argparse.ArgumentParser(
-        prog="install.py",
-        description="doc-kit 安装器：把文档驱动开发套件装进一个项目")
+        prog="doc-kit",
+        description="doc-kit 安装器：把文档驱动开发套件装进一个项目；"
+                    "也可以 `doc-kit init`（原地安装）、`doc-kit upgrade`、"
+                    "`doc-kit uninstall`")
     parser.add_argument("--target", default=".",
                         help="目标项目根目录（默认：当前目录）")
     parser.add_argument("--docs-root",
@@ -2244,7 +2267,7 @@ def main(argv=None) -> int:
             except (OSError, ValueError):
                 pass  # 不是真实的文本流（如被重定向到不可重配的对象）：保持原样
 
-    args = parse_args(argv)
+    args = parse_args(_normalize_argv(list(sys.argv[1:] if argv is None else argv)))
     problem = check_python()
     if problem:
         print("错误：%s" % problem, file=sys.stderr)

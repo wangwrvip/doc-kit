@@ -22,19 +22,29 @@
 
 前提：Python 3.8+（只依赖标准库）。Windows 上需要 Git Bash（钩子命令默认交给 shell 解析）；Linux 与 macOS 直接用系统 shell。
 
-在套件根执行：
+**方式一：装成命令行工具（推荐）**
 
 ```sh
-python3 install.py --target <项目>
+pipx install git+https://github.com/wangwrvip/doc-kit.git
+# 或：python3 -m pip install git+https://github.com/wangwrvip/doc-kit.git
+# 已下载源码目录时：pipx install /path/to/doc-kit  （构建 wheel 需要 setuptools>=61）
+
+cd <项目>
+doc-kit init
 ```
 
-也可以从任意位置执行：
+`doc-kit init` 与 `doc-kit upgrade` 都是「装到当前目录」（等价于 `--target .`）；`doc-kit uninstall` 卸载。装完在项目里启动 `claude`，第一次执行 `/doc-init`：它会浏览仓库、就项目约定做少量访谈，然后把约定区、`CLAUDE.md` 项目补充区和符号规则表填好。
+
+升级工具本身：`pipx reinstall doc-kit`（或 `pip install -U git+…`）；升级项目里的套件文件：在项目目录再跑一次 `doc-kit upgrade`。
+
+**方式二：直接用源码目录，不装**
 
 ```sh
 python3 /path/to/doc-kit/install.py --target <项目>
+# 在项目目录里执行时 --target 可省略
 ```
 
-装完在目标项目里启动 `claude`，第一次执行 `/doc-init`：它会浏览仓库、就项目约定做少量访谈，然后把约定区、`CLAUDE.md` 项目补充区和符号规则表填好。
+这条路径与方式一共用同一份源码，适合先试用或改套件本身。
 
 命令行选项：
 

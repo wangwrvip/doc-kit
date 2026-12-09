@@ -1,0 +1,9 @@
+include install.py
+include VERSION
+include README.md
+include setup.py
+include pyproject.toml
+recursive-include kit *
+recursive-include tools/doc_kit *.py *.json
+recursive-include .claude/skills */SKILL.md
+global-exclude __pycache__ *.pyc

@@ -1,0 +1,6 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+# 包元数据与打包逻辑都在 setup.py：它需要自定义 build_py 把 kit/、
+# tools/doc_kit/ 与 .claude/skills/ 搬进 doc_kit 包内。
