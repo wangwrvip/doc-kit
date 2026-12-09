@@ -4,7 +4,7 @@
 
 **Goal:** 做出套件的全部模板（`AGENTS.md` 通用核心、`CLAUDE.md` 模板、两份预设、文档骨架）和安装器 `install.py`（安装 / 升级 / 卸载 / 自举），装进任何项目都不覆盖项目已有的内容。
 
-**Architecture:** 模板都在 `kit/` 下，是「复制源」，不含脚本本体。带 `{{…}}` 占位符的只有 `{{项目名}}`、`{{文档根}}`（骨架与 `CLAUDE.md` 模板）和 `{{DOCS_ROOT}}`（通用核心），其余占位一律写成 `<…>`。安装器是套件根下的单文件脚本：一组纯函数负责文本装配（受管块、按二级标题合并约定区、钩子设置的合并），`run_install` / `run_uninstall` 把流程串起来。装了什么、每个文件的哈希是多少，记在项目里的清单 `tools/doc_kit/kit_manifest.json`，升级和卸载都靠它判断「项目改过没有」。套件目录自己也是第一个被安装的项目（目标就是套件目录时跳过复制）。
+**Architecture:** 模板都在 `kit/` 下，是「渲染源」，不含脚本本体。带 `{{…}}` 占位符的只有 `{{项目名}}`、`{{文档根}}`（骨架与 `CLAUDE.md` 模板）和 `{{DOCS_ROOT}}`（通用核心），其余占位一律写成 `<…>`。安装器是套件根下的单文件脚本：一组纯函数负责文本装配（受管块、按二级标题合并约定区、钩子设置的合并），`run_install` / `run_uninstall` 把流程串起来。装了什么、每个文件的哈希是多少，记在项目里的清单 `tools/doc_kit/kit_manifest.json`，升级和卸载都靠它判断「项目改过没有」。套件目录自己也是第一个被安装的项目（目标就是套件目录时跳过复制）。
 
 **Tech Stack:** Python 3.8+ 标准库；测试用 `unittest`、`subprocess`、`tempfile`。
 
@@ -13,7 +13,7 @@
 ## 约定
 
 - `$KIT` = 套件根 `IOTEG_HPM/tmp/doc-kit-ref/`；`$SRC` = 来源项目根 `/home/wangwenrong/work/wangwrtest/IOTEG/IOTEG_HPM`（**只读**）。相对路径都相对 `$KIT`，命令都在它下面执行。
-- 测试文件开头是计划 1「约定」里的固定几行加 `import kitpath`。`tests/test_templates.py` 再导入 `re`、`shutil`、`unittest`、`doc_common`、`doc_lint`；`tests/test_install.py` 再导入 `argparse`、`contextlib`、`hashlib`、`io`、`json`、`re`、`shutil`、`subprocess`、`sys`、`tempfile`、`unittest`、`doc_common`、`doc_hooks`、`doc_lint`、`install`，以及 `import test_templates as tpl`（复用模板测试里的常量和 `h2`、`read`）。都在 `import kitpath` 之后，各占一行，带 `# noqa: E402`；任务里说「在 `import kitpath` 那行下面补 `import xxx`」的就是往这一组里加。
+- 测试文件开头是计划 1「约定」里的固定几行加 `import kitpath`。`tests/test_templates.py` 再导入 `re`、`shutil`、`unittest`、`doc_common`、`doc_lint`；`tests/test_install.py` 再导入 `argparse`、`contextlib`、`hashlib`、`io`、`json`、`re`、`shutil`、`subprocess`、`sys`、`tempfile`、`unittest`、`doc_common`、`doc_hooks`、`doc_lint`、`install`，以及 `import test_templates as tpl`（复用模板测试里的常量和 `h2`、`read`）。都在 `import kitpath` 之后，各占一行，带 `# noqa: E402`。测试文件的导入组统一写在文件开头，任务里不再单独补 import。
 - 移植模板内容时参照的来源文件都在 `$SRC` 下，设计文档附录 B 有清单。读它们只是为了照着写，一个字都不要改。
 
 ## Global Constraints
@@ -26,6 +26,7 @@
 - 安装器退出码：`0` 成功；`1` 完成了但有警告（保留了项目改过的文件，或钩子自检没跑通）；`2` 中止（预检失败、设置文件不是严格 JSON、清单损坏、目标目录不存在）。
 - `.claude/settings.json` 的合并方式和钩子写法，实现任务 9 时调用 `update-config` 技能核对一遍。
 - 中文、3.8 兼容、注释、提交方式的要求与计划 1 的 Global Constraints 相同。
+- **用例基线**：计划 1+2 完成后基线为 215 个用例（1 个跳过）。本计划各任务 Expected 里的「现有全部用例」都相对这个基线；不要写绝对总数，执行时以 `python3 -m unittest discover -s tests` 的实际输出为准。
 
 ## 文件结构
 
@@ -34,7 +35,7 @@
 | `kit/agents/core.md` | `AGENTS.md` 通用核心块的正文（九个章节，文档根用 `{{DOCS_ROOT}}`） |
 | `kit/agents/conventions.md` | 项目约定块的底稿：七个小节，每节一个 `<!-- TODO(doc-init) -->待填写` |
 | `kit/agents/CLAUDE.md.tmpl` | `CLAUDE.md` 新建时的项目补充区骨架 |
-| `kit/agents/gitignore.txt` | `.gitignore` 受管块的内容（一行） |
+| `kit/agents/gitignore.txt` | `.gitignore` 受管块的内容（一行；安装器读取并渲染，不是死模板） |
 | `kit/presets/c-cpp-embedded/` | `conventions.md`（四个小节的内容）、`check-rules.md`（C1~C6）、`claude-extra.md`（项目补充区的填写提示） |
 | `kit/presets/windows-powershell/conventions.md` | 「平台执行规范」一节的内容 |
 | `kit/docs/**` | 文档骨架模板树，文件清单 = `doc_common.SKELETON_FILES` |
@@ -44,13 +45,14 @@
 
 ## Review Focus
 
-设计里隐含、各任务的测试原本不会直接覆盖、最容易伤到使用者的五种情况。每一项后面写明归哪个任务，测试已经加进那个任务。
+设计里隐含、各任务的测试原本不会直接覆盖、最容易伤到使用者的五种情况。每一项后面写明归哪个任务，测试已经加进那个任务。另有一条尚未实测的 Windows 行为，单列在最后。
 
 1. 目标项目已有 `.claude/settings.json` 且里面带注释：安装器必须中止并保持文件原样，不能把注释弄丢，也不能写坏文件；中止的时候别的文件也一个都不写。（任务 9、任务 12）
 2. 目标路径里有空格和中文：安装和钩子自检都要照常通过。（任务 10、任务 13）
 3. 目标不是 git 仓库：项目名取目录名，`.gitignore` 照常追加受管块，退出码是 0。（任务 12、任务 13）
 4. 钩子在本机跑不起来（例如机器上一个 Python 解释器都找不到，或者 `--python-cmd` 指定的解释器不存在）：安装器必须明确警告、说清原因并给出 `--python-cmd` 的改法，退出码是 1，不能静默成功。（任务 10、任务 13）
 5. 已经装过、项目改过约定区或 skill 或骨架：升级和卸载都不动它们，并明确告诉用户保留了什么。（任务 13、任务 14）
+6. **Windows 上的端到端安装没有实测**：尤其是没有 Git Bash 时钩子自检的行为。`TestFreshInstall` 与 `TestExistingContent` 整类在 Windows 上跳过，真机验证留待用户决定；单元级用例保持跨平台。（任务 12）
 
 ---
 
@@ -119,7 +121,7 @@ class TestCore(unittest.TestCase):
     def test_keeps_the_generic_sentences(self):
         text = read(CORE)
         for needle in ("请优先使用中文进行思考和推理", "重试策略", "暴露冲突", "时间充足，不要着急",
-                       "禁止自动提交", "不超过 5 个", "当前环境可用的联网搜索工具"):
+                       "禁止自动提交", "不要超过 5 个", "当前环境可用的联网搜索工具"):
             self.assertIn(needle, text)
 
     def test_project_specific_parts_moved_out(self):
@@ -137,6 +139,8 @@ class TestCore(unittest.TestCase):
 
 
 class TestNoSourceValues(unittest.TestCase):
+    # 本任务提交时 kit/ 里只有 core.md、install.py 尚不存在；
+    # 因此现在只扫描 core.md，从任务 2 起扫描范围扩展到其它模板与安装器。
     def test_templates_and_installer(self):
         paths = kit_files("kit") + ["install.py"]
         for rel in paths:
@@ -168,13 +172,13 @@ class TestCoreMatchesSource(unittest.TestCase):
             self.assertTrue(lines, "来源里找不到规则 %d" % number)
             for line in lines:
                 with self.subTest(rule=number, line=line[:30]):
-                    self.assertIn(line, core)
+                    self.assertIn(line, self.section(core, number))
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestCore` 的用例因为 `core.md` 不存在报错；`TestNoSourceValues` 通过（`kit/` 还是空的）；原有 167 个用例不受影响
+Expected: FAIL / ERROR。`TestCore` 的用例因为 `core.md` 不存在报错；`TestNoSourceValues` 通过（`kit/` 还是空的，没有可扫描的文件）；现有全部用例不受影响
 
 - [ ] **Step 3: 写 `kit/agents/core.md`**
 
@@ -184,9 +188,9 @@ Expected: FAIL / ERROR。`TestCore` 的用例因为 `core.md` 不存在报错；
 - **基本规则**：十条规则各一个三级标题。规则 1~5、7、10 的正文原文照搬；规则 6 去掉四个 Doxygen 模板，改成一句「注释模板见下方项目约定」；规则 8 把点名的搜索工具改成「当前环境可用的联网搜索工具与已加载的 skills」；规则 9 原文保留，补一句「能交给脚本的检查用脚本跑（见「工具」）」。
 - **文档体系**：文档根在 `{{DOCS_ROOT}}`；各目录的职责一览（照设计 5.4 的骨架树，一目录一行）；唯一入口规则（新增 / 删除 / 重命名文档要同步 `{{DOCS_ROOT}}/index.md`）。
 - **经验记忆、草稿本、整理记忆、任务流程**：原文保留，路径换成 `{{DOCS_ROOT}}/…`。经验记忆的修改纪律只在核心里写这一处。
-- **状态进度记录**：「正在执行 / 计划执行每次重写」「临时任务不更新进度」「上下文不足时优先记录」原文保留；「已执行」的格式说明与示例换成设计 5.3 的统一写法（含 `> [代码]` / `> [文档]` / `> [验收]` 行，以及「编号 = 上一条 + 1，新的在最前」「单条 ≤60 行，细节下沉到检查文档 / 任务文档」）。
+- **状态进度记录**：「正在执行 / 计划执行每次重写」「临时任务不更新进度」「上下文不足时优先记录」原文保留；「已执行」的格式说明与示例换成设计 5.3 的统一写法（含 `> [代码]` / `> [文档]` / `> [验收]` 行，以及「编号 = 上一条 + 1，新的在最前」「单条 ≤60 行，细节下沉到检查文档 / 任务文档」）。核心文件里用占位写法 `- N（YYYY-MM-DD）**一句话标题**`，**不要照抄设计里的具体编号与日期（795 / 2026-11-27）**；设计 5.3 的示例只说明字段与小标签，不是要抄的字面量。
 - **工具**：七个 skills 的一览与触发条件（照设计 5.5 的表）；`python3 tools/doc_kit/doc_lint.py` 与 `python3 tools/doc_kit/doc_symbols.py` 两条命令；代码格式化的通用句（改代码要按项目配置格式化；SDK 与第三方库有自带 `.clang-format` 才用）；文档搜索（`rg`）原文保留。
-- **钩子**：装了哪五个（会话启动注入「正在执行」摘要、提交提示词时识别临时任务与「上下文不足」、文档写完即检、压缩前提醒、收尾时的进度守卫）；会看到什么提醒；三种关闭办法（环境变量 `DOC_KIT_HOOKS=off`、配置 `hooks.enabled=false`、`python3 install.py --hooks off --target .`）。
+- **钩子**：装了哪五个（会话启动注入「正在执行」摘要、提交提示词时识别临时任务与「上下文不足」、文档写完即检、压缩前提醒、收尾时的进度守卫）；会看到什么提醒；三种关闭办法（环境变量 `DOC_KIT_HOOKS=off`、配置 `hooks.enabled=false`、在套件目录执行 `python3 install.py --hooks off --target <项目根>`）。
 - git 提交规范只留「必须由用户允许才能提交、禁止自动提交、内容多时分批」，提交格式写「见项目约定」；版本更新只留「有应用代码修改才升、一次提交只升一次、升前向用户确认」，版本号与更新说明的位置写「见项目约定」。结语「时间充足，不要着急！」保留。
 - 全文不超过 200 行。
 
@@ -196,7 +200,7 @@ Run: `DOC_KIT_SOURCE_AGENTS=/home/wangwenrong/work/wangwrtest/IOTEG/IOTEG_HPM/AG
 Expected: PASS（10 个用例，没有跳过）
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 167 个 + 新 9 个通过、新 1 个跳过，共 177 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 10 个——9 个通过、1 个跳过——全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -215,7 +219,7 @@ git commit -m "feat(kit): AGENTS.md 通用核心模板与模板结构测试"
 
 **Interfaces:**
 - Produces：
-  - `kit/agents/conventions.md`：项目约定块的底稿。七个二级小节，顺序固定，每节正文只有一行 `<!-- TODO(doc-init) -->待填写`（预设的内容由安装器按二级标题并进来，见任务 8 的 `merge_h2_sections`）。
+  - `kit/agents/conventions.md`：项目约定块的底稿。七个二级小节，顺序固定，每节正文只有一行 `<!-- TODO(doc-init) -->待填写`（预设的内容由安装器按二级标题填进仍是 TODO 的小节，见任务 8 的 `merge_h2_sections`）。
   - `kit/agents/CLAUDE.md.tmpl`：`CLAUDE.md` 新建时、引用块之后的项目补充区骨架。标题里可以用 `{{项目名}}`；三个二级小节各一个 `TODO` 占位。不含引用块。
   - `kit/agents/gitignore.txt`：一行 `{{DOCS_ROOT}}/记忆/草稿本.md`。
   - 测试辅助：常量 `CONVENTIONS`、`CLAUDE_TMPL`、`GITIGNORE`、`CONVENTION_SECTIONS`；函数 `h2(text)`（返回文本里的二级标题列表）。
@@ -265,16 +269,22 @@ class TestClaudeTemplate(unittest.TestCase):
 class TestGitignoreTemplate(unittest.TestCase):
     def test_single_line(self):
         self.assertEqual(read(GITIGNORE).strip(), "{{DOCS_ROOT}}/记忆/草稿本.md")
+
+
+class TestScanCoverage(unittest.TestCase):
+    def test_kit_files_are_not_empty(self):
+        # 从本任务起 kit/ 里已有 core.md 与新增的三个模板；来源值扫描必须真的扫到东西
+        self.assertGreater(len(kit_files("kit")), 0)
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR。三个测试类因为文件不存在报错；原有 177 个用例不受影响
+Expected: ERROR。三个测试类因为文件不存在报错；现有全部用例不受影响
 
 - [ ] **Step 3: 写三个文件**
 
-- **`conventions.md`**：开头一段前言（一行加粗说明：以下七节是**项目约定**，由本项目填写和维护，doc-kit 升级与卸载都不动这里的内容），然后七个小节，每节一行 `TODO`。小节里可以各加一句「这一节写什么」的说明，但只能是 `<!-- -->` 注释或空行——底稿自己不放正文，正文都来自预设或项目。
+- **`conventions.md`**：开头一段前言（一行加粗说明：以下七节是**项目约定**，由本项目填写和维护，doc-kit 升级与卸载都不动这里的内容），然后七个小节，每节一行 `TODO`。**小节里只放这一行 TODO，不要另加说明注释或空正文**——安装器靠「正文只有 TODO 占位行」判断这一节还没填、可以用预设替换；预设替换的规则见任务 8 的 `merge_h2_sections`。
 - **`CLAUDE.md.tmpl`**：
 
   ```markdown
@@ -300,7 +310,12 @@ Expected: ERROR。三个测试类因为文件不存在报错；原有 177 个用
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 177 个 + 新 4 个，共 181 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 5 个，全部通过；执行时以实际输出为准）
+
+另外单独跑一次来源值扫描，确认它这次真的扫到了 `kit/` 里的全部模板（任务 1 时只有 core.md）：
+
+Run: `python3 -m unittest tests.test_templates.TestNoSourceValues tests.test_templates.TestScanCoverage -v`
+Expected: PASS（2 个用例都通过；`TestScanCoverage` 断言 `kit/` 下文件数大于 0）
 
 - [ ] **Step 5: 提交**
 
@@ -374,7 +389,7 @@ class TestPresets(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestPresets` 的用例因为目录不存在失败；原有 181 个用例不受影响
+Expected: FAIL / ERROR。`TestPresets` 的用例因为目录不存在失败；现有全部用例不受影响
 
 - [ ] **Step 3: 写四个文件**（来源都在 `$SRC/AGENTS.md` 与 `$SRC/docs/开发文档/代码检查/index.md`，只读）
 
@@ -390,7 +405,7 @@ Expected: FAIL / ERROR。`TestPresets` 的用例因为目录不存在失败；�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 181 个 + 新 5 个，共 186 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 5 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -450,7 +465,7 @@ class TestSkeletonStructure(unittest.TestCase):
 class TestSkeletonIndex(unittest.TestCase):
     LINKS = ["概要设计.md", "记忆/经验记忆.md", "记忆/进度记忆.md", "详细设计/测试设计/README.md",
              "代码检查/index.md", "任务列表/index.md", "错误修正/index.md", "规范/文档审核.md",
-             "规范/代码规范.md", "测试记录/README.md"]
+             "规范/代码规范.md", "测试记录/README.md", "资料/"]
 
     def test_links_to_every_entry_document(self):
         text = read(skeleton("index.md"))
@@ -464,7 +479,7 @@ class TestSkeletonIndex(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；原有 186 个用例不受影响
+Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；现有全部用例不受影响
 
 - [ ] **Step 3: 写五份骨架文档**
 
@@ -472,7 +487,7 @@ Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；原�
 
 | 文件 | 写什么 |
 | --- | --- |
-| `index.md` | `# {{项目名}} 开发文档`；一句话入口说明；一行 `` 文档根：`{{文档根}}` ``；加粗提醒**新增 / 删除 / 重命名文档后必须同步本索引**（每行只写一句话结论，不抄正文）；目录表两列「文档 / 说明」，一行一个相对链接加一句话说明，至少链接到测试里那十份；「各模块详细设计」暂时没有真实链接，把行的写法放进围栏代码块：` \| [<模块名>](详细设计/<模块名>/README.md) \| 一句话结论 \| `；最后一段「怎么读」：新接手 → 概要设计 → 进度记忆「正在执行」→ 经验记忆「用户设定」。不超过 100 行，每行不超过 200 字符（I02） |
+| `index.md` | `# {{项目名}} 开发文档`；一句话入口说明；一行 `` 文档根：`{{文档根}}` ``；加粗提醒**新增 / 删除 / 重命名文档后必须同步本索引**（每行只写一句话结论，不抄正文）；目录表两列「文档 / 说明」，一行一个相对链接加一句话说明，至少链接到测试里那十一份（含 `[资料](资料/)`）；「各模块详细设计」暂时没有真实链接，把行的写法放进围栏代码块：` \| [<模块名>](详细设计/<模块名>/README.md) \| 一句话结论 \| `；最后一段「怎么读」：新接手 → 概要设计 → 进度记忆「正在执行」→ 经验记忆「用户设定」。不超过 100 行，每行不超过 200 字符（I02） |
 | `概要设计.md` | `# {{项目名}} 概要设计`；空一行后一行 `更新日期：` + 写模板当天的日期（复制进项目后要满足 D01：前 30 行内有日期）；五个小节各写「这里写什么」，项目内容用 `<模块名>`、`<外部系统名>` 这类占位 |
 | `记忆/经验记忆.md` | `# 经验记忆`。「使用说明」：这是什么（长期经验库；一条 = 一个可复用结论 + 判据 / 反例 / 再评估条件）、推荐阅读顺序（先读用户设定 → 查路由表 → 只读命中的章节 → 先看加粗结论）、条目格式 `` - YYYY-MM-DD：**一句话结论**：背景/判据/反例/再评估条件。 ``；修改纪律**不在这里写**，只留一句「修改纪律见 `AGENTS.md` 的『经验记忆』一节」。「目录索引」：两行引用块说明星级，然后四条纯锚点链接，锚点逐字是 `#使用说明先读这里`、`#目录索引`、`#主题路由表按场景跳转`、`#用户设定优先级最高冲突时以此为准`（星级依次 ⭐、⭐⭐⭐、⭐⭐、⭐⭐⭐）。「主题路由表」：表头三格「你正在做 / 遇到」「先读」「再深入」，一行示例 ` \| 任何任务 \| 用户设定 \| 使用说明 \| `（M04 要求每行有一格能对上某个二级标题）。「用户设定」：一句「（暂无。用户给出的设定记在这里，优先级最高。）」加一行格式说明（每条写日期与用户原话）。四个必备章之后**不放**主题章节 |
 | `记忆/进度记忆.md` | `# 进度记忆`；「正在执行」正文是 `（无）` 加一行引用块说明「写当前任务、已完成与未完成的步骤、关注文件；每次重写，旧状态及时清除」；「计划执行」正文 `（无）`；「已执行」正文留空，只放一行引用块「条目格式见 `AGENTS.md`『状态进度记录』」。**不要放示例条目**：示例的编号会被 M05、M06 当成真实条目 |
@@ -481,7 +496,7 @@ Expected: ERROR。三个用例都因为 `kit/docs/` 下没有文件报错；原�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 186 个 + 新 3 个，共 189 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 3 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -533,14 +548,15 @@ class TestSkeletonTemplates(unittest.TestCase):
 
     def test_check_template_does_not_occupy_issue_ids(self):
         text = read(skeleton("代码检查/src/_模板_代码检查.md"))
-        self.assertEqual(doc_lint.check_issue_ids(text), [])      # 示例小节不能占用真实编号（C01）
+        # check_issue_ids 返回 [(编号, 行号), …]，不是编号字符串列表；空列表 = 示例小节没有占用真实编号（C01）
+        self.assertEqual(doc_lint.check_issue_ids(text), [])
         self.assertIn("### <前缀><序号> <标题>（<严重度>）【<状态>】", text)
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR / FAIL。结构测试因为五个文件不存在报错，模板测试因为读不到文件报错；原有 189 个用例不受影响
+Expected: ERROR / FAIL。结构测试因为五个文件不存在报错，模板测试因为读不到文件报错；现有全部用例不受影响
 
 - [ ] **Step 3: 写五份骨架文档**
 
@@ -557,7 +573,7 @@ Expected: ERROR / FAIL。结构测试因为五个文件不存在报错，模板�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 189 个 + 新 2 个，共 191 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 2 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -617,7 +633,7 @@ class TestSkeletonDirectories(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: ERROR / FAIL。八个文件和六个占位都还不存在；原有 191 个用例不受影响
+Expected: ERROR / FAIL。八个文件和六个占位都还不存在；现有全部用例不受影响
 
 - [ ] **Step 3: 写八份骨架文档和六个空占位**
 
@@ -635,7 +651,7 @@ Expected: ERROR / FAIL。八个文件和六个占位都还不存在；原有 191
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 191 个 + 新 3 个，共 194 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 3 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -714,7 +730,7 @@ Expected: 前两条（文件清单、占位符）通过；后两条很可能**�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 194 个 + 新 4 个，共 198 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 4 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -746,7 +762,7 @@ git commit -m "test(kit): 骨架整体核对——清单、占位符、渲染后
   CLAUDE_BEGIN = "<!-- doc-kit:claude begin -->"         CLAUDE_END = "<!-- doc-kit:claude end -->"
   GIT_BEGIN = "# >>> doc-kit begin >>>"                  GIT_END = "# <<< doc-kit end <<<"
   PRESET_RULES_MARKER = "<!-- doc-kit:preset-check-rules -->"
-  CLAUDE_REF_BODY = "@AGENTS.md\n\n> 上面一行把 `AGENTS.md` 的规则引进本文件；这个块由 doc-kit 维护，升级时整体替换。下面是这个项目自己的补充内容。\n"
+  CLAUDE_REF_BODY = "@AGENTS.md\n\n> 上面一行把 `AGENTS.md` 的规则引进本文件；这个块由 doc-kit 维护，安装后不再改动。下面是这个项目自己的补充内容。\n"
   SKILLS = ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit", "doc-task")
   PRESETS = ("c-cpp-embedded", "windows-powershell")
   SETTINGS_FILES = {"project": ".claude/settings.json", "local": ".claude/settings.local.json"}
@@ -765,8 +781,13 @@ git commit -m "test(kit): 骨架整体核对——清单、占位符、渲染后
   #     没有块 → 原样返回。删掉之后块前与块后之间最多留一个空行；前面没有内容 → 后面顶格；后面没有内容 → 以单个换行结尾
   #     keep_body=True：只摘掉首尾标记，正文留下；正文是空白时等同于整块删除
   def merge_h2_sections(base: str, *parts: str) -> str
-  #     结果 = base 第一个二级标题之前的内容 + base 的各个二级小节；某个小节在 parts 里也有同名（标题逐字相同）的，
-  #     就把 parts 里的正文（按顺序）接在它后面。parts 里 base 没有的小节、parts 的前言都丢弃
+  #     按二级标题合并预设内容，只填空缺、不覆盖已有正文：
+  #     结果 = base 第一个二级标题之前的内容 + base 的各个二级小节（顺序与正文原样保留）。
+  #     某个小节在 parts 里也有同名（标题逐字相同）的节时——
+  #       base 正文 strip() 为空、或只由 `<!-- TODO(doc-init) -->待填写` 占位行组成（含首尾空白）
+  #         → 用 parts 里的正文替换它（保留原小节末尾、最后一个非空行之后的空行，与下一节之间仍空一行）；
+  #       否则（底稿或项目已经写了实际内容）→ 原样保留 base 正文，绝不追加 parts 内容。
+  #     parts 里 base 没有的小节、parts 的前言都丢弃
   def render_template(text: str, project_name: str, docs_root: str) -> str
   #     {{项目名}} → project_name；{{文档根}} 与 {{DOCS_ROOT}} → docs_root
   def build_conventions(presets, kit_root: str = KIT_ROOT) -> str
@@ -778,10 +799,15 @@ git commit -m "test(kit): 骨架整体核对——清单、占位符、渲染后
   #     约定块只在「首次安装且还没有」时写入：没有约定块时，首次安装追加（空一行），升级 → 不补（项目删掉的块不补回）。
   #     都没有块：首次安装两个块一起追加到末尾（空一行）；升级 → None。结果与原文相同 → None
   def update_claude_md(existing, claude_body: str, skeleton_body, is_upgrade: bool)
-  #     不存在 → 引用块 + 空行 + skeleton_body。有引用块 → 替换正文（skeleton_body 不用）。
+  #     不存在 → 引用块 + 空行 + skeleton_body（升级时文件被项目删了也重建，与设计 5.2「文件不存在」一致）。
+  #     有引用块 → 升级：完全不动（不读不写，skeleton_body 不用）→ None；首次安装：替换引用块正文（skeleton_body 不用）。
   #     原文里已有 @AGENTS.md → None。否则：首次安装把引用块插到顶部（空一行）；升级 → None。结果相同 → None
-  def update_gitignore(existing, draft_rel: str, already_ignored: bool)
-  #     已有受管块 → 换成 draft_rel（相同则 None）。没有块且 already_ignored → None。否则追加（空一行）；文件不存在 → 只有块
+  def update_gitignore(existing, body: str, already_ignored: bool)
+  #     body 是渲染后的受管块正文（来自 kit/agents/gitignore.txt；当前模板只有一行草稿本路径）。
+  #     后续需要多行时再扩展 draft_already_ignored 的调用方式。
+  #     先取出「缺失行」：body 的非空行里、原文还没有逐行出现过的那些（项目已有的忽略行不重复追加）。
+  #     已有受管块 → 用缺失行（"\n" 连接）替换块正文；没有缺失行 → None。
+  #     没有块且（already_ignored 或没有缺失行）→ None。否则追加受管块（空一行）；文件不存在 → 只有块
   def detect_project_name(target: str) -> str
   #     target 是一个 git 仓库的根目录（git rev-parse --show-toplevel 与它相同）时：取远端 origin 的地址的最后一段、去掉 .git；
   #     拿不到（不是仓库、不是仓库根、没有 origin、不是 git 地址）→ 目录名
@@ -811,7 +837,7 @@ class TestConstants(unittest.TestCase):
         self.assertEqual(install.MANIFEST, "tools/doc_kit/kit_manifest.json")
         self.assertEqual(install.CLAUDE_REF_BODY,
                          "@AGENTS.md\n\n> 上面一行把 `AGENTS.md` 的规则引进本文件；这个块由 doc-kit 维护，"
-                         "升级时整体替换。下面是这个项目自己的补充内容。\n")
+                         "安装后不再改动。下面是这个项目自己的补充内容。\n")
 
 
 class TestBlocks(unittest.TestCase):
@@ -880,11 +906,17 @@ class TestAgentsAndClaude(unittest.TestCase):
     def test_claude_md_cases(self):
         new_ref = install.CLAUDE_BEGIN + "\n新\n" + install.CLAUDE_END
         old_ref = install.CLAUDE_BEGIN + "\n旧\n" + install.CLAUDE_END
-        self.assertEqual(install.update_claude_md(old_ref + "\n\n正文\n", "新", None, True), new_ref + "\n\n正文\n")
+        # 升级：引用块已存在就完全不动（不读不写），正文保持项目的样子
+        self.assertIsNone(install.update_claude_md(old_ref + "\n\n正文\n", "新", None, True))
+        # 首次安装：引用块已存在则写成这次的内容
+        self.assertEqual(install.update_claude_md(old_ref + "\n\n正文\n", "新", "骨架\n", False),
+                         new_ref + "\n\n正文\n")
         self.assertIsNone(install.update_claude_md("# 项目\n\n@AGENTS.md\n\n正文\n", "新", None, True))   # 已有引入
         self.assertIsNone(install.update_claude_md("# 项目\n\n正文\n", "新", None, True))               # 升级不补
         self.assertEqual(install.update_claude_md("# 项目\n\n正文\n", "新", None, False),             # 首次：插到顶部
                          new_ref + "\n\n# 项目\n\n正文\n")
+        self.assertEqual(install.update_claude_md(None, "新", "骨架\n", True),                       # 升级时文件被删了：重建
+                         new_ref + "\n\n骨架\n")
 
 
 class TestGitignoreAndName(unittest.TestCase):
@@ -894,6 +926,7 @@ class TestGitignoreAndName(unittest.TestCase):
         self.assertEqual(install.update_gitignore(None, draft, False), block)
         self.assertEqual(install.update_gitignore("build/\n", draft, False), "build/\n\n" + block)
         self.assertIsNone(install.update_gitignore("build/\n", draft, True))        # 已被别的规则忽略：不加
+        self.assertIsNone(install.update_gitignore(draft + "\n", draft, False))     # 原来的文件里已有这一行：不重复
         self.assertIsNone(install.update_gitignore(block, draft, False))            # 已经一样：不加
         moved = install.update_gitignore(block, "docs/记忆/草稿本.md", False)       # 换了文档根：改受管块
         self.assertEqual(moved, install.GIT_BEGIN + "\ndocs/记忆/草稿本.md\n" + install.GIT_END + "\n")
@@ -918,8 +951,19 @@ class TestCompose(unittest.TestCase):
     def test_merge_h2_sections(self):
         base = "# 底稿\n\n## 甲\n\n待填写\n\n## 乙\n\n底稿乙\n"
         part = "预设前言\n\n## 乙\n\n预设乙\n\n## 丙\n\n预设丙\n"
+        # 甲：parts 里没有同名节，原样保留；乙：底稿已有实际正文，原样保留、不追加预设；丙：base 没有，丢弃
         self.assertEqual(install.merge_h2_sections(base, part),
-                         "# 底稿\n\n## 甲\n\n待填写\n\n## 乙\n\n底稿乙\n\n预设乙\n")
+                         "# 底稿\n\n## 甲\n\n待填写\n\n## 乙\n\n底稿乙\n")
+
+    def test_merge_h2_sections_fills_only_todo_sections(self):
+        base = "# 底稿\n\n## 甲\n\n<!-- TODO(doc-init) -->待填写\n\n## 乙\n\n<!-- TODO(doc-init) -->待填写\n"
+        part = "## 甲\n\n预设甲\n\n## 乙\n\n预设乙\n"
+        # 两节都还是 TODO 占位：被预设替换（不是把预设追加在 TODO 后面）
+        self.assertEqual(install.merge_h2_sections(base, part),
+                         "# 底稿\n\n## 甲\n\n预设甲\n\n## 乙\n\n预设乙\n")
+        empty = "# 底稿\n\n## 甲\n\n   \n"
+        self.assertEqual(install.merge_h2_sections(empty, part),
+                         "# 底稿\n\n## 甲\n\n预设甲\n")                 # 正文只有空白也算未填
 
     def test_build_conventions(self):
         self.assertEqual(install.build_conventions(()), tpl.read(tpl.CONVENTIONS))
@@ -927,6 +971,7 @@ class TestCompose(unittest.TestCase):
         self.assertEqual(tpl.h2(both), tpl.CONVENTION_SECTIONS)
         self.assertIn("@brief", self.section(both, "注释模板"))
         self.assertIn("-LiteralPath", self.section(both, "平台执行规范"))
+        self.assertEqual(both.count(tpl.TODO), 2)                  # 没有预设的「构建与测试」「临时目录」仍是占位
         only_ps = install.build_conventions(("windows-powershell",))
         self.assertNotIn("@brief", self.section(only_ps, "注释模板"))
         self.assertIn("-LiteralPath", self.section(only_ps, "平台执行规范"))
@@ -942,12 +987,18 @@ class TestCompose(unittest.TestCase):
     def test_render_template(self):
         self.assertEqual(install.render_template("{{项目名}} 在 {{文档根}}，规则写 {{DOCS_ROOT}}", "小工具", "docs"),
                          "小工具 在 docs，规则写 docs")
+
+    def test_rendered_helper_matches_the_installer(self):
+        # 目的：任务 7 的 rendered() 是安装器 render_template 的手写副本。这条断言把两份逻辑钉在一起，
+        # 以后任何一边改了占位符规则，这里都会立刻失败，而不是等到安装场景测试才发现两边不一致。
+        text = tpl.read(tpl.skeleton("index.md"))
+        self.assertEqual(tpl.rendered(text), install.render_template(text, "示例项目", kitpath.DOCS))
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: 导入失败，`ModuleNotFoundError: No module named 'install'`；原有 198 个用例不受影响
+Expected: 导入失败，`ModuleNotFoundError: No module named 'install'`；现有全部用例不受影响
 
 - [ ] **Step 3: 写 `install.py` 的文件头与文本装配函数**
 
@@ -956,14 +1007,17 @@ Expected: 导入失败，`ModuleNotFoundError: No module named 'install'`；原�
   - `split_block` / `upsert_block` / `remove_block` 都认**第一次出现**的标记。
   - `upsert_block` 替换时结果 = `块前 + render_block(begin, end, body) + 块后`——`render_block` 末尾那个换行正好补回 end 后面被切掉的那个，所以块前、块后的内容一个字节都不变。
   - `remove_block` 的收口用一个内部函数 `_splice(before, middle, after)`：`middle` 是要留下的正文（空串表示不留）。规则是 `before.rstrip("\r\n")`、有内容就补 `"\n\n"`；接 `middle.rstrip("\r\n")`、有内容就补 `"\n\n"`；接 `after.lstrip("\r\n")`；结尾没有内容时以单个 `"\n"` 收尾，整体为空就返回空串。`keep_body=False` 时 `middle` 传空串。
-  - `merge_h2_sections`：用 `re.finditer(r"(?m)^## (.+?)[ \t]*$", text)` 找到各个二级标题，把文本切成「前言 + 若干节」（每节 = 标题行 + 到下一个二级标题之前的正文）。base 的前言与每一节**原样保留**；某一节在 parts 里有同名（标题逐字相同）的节，才把 parts 里的那一节正文接在后面：`已输出内容.rstrip("\n") + "\n\n" + 该正文.strip("\n") + "\n"`。这样没有 parts 时结果就是 base 本身。
+  - `merge_h2_sections`：用 `re.finditer(r"(?m)^## (.+?)[ \t]*$", text)` 找到各个二级标题，把文本切成「前言 + 若干节」（每节 = 标题行 + 到下一个二级标题之前的正文）。base 的前言与每一节**原样保留**；某一节在 parts 里有同名（标题逐字相同）的节时，先看 base 这一节的正文：`strip()` 为空、或等于 `<!-- TODO(doc-init) -->待填写`（允许首尾空白）→ 替换：`标题行 + "\n\n" + parts 正文.strip("\n") + "\n"`，再把原正文最后一个非空行之后多出来的空行原样接回去（否则会和下一节粘在一起）；否则 base 正文一个字符都不动，**不要追加** parts 内容。parts 里 base 没有的节与 parts 的前言丢弃。没有 parts 时结果就是 base 本身。
+  - `update_claude_md`：升级且引用块已存在时直接返回 `None`（连块正文都不读）；只有首次安装才替换块正文。`existing is None` 时两种模式都重建「引用块 + 空行 + skeleton_body」。
+  - `update_gitignore`：`existing is None` 按空串处理。`body` 是渲染后的块正文（当前模板只有一行；多行模板留到以后扩展）。先算 `missing = [line for line in body.splitlines() if line.strip() and line not in existing.splitlines()]`；有受管块时用 `"\n".join(missing)` 替换块正文（missing 为空 → None）；没有块时，`already_ignored` 或 missing 为空 → None，否则追加受管块。
+  - `render_template` 的行为必须与任务 7 测试里的 `rendered()` 完全一致；`TestCompose.test_rendered_helper_matches_the_installer` 用真实的 `kit/docs/index.md` 把两份实现钉在一起（目的写在测试注释里）。
   - `detect_project_name`：先 `git -C target rev-parse --show-toplevel`，退出码不是 0、或它（`os.path.realpath` 之后）不等于 target → 直接用目录名。是仓库根再看 `git -C target config --get remote.origin.url`；地址按 `/` 或 `:` 切开取最后一段，去掉结尾的 `/` 与 `.git`，空了也回落到目录名。两条命令都可能因为没有 git 而抛 `OSError`，一样回落。**「必须是仓库根」这一条不能省**：套件目录放在别的仓库里一个被忽略的目录下（现在就在 `tmp/` 里），不这样的话自举时会拿外层仓库的名字当项目名。
 - 本任务不写命令行入口；`install.py` 现在只是一个可以被导入的模块。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 198 个 + 新 19 个，共 217 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 21 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -1119,7 +1173,7 @@ class TestWriteAndBackup(SettingsCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。导入 `install` 成功了，但 `SettingsError` 不存在（模块级没有引用它，所以是各个用例报 `AttributeError`）；原有 217 个用例不受影响
+Expected: FAIL / ERROR。导入 `install` 成功了，但 `SettingsError` 不存在（模块级没有引用它，所以是各个用例报 `AttributeError`）；现有全部用例不受影响
 
 - [ ] **Step 3: 先核对钩子写法，再实现**
 
@@ -1131,7 +1185,7 @@ Expected: FAIL / ERROR。导入 `install` 成功了，但 `SettingsError` 不存
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 217 个 + 新 14 个，共 231 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 14 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -1157,20 +1211,25 @@ git commit -m "feat(install): 设置文件读取、钩子条目合并与摘除�
   def kit_version(kit_root: str = KIT_ROOT) -> str         # 读 VERSION 文件（去首尾空白）；没有 → "未知"
   def kit_owned_files(kit_root: str = KIT_ROOT) -> list
   #     套件拥有、要复制进项目的文件：tools/doc_kit/ 下的全部文件 + SKILLS 各自的 .claude/skills/<名>/SKILL.md。
-  #     不含 kit_manifest.json、lint_baseline.json、__pycache__/ 目录和 *.pyc。相对套件根、用 / 分隔、已排序
+  #     不含 kit_manifest.json、lint_baseline.json、__pycache__/ 目录和 *.pyc。相对套件根、用 / 分隔、已排序。
+  #     也不含 kit/agents、kit/docs 这类骨架模板源：它们不直接复制进项目（骨架只补缺失、升级不覆盖、
+  #     约定块与 CLAUDE.md 项目补充区归项目），登记哈希既没有用途，反而会让升级误报「项目改过」
   def missing_kit_files(kit_root: str = KIT_ROOT) -> list
   #     套件不完整时返回缺失的相对路径（已排序）。对照的是一张固定的必备清单，不是 kit_owned_files() 的结果
   #     （那个函数只列已经存在的文件，缺了的脚本靠它发现不了）：tools/doc_kit/ 下的 doc_common.py、doc_lint.py、
   #     doc_symbols.py、doc_hooks.py、config.json、doc_symbols.json；SKILLS 七个 SKILL.md；kit/agents 的四个文件
-  #     （core.md、conventions.md、CLAUDE.md.tmpl、gitignore.txt）；kit/docs 下的 SKELETON_FILES。完整 → []
+  #     （core.md、conventions.md、CLAUDE.md.tmpl、gitignore.txt——最后一个是安装器读取并渲染成 .gitignore
+  #     受管块正文的模板，不是死文件）；kit/docs 下的 SKELETON_FILES。完整 → []
   def decide_file_action(target_path: str, recorded, new_hash: str, force: bool) -> str
   #     "copy" | "skip" | "keep"，按顺序判断：
   #     目标不存在 → copy；目标内容 == new_hash → skip；force → copy；recorded 是 None（清单没登记过）→ keep；
   #     目标内容 == recorded（上次装的，没改过）→ copy；否则（项目改过）→ keep
   def merged_config(existing, docs_root: str) -> dict
-  #     existing 是 None → 默认配置，docs_root 与 guard.ignore 里代表文档根的那一项换成实际值（其余两项不动）。
-  #     existing 是字典 → 以「按 docs_root 调整后的默认配置」为底、existing 为覆盖做 doc_common.deep_merge：
-  #     只补缺失的键，已有的值不动；existing 里有 docs_root 时以它为准
+  #     existing 是 None → 用传入的 docs_root 构造默认配置：docs_root 与 guard.ignore 里代表文档根的那一项
+  #     换成实际值（其余两项不动）。
+  #     existing 是字典 → effective_docs_root = existing.get("docs_root", docs_root)；用 effective_docs_root
+  #     构造「按文档根调整后的默认配置」，再以 existing 为覆盖做 doc_common.deep_merge：只补缺失的键，
+  #     已有的值不动。existing 里有 docs_root 时以它为准（与最终写进 config.json 的值一致）
   def load_manifest(target: str)
   #     没有 → None；读不出、不是 JSON、不是对象、files 不是对象 → InstallerError（消息以「套件清单」开头）
   def draft_already_ignored(target: str, draft_rel: str) -> bool
@@ -1187,7 +1246,8 @@ git commit -m "feat(install): 设置文件读取、钩子条目合并与摘除�
   #     子进程：cwd=target；环境 = (env 或 os.environ) 的副本再加 CLAUDE_PROJECT_DIR=target；标准输入关闭；超时 timeout 秒
   #     跑通 = 退出码 0 且标准输出首行以 "doc-kit selftest:" 开头。没跑通的原因要能直接读：
   #     标准输出是空的写「没有任何输出（钩子命令没走到脚本：解释器都跑不起来？）」；有输出就带首行与退出码；
-  #     启动不了写「启动失败：<异常>」；超时写「超过 N 秒没有返回」；找不到 Git Bash 写「没有找到 Git Bash…」
+  #     启动不了写「启动失败：<异常>」；超时写「超过 N 秒没有返回」；找不到 shell 时按平台写原因——
+  #     Windows 写「没有找到 Git Bash…」，其他平台写「没有找到 sh…」
   ```
 
 - 测试辅助（从本任务起，涉及套件文件的测试都在副本上跑）：`copy_kit()`、`_copy_ignore()`、`FAKE_SKILL`。
@@ -1361,34 +1421,34 @@ class TestSelftest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("启动失败", reason)
 
-    def test_timeout_and_missing_git_bash(self):
+    def test_timeout_and_missing_shell(self):
         write(self.script, "import time\ntime.sleep(5)\n")
         ok, reason = install.run_hook_selftest(self.target, timeout=1, env=self.env)
         self.assertFalse(ok)
         self.assertIn("超过", reason)
         ok, reason = install.run_hook_selftest(self.target, shell="", env=self.env)
         self.assertFalse(ok)
-        self.assertIn("Git Bash", reason)
+        self.assertIn("Git Bash" if os.name == "nt" else "sh", reason)
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。新用例因为函数不存在报 `AttributeError`；原有 231 个用例不受影响
+Expected: FAIL / ERROR。新用例因为函数不存在报 `AttributeError`；现有全部用例不受影响
 
 - [ ] **Step 3: 实现**
 
 - 签名与语义照 Interfaces 块。几个签名定不下来的点：
   - `kit_owned_files`：`os.walk` 时跳过 `__pycache__` 目录；skills 按 `SKILLS` 逐个拼路径，文件不存在就不列。
   - `decide_file_action`：目标存在时只算一次当前哈希。
-  - `merged_config`：先 `cfg = doc_common.default_config()`，把 `cfg["docs_root"]` 设为文档根、`cfg["guard"]["ignore"]` 设成 `[文档根 + "/**"]` 加上默认列表里除 `<默认文档根>/**` 以外的项；`existing` 不是 `None` 再 `doc_common.deep_merge(cfg, existing)`。
+  - `merged_config`：先确定 `effective_docs_root`——`existing` 是字典时取 `existing.get("docs_root", docs_root)`，否则直接用传入的 `docs_root`；然后 `cfg = doc_common.default_config()`，把 `cfg["docs_root"]` 设为 effective、`cfg["guard"]["ignore"]` 设成 `[effective + "/**"]` 加上默认列表里除 `<默认文档根>/**` 以外的项；`existing` 不是 `None` 再 `doc_common.deep_merge(cfg, existing)`。合并后还要把 `guard.ignore` 里等于「旧文档根/**」（旧根取 existing 的 docs_root 或默认文档根）的条目换成 `effective + "/**"`，其余条目保留——项目只改了 `docs_root` 时忽略列表要跟着走。**最终写进 config.json 的 `docs_root` 就是 `cfg["docs_root"]`**，任务 12 写清单时也用这个值。
   - `run_hook_selftest`：`subprocess.run(命令, input=b"", stdout=PIPE, stderr=PIPE, timeout=timeout, cwd=target, env=环境)`。超时以后只结束并等待直接启动的那个子进程，**不要再读管道**（脚本的孙子进程可能还握着管道）。标准输出按 UTF-8 解码、解不了的字节用替换符。
-- `find_git_bash` 与「Windows 上没有 Git Bash」这条分支在本机只能靠 `shell=""` 那条用例模拟，真机验证留给用户（见设计第 9 节）。
+- `find_git_bash` 与「Windows 上没有 Git Bash」这条分支在本机只能靠 `shell=""` 那条用例模拟，真机验证留给用户（见设计第 9 节）。「找不到 shell」的原因文案按平台区分：`os.name == "nt"` 写 Git Bash 与 `CLAUDE_CODE_GIT_BASH_PATH` 的改法，其他平台写 `sh`。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 231 个 + 新 15 个，共 246 个用例，2 个跳过；在 Windows 上多跳过一个）
+Expected: PASS（现有全部用例 + 本任务新增的 15 个，全部通过；在 Windows 上多跳过一个；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -1426,7 +1486,9 @@ git commit -m "feat(install): 文件决策、套件清单、配置合并、钩�
   #     {"docs_root", "presets", "hooks", "settings", "python_cmd"}。命令行给了的以命令行为准；
   #     没给的沿用清单里的；没有清单（首次安装）用默认值：docs/开发文档、两个预设、on、project、None（shell form）
   #     --preset：按逗号拆开、去首尾空白、丢掉空项；none → 空元组；presets 结果是元组。
-  #     出现不认识的预设名 → InstallerError（消息里带那个名字）。--python-cmd auto → None。
+  #     出现不认识的预设名 → InstallerError（消息里带那个名字）。--python-cmd auto → None；
+  #     显式给出的 python_cmd 先 strip()，strip 后是空串 → InstallerError（消息「--python-cmd 不能为空」）。
+  #     安装器在调用 doc_hooks.hook_settings 之前就完成这个校验，计划 2 的 ValueError 不会以 traceback 泄漏。
   #     升级时命令行给的 docs_root 与清单里的不一致 → InstallerError（消息以「文档根」开头）
   def check_python(version_info=sys.version_info) -> str | None
   #     低于 (3, 8) → 一句中文说明（里面有「3.8」）；否则 None
@@ -1435,7 +1497,7 @@ git commit -m "feat(install): 文件决策、套件清单、配置合并、钩�
   #     python_cmd、force、dry_run。没给的选项都是 None。帮助文字用中文；取值不合法时 argparse 自己退出 2
   ```
 
-- [ ] **Step 1: 写失败测试**（追加到 `tests/test_install.py` 末尾；在 `import kitpath` 那行下面补 `import argparse`）
+- [ ] **Step 1: 写失败测试**（追加到 `tests/test_install.py` 末尾；`import argparse` 已在本文件开头的导入组里，不要重复添加）
 
 ```python
 class TestPlan(unittest.TestCase):
@@ -1491,6 +1553,15 @@ class TestOptions(unittest.TestCase):
             install.resolve_options(self.args(docs_root="docs2"), manifest)        # 升级不能换文档根
         self.assertTrue(str(caught.exception).startswith("文档根"))
 
+    def test_python_cmd_is_stripped_and_empty_is_rejected(self):
+        self.assertEqual(install.resolve_options(self.args(python_cmd=" py -3 "), None)["python_cmd"], "py -3")
+        with self.assertRaises(install.InstallerError) as caught:
+            install.resolve_options(self.args(python_cmd=""), None)               # 显式空串：不能静默变成 shell form
+        self.assertIn("--python-cmd", str(caught.exception))
+        with self.assertRaises(install.InstallerError) as caught:
+            install.resolve_options(self.args(python_cmd="   "), None)            # 纯空白也一样
+        self.assertIn("不能为空", str(caught.exception))
+
     def test_validate_docs_root(self):
         self.assertEqual(install.validate_docs_root("docs"), "docs")
         self.assertEqual(install.validate_docs_root("文档\\设计"), "文档/设计")
@@ -1521,19 +1592,20 @@ class TestOptions(unittest.TestCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`TestPlan` 因为 `Plan` 不存在报错，其余因为函数不存在报 `AttributeError`；原有 246 个用例不受影响
+Expected: FAIL / ERROR。`TestPlan` 因为 `Plan` 不存在报错，其余因为函数不存在报 `AttributeError`；现有全部用例不受影响
 
 - [ ] **Step 3: 实现**
 
 - 签名照 Interfaces 块。`parse_args` 用 `argparse.ArgumentParser(prog="install.py", description="doc-kit 安装器：把文档驱动开发套件装进一个项目")`，每个选项的 `help` 一句中文（照设计 5.9 的说明）；`--hooks` 与 `--settings` 用 `choices`。
 - `Plan.table()` 里算显示宽度用一个内部函数 `_display_width(text)`：码点大于 `U+2E7F` 的字符算 2 列，其余 1 列。
 - `resolve_options` 里 docs_root 的合成顺序：命令行给了 → 用它（并与清单比对）；没给 → 清单里的 → 默认值。最后统一过一遍 `validate_docs_root`。
+- `resolve_options` 里的 python_cmd：`args.python_cmd is None` → 沿用清单（清单也没有就是 `None`）；`args.python_cmd == "auto"` → `None`；其余先 `strip()`，空串 → `InstallerError("--python-cmd 不能为空")`，非空就用 strip 后的值。**不要在这里调用 `doc_hooks.hook_settings`**；安装器只是在构造钩子前用它，计划 2 对空串的 `ValueError` 不应有机会抛出。
 - 本任务仍然不写命令行入口（`main` 与安装主流程一起在任务 12）。
 
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 246 个 + 新 7 个，共 253 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 8 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -1675,6 +1747,7 @@ class TestPreflight(InstallCase):
                 self.assertIn(settings, err)
 
 
+@unittest.skipIf(os.name == "nt", "Windows 的 Git Bash 行为未实测")
 class TestFreshInstall(InstallCase):
     def test_fresh_install(self):
         code, out, _ = self.install()
@@ -1696,9 +1769,31 @@ class TestFreshInstall(InstallCase):
         self.assertEqual(manifest["kit_version"], tpl.read(os.path.join(KIT, "VERSION")).strip())
         self.assertEqual((manifest["docs_root"], manifest["presets"]), ("docs/开发文档", list(install.PRESETS)))
         self.assertEqual(manifest["hooks"], {"enabled": True, "settings": "project", "python_cmd": None})
+        self.assertEqual(manifest["docs_root"], self.json("tools/doc_kit/config.json")["docs_root"])  # 清单与实际配置一致
         self.assertEqual(sorted(manifest["files"]), install.kit_owned_files(self.kit))
         for rel, recorded in manifest["files"].items():
             self.assertEqual(recorded, install.sha256_file(self.path(rel)), rel)
+
+    def test_existing_doc_symbols_gains_only_the_missing_rules_key(self):
+        self.assertEqual(self.install()[0], 0)
+        rel = "tools/doc_kit/doc_symbols.json"
+        write(self.path(rel), json.dumps({"说明": "项目自己的规则表"}, ensure_ascii=False) + "\n")
+        code, out, _ = self.install()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.json(rel), {"说明": "项目自己的规则表", "rules": []})   # 只补 rules，其他键不动
+        before = self.text(rel)
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.text(rel), before)                                    # 已有 rules：再升级也不改
+
+    def test_gitignore_comes_from_the_kit_template(self):
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.text(".gitignore"),
+                         install.GIT_BEGIN + "\ndocs/开发文档/记忆/草稿本.md\n" + install.GIT_END + "\n")
+
+    def test_existing_gitignore_line_is_not_duplicated(self):
+        write(self.path(".gitignore"), "build/\n\ndocs/开发文档/记忆/草稿本.md\n")
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.text(".gitignore"), "build/\n\ndocs/开发文档/记忆/草稿本.md\n")  # 已有同样一行：原样保留
 
     def test_agents_md_and_claude_md(self):
         self.assertEqual(self.install()[0], 0)
@@ -1730,6 +1825,7 @@ class TestFreshInstall(InstallCase):
         self.assertEqual(doc_lint.lint_project(self.target)["findings"], [])
 
 
+@unittest.skipIf(os.name == "nt", "Windows 的 Git Bash 行为未实测")
 class TestExistingContent(InstallCase):
     FOREIGN_HOOK = {"hooks": [{"type": "command", "command": "echo bye"}]}
     EXISTING = {
@@ -1787,7 +1883,7 @@ class TestIdempotent(InstallCase):
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError`（注意辅助函数 `run_install` 与被测函数同名：测试模块里的是上面这个包装，安装器里的是 `install.run_install`）；子进程场景因为 `install.py` 没有入口、什么都不做而失败；原有 253 个用例不受影响
+Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError`（注意辅助函数 `run_install` 与被测函数同名：测试模块里的是上面这个包装，安装器里的是 `install.run_install`）；子进程场景因为 `install.py` 没有入口、什么都不做而失败；现有全部用例不受影响
 
 - [ ] **Step 3: 实现 `read_raw`、`run_install`、`main`**
 
@@ -1798,8 +1894,9 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
 3. `missing_kit_files()` 非空 → 「套件不完整，缺少：」+ 逐个列出。
 4. `manifest = load_manifest(target)`；`is_upgrade = manifest is not None`。
 5. 没有清单、目标**不是**套件目录本身（两边 `os.path.realpath` 比较）、而目标里已有 `tools/doc_kit/` 目录或任意 `.claude/skills/doc-*/` 目录 → 「目标里已经有 tools/doc_kit 或 doc-* skills，但不是本套件装的（没有清单）」。
-6. `options = resolve_options(args, manifest)`；`docs_root = validate_docs_root(options["docs_root"])`。
+6. `options = resolve_options(args, manifest)`；`option_docs_root = validate_docs_root(options["docs_root"])`。
 7. 两个设置文件都 `read_settings`（存在才读）。带注释之类的文件在这里就让 `SettingsError` 往外抛。
+8. 读目标里已有的 `tools/doc_kit/config.json`（存在才读）：用 `read_raw` + `json.loads`，读不出或不是对象 → `InstallerError`。按 `merged_config(现有配置, option_docs_root)` 算出 `effective_docs_root = 合并结果["docs_root"]`（existing config 有 `docs_root` 时它就是 effective）。命令行**显式**给了 `--docs-root` 且与 `effective_docs_root` 不一致 → `InstallerError`（消息以「文档根」开头），不静默覆盖漂移的配置。**本次安装的骨架写入（含模板渲染）、`.gitignore` 正文、config 合并与清单的 `docs_root` 全部用 effective 值**。
 
 **把动作装进 `Plan`**（只读文件、在内存里算内容；执行函数里的「写」都推迟到 `plan.run()`）。动作名与类别：
 
@@ -1808,7 +1905,7 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
 | 套件文件（`kit_owned_files()`，不含下面两个 json） | 新增（add）/ 替换（replace）/ 跳过（skip）/ 保留（keep） | `decide_file_action` 的结果；copy 时目标原不存在算「新增」 | copy、skip 记套件当前内容的哈希；keep 记**上一份清单里的旧哈希**（原来没登记就不记）——这样下次升级仍然认得出「项目改过」 |
 | 同上，但目标 == 套件目录 | 跳过（skip） | 永远（不重写自己） | 套件当前内容的哈希 |
 | `tools/doc_kit/config.json` | 新增（add）/ 合并配置（replace）/ 跳过（skip） | 不存在；存在且合并后内容变了；合并后没变 | 新写入内容的哈希；跳过时沿用旧哈希（没有就记当前的） |
-| `tools/doc_kit/doc_symbols.json` | 新增（add）/ 跳过（skip） | 不存在才写 `{"rules": []}` | 同上 |
+| `tools/doc_kit/doc_symbols.json` | 新增（add）/ 合并（replace）/ 跳过（skip） | 不存在才写 `{"rules": []}`；已存在时读入 JSON，缺 `rules` 键就补 `{"rules": []}` 并写回（其余键与内容不动），已有 `rules` 就跳过；不是对象 → `InstallerError` | 同 `config.json` |
 | 骨架 `SKELETON_FILES` | 新增（add）/ 跳过（skip） | 目标里没有才写 | 不记（骨架归项目） |
 | `AGENTS.md` | 新建（add）/ 替换受管块（replace）/ 追加受管块（add）/ 不变（skip） | `update_agents_md` 的四种结果 | 不记 |
 | `CLAUDE.md` | 新建（add）/ 替换引用块（replace）/ 插入引用块（add）/ 不变（skip） | `update_claude_md` | 不记 |
@@ -1819,12 +1916,12 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
 
 - **目标 == 套件目录**：`config.json` 与 `doc_symbols.json` 也一律按「跳过」处理，同上一行——不重写自己。
 - **执行函数**（复制、写文件）的统一规矩：目标文件已存在就先 `backup_file` 并打印一行 `已备份：<备份路径>（原文件：<相对路径>）`，再建父目录、写进去。
-- **套件文件**：源 = `<套件根>/<rel>`，目标 = `<target>/<rel>`；`config.json`、`doc_symbols.json` 走下一行。`config.json` 的「现有配置」用 `read_raw` + `json.loads` 读，读不出或不是对象 → `InstallerError`（别替用户修）。
-- **骨架**：`.gitkeep` 写空文件；其余读 `kit/docs/<rel>`，`render_template(文本, project_name, docs_root)`。`代码检查/index.md` 另外把 `PRESET_RULES_MARKER` 那一行换成各预设 `check-rules.md` 的正文（存在才有，之间空一行）；一个都没有就把这一行删掉。
-- **AGENTS.md**：核心块正文 = `render_template(kit/agents/core.md, …)`；约定块正文 = `render_template(build_conventions(presets), …)`；都经过 `update_agents_md`。
-- **CLAUDE.md**：`skeleton_body` 首次安装是 `render_template(build_claude_skeleton(presets), …)`，升级是 `None`。
-- **.gitignore**：`draft_rel = docs_root + "/记忆/草稿本.md"`，`already_ignored = draft_already_ignored(target, draft_rel)`。
-- **钩子**：`hooks` 是 `on` → `--settings` 指定的那个文件用 `merge_hook_settings(现有, doc_hooks.hook_settings(python_cmd))`，另一个文件用 `strip_hook_settings`；`off` → 两个文件都 `strip_hook_settings`。结果与现有不同才进计划（写 `dump_settings(结果)`）。
+- **套件文件**：源 = `<套件根>/<rel>`，目标 = `<target>/<rel>`；`config.json`、`doc_symbols.json` 走下一行。`config.json` 的现有配置已在预检第 8 步读入并算出 `effective_docs_root`，这里直接用合并结果，不要再读一遍；`doc_symbols.json` 读入 JSON（不是对象 → `InstallerError`）；只补缺失的顶层 `rules` 键，补的值为 `[]`，其他键与已有内容一个字节不动。
+- **骨架**：`.gitkeep` 写空文件；其余读 `kit/docs/<rel>`，`render_template(文本, project_name, effective_docs_root)`，目标路径也用 `effective_docs_root`。`代码检查/index.md` 另外把 `PRESET_RULES_MARKER` 那一行换成各预设 `check-rules.md` 的正文（存在才有，之间空一行）；一个都没有就把这一行删掉。
+- **AGENTS.md**：核心块正文 = `render_template(kit/agents/core.md, project_name, effective_docs_root)`；约定块正文 = `render_template(build_conventions(presets), project_name, effective_docs_root)`（预设只替换仍是 TODO 的小节，其余保留占位）；都经过 `update_agents_md`。
+- **CLAUDE.md**：`skeleton_body` 始终是 `render_template(build_claude_skeleton(presets), project_name, effective_docs_root)`；升级且文件已有引用块时安装器不看它（引用块完全不动），文件被项目删掉时才用它重建。
+- **.gitignore**：读套件文件 `kit/agents/gitignore.txt`，`render_template(文本, project_name, effective_docs_root)` 得到受管块正文 `gitignore_body`（模板当前只有一行草稿本路径）；`already_ignored = draft_already_ignored(target, gitignore_body.strip())`；`update_gitignore(现有内容, gitignore_body, already_ignored)`。不要再用 `docs_root + "/记忆/草稿本.md"` 硬拼正文。
+- **钩子**：`hooks` 是 `on` → `--settings` 指定的那个文件用 `merge_hook_settings(现有, doc_hooks.hook_settings(python_cmd))`，另一个文件用 `strip_hook_settings`；`off` → 两个文件都 `strip_hook_settings`。结果与现有不同才进计划（写 `dump_settings(结果)`）。`python_cmd` 已由 `resolve_options` 校验并 strip，不会把空串传进 `hook_settings`。
 
 **执行与输出**：
 
@@ -1836,7 +1933,9 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
   ```
 
   `json.dumps(ensure_ascii=False, indent=2) + "\n"`，`write_text_atomic` 写。
-- `hooks` 是 `on` → `run_hook_selftest(target, python_cmd)`，`shell` 不传（按本机真实情况）。跑通：把那一行原样打印；没跑通：打印两行——
+  清单里的 `docs_root` 用预检第 8 步算出的 `effective_docs_root`。**骨架写入（含模板渲染）、`.gitignore` 正文、config 合并与清单的 `docs_root` 四处同源**：统一使用 `effective_docs_root`（existing config 有 `docs_root` 时它就是 effective；命令行显式给出且与它不一致时预检已报错，不会走到这里）。
+  `files` 只登记 `kit_owned_files()` 的结果（`tools/doc_kit/` 下的脚本与 json、七个 skill）。`kit/agents`、`kit/docs` 这类骨架模板源不登记：它们安装时被渲染成项目文件，骨架升级只补缺失、约定块与 `CLAUDE.md` 项目补充区归项目，登记哈希既没有用途，反而会让「保留（项目改过）」的告警凭空出现。
+- `hooks` 是 `on` → `run_hook_selftest(target, python_cmd)`，`shell` 不传（按本机真实情况）。跑通：把那一行原样打印到标准输出；没跑通：**标准错误**打印两行（标准输出只保留正常结果）——
   `警告：钩子在本机不会生效（<原因>）。` 与 `      可以固定解释器再装一次：python3 install.py --target <目标> --python-cmd "<建议>"`（建议：Windows 写 `py -3`，其他平台写 `sys.executable`）。
 - 最后打印：
 
@@ -1844,7 +1943,7 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
   doc-kit <版本> 已安装到 <目标>
   新增 <a> / 替换 <b> / 保留（项目改过）<c> / 跳过 <d>
   <plan.table()>
-  文档根：<docs_root>；预设：<用「、」连接，没有预设写「无」>；钩子：<on 或 off>（<设置文件相对路径>，<shell form 或 python_cmd>）
+  文档根：<effective_docs_root>；预设：<用「、」连接，没有预设写「无」>；钩子：<on 或 off>（<设置文件相对路径>，<shell form 或 python_cmd>）
   下一步：在目标项目里启动 claude，执行 /doc-init
   ```
 
@@ -1854,7 +1953,7 @@ Expected: FAIL / ERROR。`run_install` / `read_raw` 不存在报 `AttributeError
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 253 个 + 新 14 个，共 267 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 17 个，全部通过；Windows 上 `TestFreshInstall` 与 `TestExistingContent` 整类跳过；执行时以实际输出为准）
 
 - [ ] **Step 5: 在真套件上只跑 `--dry-run`**（在套件根执行；这一步不写任何文件）
 
@@ -1879,7 +1978,7 @@ git commit -m "feat(install): 安装主流程、结果输出、钩子自检与�
 **Interfaces:**
 - Consumes：任务 12 的 `run_install`。本任务**不引入新函数**。
 
-- [ ] **Step 1: 写场景测试**（追加到 `tests/test_install.py` 末尾；在 `import kitpath` 那行下面补 `import re`）
+- [ ] **Step 1: 写场景测试**（追加到 `tests/test_install.py` 末尾；`import re` 已在本文件开头的导入组里，不要重复添加）
 
 ```python
 class TestOptionsInPractice(InstallCase):
@@ -1896,6 +1995,29 @@ class TestOptionsInPractice(InstallCase):
                          install.GIT_BEGIN + "\ndocs/记忆/草稿本.md\n" + install.GIT_END + "\n")
         self.assertEqual(self.json("tools/doc_kit/kit_manifest.json")["docs_root"], "docs")
         self.assertEqual(doc_lint.lint_project(self.target)["findings"], [])
+
+    def test_existing_config_docs_root_is_used_everywhere(self):
+        self.assertEqual(self.install()[0], 0)
+        cfg = self.json("tools/doc_kit/config.json")
+        cfg["docs_root"] = "docs"
+        write(self.path("tools/doc_kit/config.json"), json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+        code, out, _ = self.install()                       # 升级不带 --docs-root：existing config 是 effective
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.json("tools/doc_kit/config.json")["docs_root"], "docs")
+        self.assertEqual(self.json("tools/doc_kit/kit_manifest.json")["docs_root"], "docs")
+        self.assertTrue(os.path.exists(self.path("docs/index.md")))            # 骨架写到 effective 根
+        self.assertEqual(self.text(".gitignore"),
+                         install.GIT_BEGIN + "\ndocs/记忆/草稿本.md\n" + install.GIT_END + "\n")
+
+    def test_cli_docs_root_conflicting_with_existing_config_aborts(self):
+        self.assertEqual(self.install()[0], 0)
+        cfg = self.json("tools/doc_kit/config.json")
+        cfg["docs_root"] = "docs2"                          # 配置漂移：与清单记录的默认根不同
+        write(self.path("tools/doc_kit/config.json"), json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+        before = tree(self.target)
+        code, _, err = self.install("--docs-root", "docs/开发文档")   # CLI 与 effective 不一致
+        self.assertEqual((code, tree(self.target)), (2, before))      # 不静默覆盖、零写入
+        self.assertTrue(err.startswith("错误：文档根"), err)
 
     def test_project_name_from_git_remote(self):
         subprocess.run(["git", "init", "-q", self.target], check=True)
@@ -1963,11 +2085,11 @@ class TestHookChoices(InstallCase):
         self.assertIsNone(self.json("tools/doc_kit/kit_manifest.json")["hooks"]["python_cmd"])
 
     def test_warning_when_the_hook_cannot_run(self):
-        code, out, _ = self.install("--python-cmd", "no-such-python-3")
+        code, out, err = self.install("--python-cmd", "no-such-python-3")
         self.assertEqual(code, 1)
         self.assertNotIn("doc-kit selftest:", out)
-        self.assertRegex(out, r"钩子在本机不会生效（启动失败")
-        self.assertIn("--python-cmd", out)                                 # 给出改法
+        self.assertRegex(err, r"钩子在本机不会生效（启动失败")              # 警告只写标准错误
+        self.assertIn("--python-cmd", err)                                 # 给出改法
 
 
 class TestKeepWhatTheProjectChanged(InstallCase):
@@ -1996,6 +2118,15 @@ class TestKeepWhatTheProjectChanged(InstallCase):
         self.assertEqual(self.body("AGENTS.md", install.CONV_BEGIN, install.CONV_END), "## 构建与测试\n\n本项目：make all\n")
         self.assertIn("新版本加进来的一句话。", self.body("AGENTS.md", install.CORE_BEGIN, install.CORE_END))
 
+    def test_reference_block_is_not_rewritten_on_upgrade(self):
+        self.assertEqual(self.install()[0], 0)
+        body = "@AGENTS.md\n\n项目自己改过的引用块。\n"
+        self.set_body("CLAUDE.md", install.CLAUDE_BEGIN, install.CLAUDE_END, body)
+        before = self.text("CLAUDE.md")
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.text("CLAUDE.md"), before)                    # 升级不读不写引用块（设计 5.2）
+        self.assertEqual(self.body("CLAUDE.md", install.CLAUDE_BEGIN, install.CLAUDE_END), body)
+
 
 class TestPathsAndEnvironment(InstallCase):
     def test_path_with_spaces_and_chinese(self):
@@ -2011,19 +2142,18 @@ class TestPathsAndEnvironment(InstallCase):
     def test_unusable_interpreters_produce_a_warning(self):
         empty = os.path.join(self.base, "空目录")
         os.mkdir(empty)
-        code, out, _ = self.install(env={"PATH": empty})
+        code, out, err = self.install(env={"PATH": empty})
         self.assertEqual(code, 1)
-        self.assertIn("钩子在本机不会生效", out)
-        self.assertIn("没有任何输出", out)                                 # 原因要说清楚，不能只是一句「失败」
-        self.assertIn("没有任何输出", out)
-        self.assertIn("--python-cmd", out)
+        self.assertIn("钩子在本机不会生效", err)                            # 警告只写标准错误
+        self.assertIn("没有任何输出", err)                                 # 原因要说清楚，不能只是一句「失败」
+        self.assertIn("--python-cmd", err)
         self.assertNotIn("doc-kit selftest:", out)
 ```
 
 - [ ] **Step 2: 跑测试**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: 这 13 条检查的是任务 12 的安装器在设计 5.9 与第 10 节里已经承诺的行为，理想情况下直接全过。失败的话先定性质：
+Expected: 这些场景用例检查的是任务 12 的安装器在设计 5.9 与第 10 节里已经承诺的行为，理想情况下直接全过。失败的话先定性质：
 
 - 是安装器的缺陷 → 修 `install.py`。**不要改测试去迁就实现**，也不要为了让某条通过去改套件模板。
 - 是这份计划与设计不一致，或者两条要求互相矛盾 → 停下来向用户报告，等确认。
@@ -2035,7 +2165,7 @@ Expected: 这 13 条检查的是任务 12 的安装器在设计 5.9 与第 10 �
 - [ ] **Step 4: 跑全部测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 267 个 + 新 13 个，共 280 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的场景用例，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -2140,13 +2270,14 @@ class TestUninstall(InstallCase):
         self.assertEqual(self.uninstall()[0], 0)
         agents = self.text("AGENTS.md")
         self.assertEqual(tpl.h2(agents), tpl.CONVENTION_SECTIONS)            # 没填过的约定区也留着
-        self.assertEqual(agents.count("<!-- TODO(doc-init) -->"), len(tpl.CONVENTION_SECTIONS))
+        # 默认装两个预设：五个小节被预设填上，只剩「构建与测试」「临时目录」仍是 TODO
+        self.assertEqual(agents.count("<!-- TODO(doc-init) -->"), 2)
 ```
 
 - [ ] **Step 2: 跑测试，确认失败**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: FAIL / ERROR。`install.run_uninstall` 不存在报 `AttributeError`；原有 280 个用例不受影响
+Expected: FAIL / ERROR。`install.run_uninstall` 不存在报 `AttributeError`；现有全部用例不受影响
 
 - [ ] **Step 3: 实现 `run_uninstall`，给 `parse_args` 加 `--uninstall`，`main` 按它分派**
 
@@ -2159,7 +2290,7 @@ Expected: FAIL / ERROR。`install.run_uninstall` 不存在报 `AttributeError`�
 - [ ] **Step 4: 跑测试，确认通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 280 个 + 新 5 个，共 285 个用例，2 个跳过）
+Expected: PASS（现有全部用例 + 本任务新增的 5 个，全部通过；执行时以实际输出为准）
 
 - [ ] **Step 5: 提交**
 
@@ -2204,7 +2335,7 @@ class TestBootstrap(unittest.TestCase):
 - [ ] **Step 2: 跑全部测试**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（原 285 个 + 新 1 个，共 286 个用例，2 个跳过）。`TestBootstrap` 失败的话按任务 13 Step 2 的办法定性质再处理
+Expected: PASS（现有全部用例 + 本任务新增的 1 个，全部通过；执行时以实际输出为准）。`TestBootstrap` 失败的话按任务 13 Step 2 的办法定性质再处理
 
 - [ ] **Step 3: 自检一遍设计 5.9 的安装步骤与卸载段**
 
@@ -2212,7 +2343,7 @@ Expected: PASS（原 285 个 + 新 1 个，共 286 个用例，2 个跳过）。
 
 - [ ] **Step 4: 记进度**
 
-在 `docs/开发文档/记忆/进度记忆.md` 的「已执行」顶部加一条（编号 = 现在最上面那条 + 1；小标签用「用户指令」「结论」「修改」「验证」「未做」「[验收]」；60 行以内）：写明计划 3 做出了什么（模板、预设、骨架、`install.py` 的六部分）、测试数（286 个用例，2 个跳过）、**还没有做的**是真正的自举（`python3 install.py --target .`）——它要等计划 4 把七个 skills 写完，在那份计划的最后一个任务里做。
+在 `docs/开发文档/记忆/进度记忆.md` 的「已执行」顶部加一条（编号 = 现在最上面那条 + 1；小标签用「用户指令」「结论」「修改」「验证」「未做」「[验收]」；60 行以内）：写明计划 3 做出了什么（模板、预设、骨架、`install.py` 的六部分）、测试数（现有全部用例 + 本计划新增，全部通过；POSIX 上仅基线 1 个跳过，Windows 上另有整类跳过，见 Review Focus）、**还没有做的**是真正的自举（`python3 install.py --target .`）——它要等计划 4 把七个 skills 写完，在那份计划的最后一个任务里做。
 
 - [ ] **Step 5: 提交**
 

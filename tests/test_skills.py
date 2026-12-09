@@ -1,0 +1,149 @@
+"""7 个 SKILL.md 的结构测试。
+
+钉住设计 5.5 的约定：frontmatter 只有 name / description、description
+原词包含用户的触发说法、正文指回项目文档而不抄写规则、写明各自的边界、
+正文精简可移植、不出现来源项目的具体值。这些用例在任务 3~9 写 skill
+之前全部失败，写完一个就绿一个。
+"""
+import os
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kitpath  # noqa: E402
+
+import install  # noqa: E402
+import test_templates as tpl  # noqa: E402
+
+SKILL_DIR = os.path.join(kitpath.KIT_ROOT, ".claude", "skills")
+
+# 设计 5.5「触发」一列里用户的说法：description 里必须能原词搜到
+TRIGGERS = {
+    "doc-init": ["初始化文档套件", "填写项目约定"],
+    "doc-sync": ["同步进度", "更新进度记忆", "记录一下进度"],
+    "doc-memory": ["记一下这条经验", "这是用户设定", "以后都", "这个坑记下来"],
+    "doc-organize": ["整理记忆", "记忆整理", "整理一下记忆"],
+    "doc-check": ["检查一下", "代码检查", "按规则检查", "复检"],
+    "doc-audit": ["审核一下文档", "文档审核", "设计文档和代码对不对得上"],
+    "doc-task": ["建个任务文档", "把这个需求写成任务", "错误修正记录"],
+}
+
+# 正文必须指回的项目文档与脚本（规则与清单的唯一来源在项目文档里，skill 不抄）
+POINTS_BACK = {
+    "doc-init": ["文档根", "约定", "CLAUDE.md", "doc_symbols.json", "write-baseline"],
+    "doc-sync": ["文档根", "正在执行", "已执行", "index.md", "doc_lint.py"],
+    "doc-memory": ["文档根", "经验记忆", "目录索引", "主题路由表", "AGENTS.md"],
+    "doc-organize": ["文档根", "AGENTS.md", "草稿本", "核对"],
+    "doc-check": ["文档根", "代码检查/index.md", "规范/代码规范.md", "决策项汇总"],
+    "doc-audit": ["文档根", "规范/文档审核.md", "doc_symbols.py", "文档审核报告_"],
+    "doc-task": ["文档根", "任务列表/index.md", "错误修正/index.md", "doc-sync"],
+}
+
+# 设计 5.5 给每个 skill 划的边界：正文里必须写明
+BOUNDARIES = {
+    "doc-init": ["4 问", "不替项目写"],
+    "doc-sync": ["不提交", "临时任务"],
+    "doc-memory": ["合并", "用户设定"],
+    "doc-organize": ["核对"],
+    "doc-check": ["只记录", "逐项", "反向验证"],
+    "doc-audit": ["符号校验", "doc-sync"],
+    "doc-task": ["复制", "现有最大序号"],
+}
+
+
+def skill_text(name):
+    """读某个 skill 的 SKILL.md 全文。
+
+    :param name: skill 目录名（install.SKILLS 里的一个）
+    :return: 文件文本
+    """
+    with open(os.path.join(SKILL_DIR, name, "SKILL.md"), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def split_skill(text):
+    """(frontmatter 的键值字典, 正文)。frontmatter 的值都写成单行。
+
+    :param text: SKILL.md 全文
+    :return: 二元组，第一项是 frontmatter 键值字典，第二项是第二个 `---` 之后的正文
+    """
+    lines = text.split("\n")
+    assert lines[0] == "---", "第一行必须是 ---"
+    end = lines.index("---", 1)
+    meta = dict(line.split(":", 1) for line in lines[1:end] if line.strip())
+    return {key: value.strip() for key, value in meta.items()}, "\n".join(lines[end + 1:])
+
+
+class TestSkillFiles(unittest.TestCase):
+    """7 个 skill 文件的存在性、frontmatter、触发词、指回、边界与精简度。"""
+
+    def test_seven_skills_exist(self):
+        """skills 目录下恰好是 install.SKILLS 里的 7 个目录，每个都有 SKILL.md。"""
+        self.assertEqual(sorted(os.listdir(SKILL_DIR)), sorted(install.SKILLS))
+        for name in install.SKILLS:
+            self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, name, "SKILL.md")), name)
+
+    def test_tables_cover_all_skills(self):
+        """触发词、指回、边界三张表的键集合都等于 install.SKILLS，避免漏测某个 skill。"""
+        expected = set(install.SKILLS)
+        self.assertEqual(set(TRIGGERS), expected)
+        self.assertEqual(set(POINTS_BACK), expected)
+        self.assertEqual(set(BOUNDARIES), expected)
+
+    def test_frontmatter(self):
+        """frontmatter 只有 name / description；name 是 doc-小写字母；description 以「用于」开头且不超 1024 字符。"""
+        for name in install.SKILLS:
+            with self.subTest(name):
+                text = skill_text(name)
+                meta, body = split_skill(text)
+                self.assertEqual(list(meta), ["name", "description"])
+                self.assertEqual(meta["name"], name)
+                self.assertTrue(re.fullmatch(r"doc-[a-z]+", name))
+                self.assertTrue(meta["description"].startswith("用于"), meta["description"])
+                self.assertLessEqual(len(meta["description"]), 1024)
+                self.assertLessEqual(len(text.split("---", 2)[1]), 1024)   # 整个 frontmatter，不只是 description
+                self.assertTrue(body.strip())
+
+    def test_description_names_the_triggers(self):
+        """description 原词包含设计 5.5 列出的用户触发说法。"""
+        for name, phrases in TRIGGERS.items():
+            with self.subTest(name):
+                description = split_skill(skill_text(name))[0]["description"]
+                for phrase in phrases:
+                    self.assertIn(phrase, description, name)
+
+    def test_body_points_back_to_project_documents(self):
+        """正文指回项目文档、脚本与索引，而不是抄写规则。"""
+        for name, needles in POINTS_BACK.items():
+            with self.subTest(name):
+                body = split_skill(skill_text(name))[1]
+                for needle in needles:
+                    self.assertIn(needle, body, name)
+
+    def test_boundaries_are_stated(self):
+        """正文写明设计 5.5 给该 skill 划的边界。"""
+        for name, needles in BOUNDARIES.items():
+            with self.subTest(name):
+                body = split_skill(skill_text(name))[1]
+                for needle in needles:
+                    self.assertIn(needle, body, name)
+
+    def test_body_is_lean_and_portable(self):
+        """正文不超过 150 行，不写死默认文档根，不含模板占位符，不抄规则 / 检查清单。"""
+        for name in install.SKILLS:
+            with self.subTest(name):
+                body = split_skill(skill_text(name))[1]
+                self.assertLessEqual(len(body.splitlines()), 150)
+                self.assertNotIn("docs/开发文档", body)          # 文档根可配：从 AGENTS.md 或 config.json 读
+                self.assertNotIn("{{", body)                      # skill 不是模板
+                self.assertIsNone(re.search(r"(?m)^#{1,4} .*(规则清单|检查清单)", body))   # 清单不抄
+
+    def test_no_source_values(self):
+        """skill 里不出现来源项目的具体值（项目名、主机、人员、内部路径）。"""
+        for name in install.SKILLS:
+            with self.subTest(name):
+                text = skill_text(name)
+                for needle in tpl.SOURCE_ONLY:
+                    self.assertNotIn(needle, text, "%s 里出现了来源项目的值：%s" % (name, needle))
+                self.assertIsNone(tpl.EMAIL_RE.search(text), name)

@@ -1,0 +1,426 @@
+"""doc-kit 检查脚本的共用小工具。
+
+职责：默认配置与读配置、文档根定位、路径归一化、排除项匹配、容错读文本、
+文档发现（未排除的 .md 清单）、骨架文件清单。`doc_lint.py`、`doc_symbols.py`
+以及后面的钩子与安装器都从这里取这些能力，避免各写一份、行为走样。
+
+用法：脚本自己把 `tools/doc_kit/` 加进 `sys.path` 后 `import doc_common`；
+测试由 `tests/kitpath.py` 完成同样的路径设置：
+
+    import doc_common
+    cfg = doc_common.load_config(project_root)      # 已合并默认值的配置字典
+    root = doc_common.docs_root(project_root, cfg)  # 文档根的绝对路径
+    for path in doc_common.iter_md_files(root, cfg): # 未排除的 .md，已排序
+        text = doc_common.read_text(path)            # 去 BOM、CRLF→LF；解不出为 None
+
+本模块是库：不解析命令行、不写文件、不设置退出码。退出码 0（没有 error）/
+1（有 error）/ 2（用法或配置错误）由调用它的脚本按设计 5.6 的约定决定。
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import re
+from functools import lru_cache
+
+KIT_NAME = "doc-kit"  # 套件名，写进 AGENTS.md、配置与钩子提示
+DEFAULT_DOCS_ROOT = "docs/开发文档"  # 文档根相对项目根的默认位置
+TOOL_DIR = "tools/doc_kit"  # 套件脚本在项目里的安装目录（相对项目根）
+CONFIG_FILE = "tools/doc_kit/config.json"  # 配置文件相对项目根的默认路径
+BASELINE_FILE = "tools/doc_kit/lint_baseline.json"  # 存量基线相对项目根的路径
+# 内置排除项：相对文档根的通配模式。模板文件另由 TEMPLATE_PREFIX 判断。
+BUILTIN_EXCLUDES = ("**/res/**", "**/证据/**", "资料/**", "**/草稿本.md")
+TEMPLATE_PREFIX = "_模板"  # 文件名以它开头的是模板，不算文档
+ALLOWED_RULE_LEVELS = ("error", "warning", "off")  # 配置里 rules 可用的级别
+# limits 里已知的、取值必须是正整数的键；未知键不做校验，原样合并进配置。
+_KNOWN_LIMIT_KEYS = ("index_line_chars", "index_file_chars", "progress_entries",
+                     "progress_entry_lines", "memory_total_lines", "memory_chapter_lines")
+
+# 默认配置（设计 5.10 逐字照抄）。load_config 每次都在这份值上合并用户的配置，
+# 所以这里绝不能被原地修改。
+DEFAULT_CONFIG = {
+    "version": 1,
+    "docs_root": "docs/开发文档",
+    "rules": {},
+    "limits": {
+        "index_line_chars": 200,
+        "index_file_chars": 20000,
+        "progress_entries": 100,
+        "progress_entry_lines": 60,
+        "memory_total_lines": 2000,
+        "memory_chapter_lines": 400,
+    },
+    "memory_keywords": ["判据", "反例", "再评估", "触发条件", "适用条件", "前提", "否则", "依据"],
+    "exclude": [],
+    "guard": {
+        "scope": "code",
+        "ignore": ["docs/开发文档/**", "tools/doc_kit/**", ".claude/**"],
+        "max_blocks": 1,
+        "temp_keywords": ["临时任务", "不记进度"],
+        "temp_idle_seconds": 900,
+        "context_keywords": ["上下文不足", "上下文不够", "上下文快满", "上下文要溢出"],
+    },
+    "hooks": {"enabled": True},
+    "pre_compact_text": (
+        "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；"
+        "已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；"
+        "用户在本会话里给出的设定与纠正。压缩后恢复工作时先读进度记忆的「正在执行」。"),
+}
+
+# 文档骨架（设计 5.4 的骨架树，含占位的 .gitkeep）。路径相对文档根，用 / 分隔。
+SKELETON_FILES = (
+    "index.md",
+    "概要设计.md",
+    "记忆/经验记忆.md",
+    "记忆/进度记忆.md",
+    "记忆/草稿本.md",
+    "详细设计/_模板_模块README.md",
+    "详细设计/测试设计/README.md",
+    "代码检查/index.md",
+    "代码检查/src/_模板_代码检查.md",
+    "任务列表/index.md",
+    "任务列表/tasks/.gitkeep",
+    "任务列表/res/.gitkeep",
+    "错误修正/index.md",
+    "错误修正/list/.gitkeep",
+    "错误修正/res/.gitkeep",
+    "规范/文档审核.md",
+    "规范/代码规范.md",
+    "测试记录/README.md",
+    "测试记录/测试日志.md",
+    "测试记录/用例执行记录.md",
+    "测试记录/缺陷与异常.md",
+    "测试记录/测试报告.md",
+    "测试记录/证据/.gitkeep",
+    "资料/.gitkeep",
+)
+
+
+class ConfigError(Exception):
+    """配置错误：文件读不出、不是 JSON、结构或级别非法。
+
+    调用方（doc_lint.py / doc_symbols.py 的命令行）捕获后把消息写到 stderr，
+    以退出码 2 结束；不要在库内部吞掉这类错误。
+    """
+
+
+def default_config() -> dict:
+    """返回一份默认配置的深拷贝。
+
+    每次调用都给新对象，调用方可以随意修改返回值而不影响后续调用，
+    也保证 DEFAULT_CONFIG 永远保持出厂状态。
+
+    返回：dict，与设计 5.10 的默认值一致。
+    """
+    return copy.deepcopy(DEFAULT_CONFIG)
+
+
+def deep_merge(base: dict, override: dict) -> dict:
+    """递归合并两份配置，返回新字典，不改动任何入参。
+
+    规则：两边都是字典的键递归合并；列表与标量整体替换（不拼接）；
+    override 里有、base 里没有的键直接加入。
+
+    参数：base      —— 底稿（通常是默认配置）
+    参数：override  —— 用户的配置
+    返回：dict，合并结果
+    """
+    merged = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = deep_merge(merged[key], value)
+        else:
+            merged[key] = copy.deepcopy(value)
+    return merged
+
+
+def load_config(project_root: str, config_file: str = None) -> dict:
+    """读配置并合并到默认值上，返回完整配置。
+
+    没给 config_file 时读 `<项目根>/tools/doc_kit/config.json`；这个默认路径上
+    没有文件就返回默认配置（新项目还没 init-config 是正常状态）。显式给了
+    config_file 却读不到，则抛 ConfigError——路径打错不能悄悄按默认值跑。
+    相对路径的 config_file 按项目根解释；绝对路径原样使用。
+
+    读取时容忍 UTF-8 BOM。以下情况抛 ConfigError（消息以「配置文件」开头，
+    带路径与原因）：文件不存在（仅显式给出的）、不是普通文件、读不出、
+    不是 UTF-8、不是 JSON、顶层不是对象、rules 不是对象、某个规则的级别
+    不在 error / warning / off 里、limits 不是对象、limits 的已知键不是
+    正整数、docs_root 不是非空字符串、exclude 不是字符串列表、
+    memory_keywords 不是字符串列表、guard 不是对象。规则号本身认不认识由
+    doc_lint 判断，这里只管级别取值。
+
+    参数：project_root —— 项目根目录
+    参数：config_file  —— 显式配置文件的路径（相对项目根或绝对路径），None 用默认路径
+    返回：dict，合并后的配置
+    """
+    explicit = config_file is not None
+    if explicit:
+        path = config_file
+        if not os.path.isabs(path):
+            path = os.path.join(project_root, path)
+    else:
+        path = os.path.join(project_root, *CONFIG_FILE.split("/"))
+    if not os.path.isfile(path):
+        if os.path.exists(path):
+            raise ConfigError("配置文件不是普通文件：%s" % path)
+        if explicit:
+            raise ConfigError("配置文件不存在：%s" % path)
+        return default_config()
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError as exc:
+        raise ConfigError("配置文件无法读取：%s（%s）" % (path, exc))
+    if raw.startswith(b"\xef\xbb\xbf"):  # 容忍 UTF-8 BOM
+        raw = raw[3:]
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ConfigError("配置文件不是 UTF-8 编码：%s（%s）" % (path, exc))
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise ConfigError("配置文件不是合法 JSON：%s（%s）" % (path, exc))
+    if not isinstance(data, dict):
+        raise ConfigError("配置文件顶层必须是 JSON 对象：%s" % path)
+    # 类型不对的配置会在后续使用处炸成 TypeError，或在排除项里被逐字符拆开
+    # 而悄悄失效（例如 exclude 写成字符串），所以在这里统一拦下并抛 ConfigError。
+    if "docs_root" in data:
+        docs_root_value = data["docs_root"]
+        if not isinstance(docs_root_value, str) or not docs_root_value:
+            raise ConfigError("配置文件里的 docs_root 必须是非空字符串：%r（%s）"
+                              % (docs_root_value, path))
+    if "exclude" in data:
+        exclude_value = data["exclude"]
+        if not isinstance(exclude_value, list) or not all(
+                isinstance(item, str) for item in exclude_value):
+            raise ConfigError("配置文件里的 exclude 必须是字符串列表：%r（%s）"
+                              % (exclude_value, path))
+    if "memory_keywords" in data:
+        keywords_value = data["memory_keywords"]
+        if not isinstance(keywords_value, list) or not all(
+                isinstance(item, str) for item in keywords_value):
+            raise ConfigError("配置文件里的 memory_keywords 必须是字符串列表：%r（%s）"
+                              % (keywords_value, path))
+    if "guard" in data and not isinstance(data["guard"], dict):
+        raise ConfigError("配置文件里的 guard 必须是对象：%r（%s）"
+                          % (data["guard"], path))
+    rules = data.get("rules", {})
+    if not isinstance(rules, dict):
+        raise ConfigError("配置文件里的 rules 必须是对象：%s" % path)
+    for rule_id, level in rules.items():
+        if level not in ALLOWED_RULE_LEVELS:
+            raise ConfigError("配置文件里规则 %s 的级别 %r 非法（只能是 error / warning / off）：%s"
+                              % (rule_id, level, path))
+    limits = data.get("limits", {})
+    if not isinstance(limits, dict):
+        raise ConfigError("配置文件里的 limits 必须是对象：%s" % path)
+    for key in _KNOWN_LIMIT_KEYS:
+        if key not in limits:
+            continue
+        value = limits[key]
+        # bool 是 int 的子类，True / False 不能当作正整数
+        if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+            raise ConfigError("配置文件里 limits.%s 必须是正整数：%r（%s）"
+                              % (key, value, path))
+    return deep_merge(default_config(), data)
+
+
+def to_posix(path: str) -> str:
+    """把路径里的反斜杠全部换成正斜杠，供跨平台比较与输出。
+
+    参数：path —— 任意写法的路径
+    返回：str，用 / 分隔的路径
+    """
+    return path.replace("\\", "/")
+
+
+def rel_posix(path: str, base: str) -> str | None:
+    """求 path 相对 base 的 POSIX 路径。
+
+    两边先 normpath + abspath 再比较；path 不在 base 下（含只有公共前缀的
+    兄弟目录，如 /a/b 与 /a/bc）返回 None。path 就是 base 本身时返回空串。
+
+    参数：path —— 目标路径
+    参数：base —— 基准目录
+    返回：str（相对路径、用 / 分隔）或 None（不在 base 下）
+    """
+    path_abs = os.path.normpath(os.path.abspath(path))
+    base_abs = os.path.normpath(os.path.abspath(base))
+    try:
+        common = os.path.commonpath([path_abs, base_abs])
+    except ValueError:  # Windows 上跨盘符时 commonpath 会抛
+        return None
+    if common != base_abs:
+        return None
+    rel = os.path.relpath(path_abs, base_abs)
+    if rel == os.curdir:
+        return ""
+    return to_posix(rel)
+
+
+def docs_root(project_root: str, config: dict) -> str:
+    """文档根的绝对路径。
+
+    config 里的 docs_root 为绝对路径时原样使用；否则相对项目根解释。
+    缺这个键或值为空时回落到 DEFAULT_DOCS_ROOT。
+
+    参数：project_root —— 项目根目录
+    参数：config       —— load_config 返回的配置
+    返回：str，文档根的绝对路径
+    """
+    configured = config.get("docs_root") or DEFAULT_DOCS_ROOT
+    return os.path.abspath(os.path.join(project_root, configured))
+
+
+@lru_cache(maxsize=None)
+def _glob_regex(pattern: str) -> str:
+    """把排除项的通配模式翻译成正则源码（供 fnmatch_path 用 fullmatch）。
+
+    翻译规则：`**/` 匹配零或多级目录（`(?:.*/)?`）；其余位置的 `**` 匹配
+    任意字符（含 /，`.*`）；`*` 匹配一段非 / 字符（`[^/]*`）；`?` 匹配一个
+    非 / 字符（`[^/]`）；其余字符按字面转义。结果按模式缓存，重复调用不重编译。
+    """
+    parts = []
+    i = 0
+    size = len(pattern)
+    while i < size:
+        ch = pattern[i]
+        if ch == "*":
+            if pattern.startswith("**/", i):
+                parts.append("(?:.*/)?")
+                i += 3
+            elif pattern.startswith("**", i):
+                parts.append(".*")
+                i += 2
+            else:
+                parts.append("[^/]*")
+                i += 1
+        elif ch == "?":
+            parts.append("[^/]")
+            i += 1
+        else:
+            parts.append(re.escape(ch))
+            i += 1
+    return "".join(parts)
+
+
+def fnmatch_path(path: str, pattern: str) -> bool:
+    """用排除项的通配模式匹配一条相对路径（整条匹配，不是子串）。
+
+    参数：path    —— 相对路径（用 / 分隔；反斜杠会先归一化）
+    参数：pattern —— 通配模式，语义见 _glob_regex
+    返回：bool，整条路径匹配模式时为 True
+    """
+    return re.fullmatch(_glob_regex(pattern), to_posix(path)) is not None
+
+
+def is_template(path: str) -> bool:
+    """路径的文件名是否以 TEMPLATE_PREFIX（`_模板`）开头。
+
+    只认文件名，不认祖先目录：`详细设计/_模板_x/README.md` 不是模板，
+    `详细设计/_模板_x.md` 是。
+
+    参数：path —— 文件路径（绝对或相对都可以）
+    返回：bool
+    """
+    name = to_posix(path).rsplit("/", 1)[-1]
+    return name.startswith(TEMPLATE_PREFIX)
+
+
+def _normalize_rel(rel: str) -> str:
+    """把「相对文档根」的路径归一成比较用的形态：/ 分隔、去掉开头的 ./ 与 /。"""
+    rel = to_posix(rel)
+    while rel.startswith("./"):
+        rel = rel[2:]
+    return rel.lstrip("/")
+
+
+def _exclude_patterns(config: dict) -> tuple:
+    """全部排除模式：内置的在前，配置里的 exclude 在后。"""
+    return tuple(BUILTIN_EXCLUDES) + tuple(config.get("exclude") or ())
+
+
+def is_excluded(rel_to_docs: str, config: dict) -> bool:
+    """相对文档根的路径是否是「不算文档」的文件：模板、内置排除项、配置追加项。
+
+    参数：rel_to_docs —— 相对文档根的路径（/ 或 \\ 分隔均可）
+    参数：config      —— load_config 返回的配置
+    返回：bool，命中任一排除条件时为 True
+    """
+    rel = _normalize_rel(rel_to_docs)
+    if is_template(rel):
+        return True
+    for pattern in _exclude_patterns(config):
+        if fnmatch_path(rel, pattern):
+            return True
+    return False
+
+
+def _prunes_subtree(rel_dir: str, config: dict) -> bool:
+    """子目录能否整体剪枝（不必再往下走）。
+
+    只对以 `/**` 结尾的模式判定：这类模式匹配到目录本身（相对路径加尾斜杠）
+    时，其下任何文件也必然命中同一模式，所以剪枝不改变结果。`**/草稿本.md`
+    这类只认文件的模式不参与剪枝。
+    """
+    probe = rel_dir + "/"
+    for pattern in _exclude_patterns(config):
+        if pattern.endswith("/**") and fnmatch_path(probe, pattern):
+            return True
+    return False
+
+
+def read_text(path: str) -> str | None:
+    """容错读文本：去 UTF-8 BOM、按 UTF-8 严格解码、换行统一成 LF。
+
+    读不出（不存在、没权限等）或不是合法 UTF-8 时返回 None，由调用方按
+    「无法检查」处理，不抛异常。
+
+    参数：path —— 文件路径
+    返回：str（换行已统一为 \\n）或 None（读不出 / 解码失败）
+    """
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return None
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raw = raw[3:]
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def iter_md_files(droot: str, config: dict) -> list:
+    """列出文档根下所有未被排除的 .md。
+
+    被排除的文件不返回；整体被排除的目录（如 `资料/`）直接剪枝，不再往下走。
+    不跟随目录符号链接（避免环）。结果按绝对路径排序，顺序稳定。
+
+    参数：droot  —— 文档根的绝对路径
+    参数：config —— load_config 返回的配置
+    返回：list[str]，.md 文件的绝对路径，已排序
+    """
+    found = []
+    for dirpath, dirnames, filenames in os.walk(droot):
+        rel_dir = to_posix(os.path.relpath(dirpath, droot))
+        if rel_dir == ".":
+            rel_dir = ""
+        dirnames[:] = [
+            name for name in dirnames
+            if not _prunes_subtree((rel_dir + "/" + name) if rel_dir else name, config)
+        ]
+        for name in filenames:
+            if not name.endswith(".md"):
+                continue
+            rel = (rel_dir + "/" + name) if rel_dir else name
+            if is_excluded(rel, config):
+                continue
+            found.append(os.path.join(dirpath, name))
+    found.sort()
+    return found

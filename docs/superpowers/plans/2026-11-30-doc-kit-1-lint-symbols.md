@@ -2094,7 +2094,7 @@ git commit -m "feat(symbols): 字段、函数指针字段、变量；规则表�
 - [ ] **Step 1: 全部测试通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（88 个用例，1 个跳过——`TestPerformance`，不带环境变量时跳过）
+Expected: PASS（127 个用例，1 个跳过——`TestPerformance`，不带环境变量时跳过）
 
 - [ ] **Step 2: 性能测试带上真实数据**
 
@@ -2148,7 +2148,7 @@ Expected: 第一条打出基线文件的路径；第二条的汇总是 `0 error`
 - [ ] **Step 6: 跑全部测试，确认恢复通过**
 
 Run: `python3 -m unittest discover -s tests`
-Expected: PASS（88 个用例，1 个跳过）
+Expected: PASS（127 个用例，1 个跳过）
 
 - [ ] **Step 7: 记进度并提交**
 
