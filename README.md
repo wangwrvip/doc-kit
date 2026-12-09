@@ -1,0 +1,140 @@
+# doc-kit：可移植的「文档驱动开发」套件
+
+一套可以整体搬走的规则、文档骨架、记忆与检查闭环。把它装进任意项目，用 Claude Code 编码时的工作方式就与来源项目一致：文档优先、及时记忆、自检由脚本承担、检查闭环落到固定的文件。
+
+## 是什么
+
+它解决的是「AI 编码时约定漂移」的问题：每个项目各写一份规则、文档结构与检查流程，质量靠个人自觉，换会话或上下文压缩之后任务就接不上。套件把长期磨出来的做法固定成七个组成部分，规则只写一处，能交给脚本的检查一律写成脚本，钩子只兜底最容易漏的几件事。
+
+七个组成部分：
+
+1. `AGENTS.md` / `CLAUDE.md` 模板——通用核心（套件维护）+ 项目约定区（项目所有）；
+2. 文档骨架——`index.md` 唯一入口、概要/详细设计、三层记忆、代码检查、任务列表、错误修正、规范、测试设计/记录；
+3. 7 个 skills（`doc-init / doc-sync / doc-memory / doc-organize / doc-check / doc-audit / doc-task`）——把流程固化；
+4. `doc_lint.py`——20 条文档规则的自检（仅标准库）；
+5. `doc_symbols.py`——文档里声明的符号在代码里是否存在（规则表外置 JSON）；
+6. `doc_hooks.py` + 5 个 Claude Code 钩子——上下文注入、写完即检、进度守卫；
+7. `install.py`——安装 / 升级 / 卸载，不覆盖项目已有内容。
+
+套件为什么长这样、从来源项目带走了哪些问题与对策，见 [文档驱动方案分析](docs/开发文档/资料/文档驱动方案分析.md)。
+
+## 安装
+
+前提：Python 3.8+（只依赖标准库）。Windows 上需要 Git Bash（钩子命令默认交给 shell 解析）；Linux 与 macOS 直接用系统 shell。
+
+在套件根执行：
+
+```sh
+python3 install.py --target <项目>
+```
+
+也可以从任意位置执行：
+
+```sh
+python3 /path/to/doc-kit/install.py --target <项目>
+```
+
+装完在目标项目里启动 `claude`，第一次执行 `/doc-init`：它会浏览仓库、就项目约定做少量访谈，然后把约定区、`CLAUDE.md` 项目补充区和符号规则表填好。
+
+命令行选项：
+
+| 选项 | 说明 |
+| --- | --- |
+| `--target DIR` | 目标项目根目录，默认当前目录 |
+| `--docs-root PATH` | 文档根的相对路径，默认 `docs/开发文档` |
+| `--preset 名称[,名称]` | 预设，默认 `c-cpp-embedded,windows-powershell`；`none` 表示不装 |
+| `--hooks on\|off` | 是否安装 5 个钩子，默认 `on`；`--hooks off` 会删掉已装的条目 |
+| `--settings project\|local` | 钩子写进可提交的 `.claude/settings.json`（默认）或不入库的 `.claude/settings.local.json`（`--settings local`，每人本机装一次） |
+| `--python-cmd CMD` | 固定钩子解释器（如 `py -3`），走 exec form；`auto` 表示回到跨平台壳形式 |
+| `--force` | 覆盖项目改过的套件文件；卸载时也删掉这些文件 |
+| `--dry-run` | 只打印计划表，不写任何文件 |
+| `--uninstall` | 卸载套件：删掉本套件安装的文件，保留项目内容 |
+
+重复执行同一条命令就是升级，没有单独的 `--upgrade`。上次给的 `--hooks`、`--settings`、`--python-cmd` 会记进清单，以后不写就沿用。
+
+## 装了什么
+
+安装后，目标项目里新增（且仅新增）这些内容：
+
+```text
+<项目>/
+├── AGENTS.md                    新建；或已有文件末尾追加两个受管块
+├── CLAUDE.md                    新建；或已有文件顶部插入 @AGENTS.md 受管块
+├── .gitignore                   追加受管块：忽略草稿本
+├── .claude/
+│   ├── settings.json            合并 5 个钩子条目；已有内容与其他钩子保留
+│   └── skills/doc-*/            7 个 skill
+├── tools/doc_kit/               脚本 + config.json + doc_symbols.json + kit_manifest.json
+└── docs/开发文档/               只补缺失的骨架文件
+```
+
+- `AGENTS.md` 由通用核心块与项目约定块组成：核心归套件、升级时整体替换，约定区归项目、升级时不动。
+- `CLAUDE.md` 用 `@AGENTS.md` 引用规则，只放项目补充内容（构建与测试速查、架构速览、最容易违反的硬约束）。
+- 文档骨架包括：`index.md`、`概要设计.md`、`记忆/经验记忆.md`、`记忆/进度记忆.md`、`记忆/草稿本.md`、详细设计模板与测试设计、代码检查模板与索引、任务列表与错误修正、规范（文档审核、代码规范）、测试记录、`资料/`。已有文件一个字节都不动，只补缺失的。
+- `tools/doc_kit/kit_manifest.json` 记录套件版本、钩子的三个选择与每个套件文件的 SHA-256，升级和卸载靠它判断哪些文件被项目改过。
+
+7 个 skills 各管一件事：
+
+| skill | 什么时候用 | 产出 |
+| --- | --- | --- |
+| `doc-init` | 刚开始装完套件、第一次使用 | 项目约定区、补充区、符号规则表、存量基线 |
+| `doc-sync` | 一轮工作收尾、完成一个阶段、被进度守卫提醒 | 重写的「正在执行」+「已执行」新增一条 + 应同步的设计/索引文档 |
+| `doc-memory` | 「记一下这条经验」「这是用户设定」「以后都……」 | 经验记忆里一条合并或新增的条目 |
+| `doc-organize` | 「整理记忆」「整理一下记忆」 | 经验记忆与进度记忆的整理稿（经用户核对后写回） |
+| `doc-check` | 「检查一下某某代码」「按规则检查」「复检」 | 代码检查文档 + 用户确认后的修复 + 基线写回 |
+| `doc-audit` | 「审核一下文档」「设计文档和代码对不对得上」 | 文档审核报告 |
+| `doc-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 |
+
+5 个钩子各做一件事：
+
+| 事件 | 作用 |
+| --- | --- |
+| SessionStart | 会话启动、恢复或压缩后，注入进度记忆「正在执行」的摘要 |
+| UserPromptSubmit | 登记本轮起点；识别「临时任务」与「上下文不足」关键词并提醒 |
+| PostToolUse | 写完文档立刻跑 lint；新建文档没有被任何索引链接时提醒登记 |
+| PreCompact | 压缩前给出摘要指令，要求保留任务、记忆路径、未完成步骤与待决策项 |
+| Stop | 进度守卫：本轮改了代码却没有更新进度记忆时拦截一次，提醒走 `/doc-sync` |
+
+所有钩子一律 fail-open：脚本内部出错就放行，绝不因为套件故障挡住工作。
+
+## 怎么关
+
+三种办法任选：
+
+1. 临时关闭：设置环境变量 `DOC_KIT_HOOKS=off`，本机所有钩子直接放行。
+2. 配置关闭：把 `tools/doc_kit/config.json` 里的 `hooks.enabled` 设为 `false`。
+3. 删掉条目：在目标项目根执行 `python3 install.py --target . --hooks off`，从设置文件里移除本套件的 5 个钩子条目（以后再执行安装命令可以装回来）。
+
+不建议用 Claude Code 的 `disableAllHooks`：会连别的钩子一起关。
+
+## 升级与卸载
+
+升级就是重复执行安装命令。安装器按 `kit_manifest.json` 里的哈希逐个比对：
+
+- 目标文件与登记的哈希一致 → 覆盖为套件新版本；
+- 不一致（项目改过）→ **保留并警告**，除非加 `--force` 才覆盖；
+- `config.json`、`doc_symbols.json` 只在第一次安装时写入，之后只在缺少新增默认键时合并；
+- 文档骨架只补缺失文件，`AGENTS.md` 只替换通用核心块，约定区正文、`CLAUDE.md` 补充区都不动。
+
+卸载执行 `python3 install.py --target . --uninstall`：
+
+- 删掉清单登记且未被项目修改的套件文件（项目改过的保留并提示，`--force` 才删）；
+- `AGENTS.md` 删除通用核心块，`CLAUDE.md` 删除引用块；
+- 项目约定块只摘掉首尾标记、正文保留——那是访谈之后填进去的内容，摘掉标记它就是普通正文；
+- `.gitignore` 受管块在草稿本文件还存在时保留（防止草稿本被误提交），否则删除；
+- 从 `.claude/settings.json` 与 `.claude/settings.local.json` 删除本套件的钩子条目；
+- 文档骨架、约定区正文、`CLAUDE.md` 项目补充区、进度记忆与经验记忆**一律保留**。
+
+## 已知限制与未验证
+
+- **Windows 和 macOS 没有实测**。开发机是 Linux；Windows 上钩子的行为按已知设计处理（Git Bash、`py` 启动器、系统自带的占位程序），留待真机验证。没装 Git Bash 时 shell form 的命令交给 PowerShell，跑不起来（失败是非阻断的），可用 `--python-cmd` 改走 exec form。
+- 钩子的设计依据是本机 Claude Code **2.1.332** 的实现与官方文档（页面最后修改 2026-11-25）。版本变化后语义可能要跟着改；好在全部 fail-open，坏了也只是不生效。
+- 端到端的 `claude -p` 验证（设计里的 V10）**没有做**，钩子目前靠单元测试与单元级场景测试覆盖。
+- 套件只对 Claude Code 保证可用。`AGENTS.md` 本身是通用文件，别的工具能读规则，但 skills 与钩子没有做适配。
+- 只做中文，只依赖 Python 标准库，兼容 3.8+。
+
+## 开发这套件
+
+- 跑全部测试：`python3 -m unittest discover -s tests`（415 个用例，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
+- 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-sync`、`doc-sync-temp`、`doc-memory`、`doc-organize`、`doc-check`、`doc-audit`、`doc-task`、`doc-task-problem`、`doc-init`、`doc-init-filled`。
+- 自举：套件目录自己就是第一个被安装的项目。在套件根执行 `python3 install.py --target .`，安装器识别出「目标 == 源」后跳过复制，只写自举产物；套件在自己的开发中就用这套流程，同时也验证安装器。
