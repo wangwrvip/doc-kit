@@ -895,7 +895,7 @@ def resolve_options(args, manifest) -> dict:
     """合成这次安装真正生效的选项。
 
     优先级：命令行给了的以命令行为准；没给的沿用清单里上次记录的选择；
-    首次安装（没有清单）用默认值——文档根 `docs/开发文档`、两个预设、
+    首次安装（没有清单）用默认值——文档根 `docs/开发文档`、不装预设、
     钩子开、写 `project` 设置文件、壳形式（python_cmd 为 None）。
 
     `--preset` 按逗号拆开、去掉首尾空白、丢掉空项；单独一个 `none`
@@ -978,7 +978,10 @@ def resolve_options(args, manifest) -> dict:
                                      % (name, "、".join(PRESETS)))
         presets = tuple(recorded_presets)
     else:
-        presets = PRESETS
+        # 首次安装默认不装预设：预设里的 C/C++ 注释模板、Windows/PowerShell
+        # 平台规范只适合对应类型的项目，盲装会给所有新项目带上错误内容。
+        # 由 doc-init 按仓库证据询问后再决定，或命令行显式 --preset。
+        presets = ()
 
     # 钩子开关：清单里用布尔值记录，命令行用 on / off。
     if getattr(args, "hooks", None) is not None:
@@ -1060,7 +1063,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--docs-root",
                         help="文档根的相对路径（默认：docs/开发文档）")
     parser.add_argument("--preset",
-                        help="预设名，逗号分隔（默认：c-cpp-embedded,windows-powershell）；none 表示不装预设")
+                        help="预设名，逗号分隔；默认一个都不装（c-cpp-embedded / windows-powershell 可用，none 表示不装）")
     parser.add_argument("--hooks", choices=("on", "off"),
                         help="是否安装钩子：on（默认）/ off（已装的删掉）")
     parser.add_argument("--settings", choices=("project", "local"),

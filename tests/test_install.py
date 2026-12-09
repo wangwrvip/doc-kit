@@ -638,7 +638,7 @@ class TestOptions(unittest.TestCase):
 
     def test_first_install_defaults_and_cli_wins(self):
         self.assertEqual(install.resolve_options(self.args(), None),
-                         {"docs_root": "docs/开发文档", "presets": install.PRESETS, "hooks": "on",
+                         {"docs_root": "docs/开发文档", "presets": (), "hooks": "on",
                           "settings": "project", "python_cmd": None})
         self.assertEqual(install.resolve_options(self.args(preset=" windows-powershell , c-cpp-embedded ", hooks="off",
                                                             settings="local", python_cmd="py -3", docs_root="文档"),
@@ -978,7 +978,7 @@ class TestFreshInstall(InstallCase):
         self.assertEqual(self.install()[0], 0)
         manifest = self.json("tools/doc_kit/kit_manifest.json")
         self.assertEqual(manifest["kit_version"], tpl.read(os.path.join(KIT, "VERSION")).strip())
-        self.assertEqual((manifest["docs_root"], manifest["presets"]), ("docs/开发文档", list(install.PRESETS)))
+        self.assertEqual((manifest["docs_root"], manifest["presets"]), ("docs/开发文档", []))
         self.assertEqual(manifest["hooks"], {"enabled": True, "settings": "project", "python_cmd": None})
         self.assertEqual(manifest["docs_root"], self.json("tools/doc_kit/config.json")["docs_root"])  # 清单与实际配置一致
         self.assertEqual(sorted(manifest["files"]), install.kit_owned_files(self.kit))
@@ -1213,7 +1213,7 @@ class TestOptionsInPractice(InstallCase):
 
     def test_preset_rules_only_merged_into_a_new_check_index(self):
         check = "docs/开发文档/代码检查/index.md"
-        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install("--preset", "c-cpp-embedded")[0], 0)
         text = self.text(check)
         self.assertEqual(re.findall(r"^### ([GC]\d) ", text, flags=re.M),
                          ["G%d" % n for n in range(1, 9)] + ["C%d" % n for n in range(1, 7)])
@@ -1439,8 +1439,8 @@ class TestUninstall(InstallCase):
         self.assertEqual(self.uninstall()[0], 0)
         agents = self.text("AGENTS.md")
         self.assertEqual(tpl.h2(agents), tpl.CONVENTION_SECTIONS)            # 没填过的约定区也留着
-        # 默认装两个预设：五个小节被预设填上，只剩「构建与测试」「临时目录」仍是 TODO
-        self.assertEqual(agents.count("<!-- TODO(doc-init) -->"), 2)
+        # 默认不装预设：七个约定小节都还是 TODO（由 doc-init 按证据填）
+        self.assertEqual(agents.count("<!-- TODO(doc-init) -->"), len(tpl.CONVENTION_SECTIONS))
 
     def test_dry_run_is_rejected(self):
         self.assertEqual(self.install()[0], 0)

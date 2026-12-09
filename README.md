@@ -64,7 +64,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | --- | --- |
 | `--target DIR` | 目标项目根目录，默认当前目录 |
 | `--docs-root PATH` | 文档根的相对路径，默认 `docs/开发文档` |
-| `--preset 名称[,名称]` | 预设，默认 `c-cpp-embedded,windows-powershell`；`none` 表示不装 |
+| `--preset 名称[,名称]` | 预设；**默认一个都不装**，`c-cpp-embedded` / `windows-powershell` 可用，`none` 表示不装 |
 | `--hooks on\|off` | 是否安装 5 个钩子，默认 `on`；`--hooks off` 会删掉已装的条目 |
 | `--settings project\|local` | 钩子写进可提交的 `.claude/settings.json`（默认）或不入库的 `.claude/settings.local.json`（`--settings local`，每人本机装一次） |
 | `--python-cmd CMD` | 固定钩子解释器（如 `py -3`），走 exec form；`auto` 表示回到跨平台壳形式 |

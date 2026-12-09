@@ -548,6 +548,10 @@ def prepare(scenario, without_skill=False, docs_root=None, git=True, base=None):
     _, kit = kitpath.copy_kit(fake_skills=False, base=base)
     args = [sys.executable, os.path.join(kit, "install.py"), "--target", project,
             "--hooks", "on" if scenario.startswith("doc-init") else "off"]
+    if scenario.startswith("doc-init"):
+        # doc-init 的场景要验证「预设平台与项目不符时如何纠正」，种子里必须
+        # 带着两个预设；其它场景用安装器的默认（不装预设）。
+        args += ["--preset", "c-cpp-embedded,windows-powershell"]
     if docs_root is not None:
         args += ["--docs-root", docs_root]
     _run(args, cwd=kit)

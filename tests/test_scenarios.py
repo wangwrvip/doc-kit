@@ -220,7 +220,7 @@ class TestPrepare(unittest.TestCase):
         """种子项目装好了套件，本轮工作未提交，提示词带项目路径与 skill。"""
         folder = self.folder("doc-sync")
         project = proj(folder)
-        self.assertEqual(sc.install.load_manifest(project)["presets"], list(sc.install.PRESETS))
+        self.assertEqual(sc.install.load_manifest(project)["presets"], [])
         code, status = kitpath.git("-c", "core.quotepath=false", "status", "--porcelain", "-uall", cwd=project)
         self.assertIn(sc.SOURCE, status)
         self.assertIn("详细设计/计算模块/README.md", status)
