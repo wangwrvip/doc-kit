@@ -59,9 +59,15 @@ jobs:
 
           log = pathlib.Path("test-output.log")
           if log.is_file():
-              text = log.read_text(encoding="utf-8", errors="replace")
-              for line in re.findall(r"(?m)^(?:FAIL|ERROR): .*$", text)[:10]:
-                  print("::error::" + line.replace("%", "%25").replace("\r", ""))
+              lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+              blocks = []
+              for index, line in enumerate(lines):
+                  if re.match(r"^(?:FAIL|ERROR): ", line):
+                      blocks.append("\n".join(lines[index:index + 20]))
+              header = "env: id=%s\n" % __import__("os").getuid()
+              blocks.insert(0, header + "\n".join(lines[-5:]))
+              for block in blocks[:10]:
+                  print("::error::" + block.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
           PY
 
       - name: Lint the kit's own documentation
