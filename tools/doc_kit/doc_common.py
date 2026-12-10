@@ -22,6 +22,7 @@ import copy
 import json
 import os
 import re
+import sys
 from functools import lru_cache
 
 from messages import t  # 双语消息目录；doc_common 只通过 t() 产出用户可见文案
@@ -226,6 +227,24 @@ class ConfigError(Exception):
     调用方（doc_lint.py / doc_symbols.py 的命令行）捕获后把消息写到 stderr，
     以退出码 2 结束；不要在库内部吞掉这类错误。
     """
+
+
+def reconfigure_stdio() -> None:
+    """把标准输出与标准错误尽量切成 UTF-8。
+
+    Windows 控制台的默认代码页（如 cp1252）无法编码中文路径与提示，命令行
+    脚本打印发现时会在 `print` 处抛 UnicodeEncodeError，退出码变成 1。
+    不是真实文本流（被重定向到自定义对象）或不允许重配时保持原样。
+
+    返回：None
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8")
+            except (OSError, ValueError):
+                pass
 
 
 def language_of(config: dict) -> str:

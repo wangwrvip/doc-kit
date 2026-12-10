@@ -2014,6 +2014,7 @@ def main(argv=None):
     参数：argv —— 参数列表（不含程序名）；None 时用 `sys.argv[1:]`
     返回：int，退出码 0 / 1 / 2，含义见模块 docstring。
     """
+    doc_common.reconfigure_stdio()
     if argv is None:
         argv = sys.argv[1:]
     argv = list(argv)
