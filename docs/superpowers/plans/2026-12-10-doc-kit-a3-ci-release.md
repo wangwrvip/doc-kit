@@ -12,7 +12,7 @@ sdist + wheel、创建 GitHub Release；README 顶部显示徽章并写明 Windo
 
 - 不引入运行时第三方依赖；CI 里安装 `build` 仅用于发布。
 - 版本号唯一来源是 `VERSION`；tag 去掉 `v` 必须与它逐字相等。
-- 测试矩阵：ubuntu 3.8/3.12、windows 3.8/3.12、macos-13 3.8、macos-latest 3.12。
+- 测试矩阵：ubuntu 3.8/3.12、windows 3.8/3.12、macos-15-intel 3.8、macos-latest 3.12。
 - CI 必须绿；Windows 允许带原因的 skip，但要在 README「已知限制」列明。
 - 工作流只做文本断言（不引入 YAML 解析依赖）。
 

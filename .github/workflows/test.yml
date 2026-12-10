@@ -26,7 +26,9 @@ jobs:
           - os: windows-latest
             python: "3.12"
           # macOS 3.8 只有 Intel runner 提供；arm64 上没有 3.8。
-          - os: macos-13
+          # `macos-13` 已被 GitHub 退役（现行 Intel 标签是 macos-15-intel /
+          # macos-26-intel），继续用旧标签会一直排队等不到 runner。
+          - os: macos-15-intel
             python: "3.8"
           - os: macos-latest
             python: "3.12"

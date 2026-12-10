@@ -45,7 +45,7 @@ class TestTestWorkflow(unittest.TestCase):
         pairs = [
             ("ubuntu-22.04", "3.8"), ("ubuntu-latest", "3.12"),
             ("windows-2022", "3.8"), ("windows-latest", "3.12"),
-            ("macos-13", "3.8"), ("macos-latest", "3.12"),
+            ("macos-15-intel", "3.8"), ("macos-latest", "3.12"),
         ]
         blocks = re.split(r"(?m)^\s*-\s*\{?", self.jobs)
         for os_name, version in pairs:

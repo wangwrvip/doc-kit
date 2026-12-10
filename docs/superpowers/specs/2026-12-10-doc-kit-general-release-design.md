@@ -99,7 +99,7 @@ kit/
 
 `.github/workflows/test.yml`：
 
-- 平台与 Python：`ubuntu-latest`（3.8、3.12）、`windows-latest`（3.8、3.12）、`macos-13`（3.8，Intel）与 `macos-latest`（3.12）。3.8 在 arm64 的 macOS 上不可用，故用 `macos-13` 覆盖旧版本。
+- 平台与 Python：`ubuntu-latest`（3.8、3.12）、`windows-latest`（3.8、3.12）、`macos-15-intel`（3.8，Intel）与 `macos-latest`（3.12）。3.8 在 arm64 的 macOS 上不可用，故用 Intel 标签覆盖旧版本。GitHub 已退役 `macos-13`，现行 Intel 标签是 `macos-15-intel` / `macos-26-intel`，继续用旧标签会一直排队等不到 runner。
 - 步骤：安装依赖（无第三方）→ `python -m unittest discover -s tests` → 套件自身 `python tools/doc_kit/doc_lint.py`；
 - **Windows 验收线（用户已定：允许有理由的 skip）**：CI 必须绿；以下用例保留带原因的 skip，并在 README「已知限制」列明——管理员权限的符号链接、`umask`/可执行位、依赖 POSIX shell 的钩子用例、Git Bash 未安装的行为。其余平台差异导致的失败必须修到绿。
 

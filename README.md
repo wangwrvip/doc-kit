@@ -158,7 +158,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 ## 已知限制与未验证
 
 - **Windows 的允许 skip**。CI 在 `windows-latest` 上跑全量；以下用例带原因跳过，而不是修绿：需要管理员权限创建符号链接的用例、依赖 `umask` / 可执行位的用例、依赖 POSIX shell 的钩子用例、未安装 Git Bash 时的 shell form 行为。其余平台差异必须修绿。
-- **Windows 和 macOS 的真机行为没有实测**，只由 CI 覆盖。macOS 在 `macos-13`（Intel，Python 3.8）与 `macos-latest`（Python 3.12）上跑全量；本地开发机仍是 Linux。Windows 上钩子的行为按已知设计处理（Git Bash、`py` 启动器、系统自带的占位程序）。没装 Git Bash 时 shell form 的命令交给 PowerShell，跑不起来（失败是非阻断的），可用 `--python-cmd` 改走 exec form。
+- **Windows 和 macOS 的真机行为没有实测**，只由 CI 覆盖。macOS 在 `macos-15-intel`（Intel，Python 3.8）与 `macos-latest`（Python 3.12）上跑全量；本地开发机仍是 Linux。Windows 上钩子的行为按已知设计处理（Git Bash、`py` 启动器、系统自带的占位程序）。没装 Git Bash 时 shell form 的命令交给 PowerShell，跑不起来（失败是非阻断的），可用 `--python-cmd` 改走 exec form。
 - 钩子的设计依据是本机 Claude Code **2.1.332** 的实现与官方文档（页面最后修改 2026-11-25）。版本变化后语义可能要跟着改；好在全部 fail-open，坏了也只是不生效。
 - 端到端的 `claude -p` 验证（设计里的 V10）**没有做**。钩子由 `tests/test_hooks.py` 等单元测试覆盖；skills 另有场景测试台 `tests/skill_scenarios.py`。
 - 套件只对 Claude Code 保证可用。`AGENTS.md` 本身是通用文件，别的工具能读规则，但 skills 与钩子没有做适配。
