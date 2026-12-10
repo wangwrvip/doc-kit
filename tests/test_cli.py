@@ -68,10 +68,12 @@ class TestPackagingMetadata(unittest.TestCase):
     """打包后 `doc_kit.install` 能找到的路径，必须与仓库里的源码一一对应。"""
 
     def test_version_file_is_single_source(self):
-        version = open(os.path.join(KIT, "VERSION"), encoding="utf-8").read().strip()
+        with open(os.path.join(KIT, "VERSION"), encoding="utf-8") as fh:
+            version = fh.read().strip()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
         # setup.py 从 VERSION 读取版本号，pyproject 里不重复写
-        setup_text = open(os.path.join(KIT, "setup.py"), encoding="utf-8").read()
+        with open(os.path.join(KIT, "setup.py"), encoding="utf-8") as fh:
+            setup_text = fh.read()
         self.assertIn('ROOT / "VERSION"', setup_text)
 
     def test_staged_sources_exist(self):
