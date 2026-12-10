@@ -42,7 +42,28 @@ jobs:
         run: python --version
 
       - name: Run the full test suite
-        run: python -m unittest discover -s tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests 2>&1 | tee test-output.log
+
+      # 失败时把 FAIL/ERROR 行变成 GitHub 注解，便于在 Actions 页面与
+      # API 的 check-run annotations 里直接看到是哪些用例红了。
+      - name: Report failing tests
+        if: failure()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+
+          log = pathlib.Path("test-output.log")
+          if log.is_file():
+              text = log.read_text(encoding="utf-8", errors="replace")
+              for line in re.findall(r"(?m)^(?:FAIL|ERROR): .*$", text)[:10]:
+                  print("::error::" + line.replace("%", "%25").replace("\r", ""))
+          PY
 
       - name: Lint the kit's own documentation
+        shell: bash
         run: python tools/doc_kit/doc_lint.py
