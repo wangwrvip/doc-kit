@@ -65,20 +65,25 @@ jobs:
           import pathlib
           import re
 
-          log = pathlib.Path("test-output.log")
-          if log.is_file():
+          blocks = []
+          for name in ("test-output.log", "lint-output.log"):
+              log = pathlib.Path(name)
+              if not log.is_file():
+                  continue
               lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-              blocks = []
-              for index, line in enumerate(lines):
-                  if re.match(r"^(?:FAIL|ERROR): ", line):
-                      blocks.append("\n".join(lines[index:index + 20]))
-              import os
-              header = "env: id=%s\n" % getattr(os, "getuid", lambda: "n/a")()
-              blocks.insert(0, header + "\n".join(lines[-5:]))
+              if name == "test-output.log":
+                  for index, line in enumerate(lines):
+                      if re.match(r"^(?:FAIL|ERROR): ", line):
+                          blocks.append("\n".join(lines[index:index + 20]))
+              else:
+                  blocks.append("lint-output.log:\n" + "\n".join(lines[-30:]))
+          if blocks:
               for block in blocks[:10]:
                   print("::error::" + block.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
           PY
 
       - name: Lint the kit's own documentation
         shell: bash
-        run: python tools/doc_kit/doc_lint.py
+        run: |
+          set -o pipefail
+          python tools/doc_kit/doc_lint.py 2>&1 | tee lint-output.log
