@@ -24,6 +24,8 @@ import os
 import re
 from functools import lru_cache
 
+from messages import t  # 双语消息目录；doc_common 只通过 t() 产出用户可见文案
+
 KIT_NAME = "doc-kit"  # 套件名，写进 AGENTS.md、配置与钩子提示
 LANGUAGES = ("zh", "en")  # 支持的语言代码；profile() 用它校验入参
 DEFAULT_LANGUAGE = "zh"  # 未指定语言时使用的剖面（中文行为保持不变）
@@ -113,6 +115,7 @@ _ZH_PROFILE = {
     "d01_globs": ("概要设计.md", "详细设计/**", "规范/*.md",
                   "代码检查/src/**", "任务列表/tasks/**", "错误修正/list/**"),
     "check_doc_glob": "代码检查/src/**",        # C01 / C02 的检查范围
+    "check_index": "代码检查/index.md",          # 检查文档索引（预设规则填入处）
     # 缺失即 error 的骨架文档；其余骨架文档缺失只报 warning
     "required_skeleton": ("index.md", "记忆/经验记忆.md", "记忆/进度记忆.md"),
     "experience_chapters": ("使用说明", "目录索引", "主题路由表", "用户设定"),
@@ -174,6 +177,7 @@ _EN_PROFILE = {
     "d01_globs": ("overview-design.md", "detailed-design/**", "standards/*.md",
                   "code-review/src/**", "tasks/list/**", "bug-fixes/list/**"),
     "check_doc_glob": "code-review/src/**",
+    "check_index": "code-review/index.md",
     "required_skeleton": ("index.md", "memory/experience.md", "memory/progress.md"),
     "experience_chapters": ("How to use", "Contents", "Topic routing", "User settings"),
     "progress_chapters": ("In progress", "Planned", "Completed"),
@@ -211,8 +215,8 @@ def profile(language: str = DEFAULT_LANGUAGE) -> dict:
     抛出：ValueError —— language 不在 LANGUAGES 里
     """
     if language not in LANGUAGES:
-        raise ValueError("未知的语言：%s（可选：%s）"
-                         % (language, "、".join(LANGUAGES)))
+        raise ValueError(t("common.profile.unknown_language", DEFAULT_LANGUAGE,
+                           value=language, languages="、".join(LANGUAGES)))
     return dict(_PROFILES[language])
 
 
@@ -331,72 +335,78 @@ def load_config(project_root: str, config_file: str = None) -> dict:
         path = os.path.join(project_root, *CONFIG_FILE.split("/"))
     if not os.path.isfile(path):
         if os.path.exists(path):
-            raise ConfigError("配置文件不是普通文件：%s" % path)
+            raise ConfigError(t("common.config.not_file", DEFAULT_LANGUAGE, path=path))
         if explicit:
-            raise ConfigError("配置文件不存在：%s" % path)
+            raise ConfigError(t("common.config.missing", DEFAULT_LANGUAGE, path=path))
         return default_config()
     try:
         with open(path, "rb") as fh:
             raw = fh.read()
     except OSError as exc:
-        raise ConfigError("配置文件无法读取：%s（%s）" % (path, exc))
+        raise ConfigError(t("common.config.unreadable", DEFAULT_LANGUAGE,
+                            path=path, error=exc))
     if raw.startswith(b"\xef\xbb\xbf"):  # 容忍 UTF-8 BOM
         raw = raw[3:]
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise ConfigError("配置文件不是 UTF-8 编码：%s（%s）" % (path, exc))
+        raise ConfigError(t("common.config.not_utf8", DEFAULT_LANGUAGE,
+                            path=path, error=exc))
     try:
         data = json.loads(text)
     except ValueError as exc:
-        raise ConfigError("配置文件不是合法 JSON：%s（%s）" % (path, exc))
+        raise ConfigError(t("common.config.bad_json", DEFAULT_LANGUAGE,
+                            path=path, error=exc))
     if not isinstance(data, dict):
-        raise ConfigError("配置文件顶层必须是 JSON 对象：%s" % path)
+        raise ConfigError(t("common.config.top_level_not_object", DEFAULT_LANGUAGE, path=path))
+    # 之后的校验消息按配置文件声明的语言输出；非法语言本身按中文报。
+    language = language_of(data)
     # 类型不对的配置会在后续使用处炸成 TypeError，或在排除项里被逐字符拆开
     # 而悄悄失效（例如 exclude 写成字符串），所以在这里统一拦下并抛 ConfigError。
     if "language" in data and data["language"] not in LANGUAGES:
         # 显式写错的语言不能被 language_of 悄悄回落成中文：那会让英文项目
         # 静默使用中文默认值（关键词、路径都不对）。这里必须报配置错误。
-        raise ConfigError("配置文件里的 language 必须是 %s 之一：%r（%s）"
-                          % (" / ".join(LANGUAGES), data["language"], path))
+        raise ConfigError(t("common.config.bad_language", language,
+                            languages=" / ".join(LANGUAGES),
+                            value=data["language"], path=path))
     if "docs_root" in data:
         docs_root_value = data["docs_root"]
         if not isinstance(docs_root_value, str) or not docs_root_value:
-            raise ConfigError("配置文件里的 docs_root 必须是非空字符串：%r（%s）"
-                              % (docs_root_value, path))
+            raise ConfigError(t("common.config.bad_docs_root", language,
+                                value=docs_root_value, path=path))
     if "exclude" in data:
         exclude_value = data["exclude"]
         if not isinstance(exclude_value, list) or not all(
                 isinstance(item, str) for item in exclude_value):
-            raise ConfigError("配置文件里的 exclude 必须是字符串列表：%r（%s）"
-                              % (exclude_value, path))
+            raise ConfigError(t("common.config.bad_exclude", language,
+                                value=exclude_value, path=path))
     if "memory_keywords" in data:
         keywords_value = data["memory_keywords"]
         if not isinstance(keywords_value, list) or not all(
                 isinstance(item, str) for item in keywords_value):
-            raise ConfigError("配置文件里的 memory_keywords 必须是字符串列表：%r（%s）"
-                              % (keywords_value, path))
+            raise ConfigError(t("common.config.bad_memory_keywords", language,
+                                value=keywords_value, path=path))
     if "guard" in data and not isinstance(data["guard"], dict):
-        raise ConfigError("配置文件里的 guard 必须是对象：%r（%s）"
-                          % (data["guard"], path))
+        raise ConfigError(t("common.config.bad_guard", language,
+                            value=data["guard"], path=path))
     rules = data.get("rules", {})
     if not isinstance(rules, dict):
-        raise ConfigError("配置文件里的 rules 必须是对象：%s" % path)
+        raise ConfigError(t("common.config.bad_rules", language, path=path))
     for rule_id, level in rules.items():
         if level not in ALLOWED_RULE_LEVELS:
-            raise ConfigError("配置文件里规则 %s 的级别 %r 非法（只能是 error / warning / off）：%s"
-                              % (rule_id, level, path))
+            raise ConfigError(t("common.config.bad_rule_level", language,
+                                rule=rule_id, level=level, path=path))
     limits = data.get("limits", {})
     if not isinstance(limits, dict):
-        raise ConfigError("配置文件里的 limits 必须是对象：%s" % path)
+        raise ConfigError(t("common.config.bad_limits", language, path=path))
     for key in _KNOWN_LIMIT_KEYS:
         if key not in limits:
             continue
         value = limits[key]
         # bool 是 int 的子类，True / False 不能当作正整数
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
-            raise ConfigError("配置文件里 limits.%s 必须是正整数：%r（%s）"
-                              % (key, value, path))
+            raise ConfigError(t("common.config.bad_limit_value", language,
+                                limit=key, value=value, path=path))
     # 底稿必须按配置文件里的语言选：英文项目要以英文默认值（关键词、路径、
     # 压缩提醒）为底，再叠加项目自己的配置；否则 M02 误报、钩子提醒不触发。
     return deep_merge(default_config(language_of(data)), data)

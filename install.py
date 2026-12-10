@@ -1777,7 +1777,7 @@ def _check_index_rel(language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     参数：language —— 语言代码，默认中文
     返回：str，形如 `代码检查/index.md` 或 `code-review/index.md`
     """
-    return doc_common.profile(language)["check_doc_glob"].split("/")[0] + "/index.md"
+    return doc_common.profile(language)["check_index"]
 
 
 def read_raw(path: str):

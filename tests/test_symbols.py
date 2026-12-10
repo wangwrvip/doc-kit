@@ -247,3 +247,19 @@ class TestErrorsAndRobustness(unittest.TestCase):
         before = sorted(os.listdir(self.root))
         self.run_cli("--rules", self.rules_path)
         self.assertEqual(sorted(os.listdir(self.root)), before)
+
+
+class TestMessages(unittest.TestCase):
+    """符号检查的规则错误与结果说明有英文版本，且不含 CJK。"""
+
+    def test_rule_and_result_messages_have_english(self):
+        import messages
+        for key in ("symbols.rule.missing_doc", "symbols.rule.group_where",
+                    "symbols.result.not_found", "symbols.type.struct",
+                    "symbols.report.summary", "symbols.cli.no_rules"):
+            with self.subTest(key):
+                text = messages.t(key, "en", where="where", index=1, label="struct",
+                                  name="Dev_t", file="a.h", doc="d.md",
+                                  passed=1, failed=0, skipped=0, path="p.json")
+                self.assertTrue(text)
+                self.assertNotRegex(text, r"[一-鿿]")

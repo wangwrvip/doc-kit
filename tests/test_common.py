@@ -393,6 +393,17 @@ class TestLanguageProfile(unittest.TestCase):
         first["docs_root"] = "changed"
         self.assertEqual(doc_common.profile("zh")["docs_root"], "docs/开发文档")
 
+    def test_profiles_have_check_index(self):
+        self.assertEqual(doc_common.profile("zh")["check_index"], "代码检查/index.md")
+        self.assertEqual(doc_common.profile("en")["check_index"], "code-review/index.md")
+        self.assertEqual(set(doc_common.profile("zh")), set(doc_common.profile("en")))
+
+    def test_common_messages_have_english(self):
+        import messages
+        text = messages.t("common.config.bad_json", "en", path="p", error="e")
+        self.assertNotRegex(text, r"[一-鿿]")
+        self.assertIn("p", text)
+
 
 class TestKitpathLanguageFixtures(unittest.TestCase):
     """测试夹具按 config 的 docs_root / language 建骨架，而不是固定中文。"""

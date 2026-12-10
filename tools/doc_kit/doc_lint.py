@@ -118,30 +118,29 @@ _EXTERNAL_PREFIXES = ("http://", "https://", "mailto:")
 # doc_common.profile("zh") 的对应项一致。规则函数不得直接引用它们——规则一律
 # 通过 LintContext.profile 取值，否则英文项目会退回中文路径与章节名。
 
+# 中文剖面的取值在这里派生一次：这些常量保留给外部调用者与老测试，但不再
+# 写中文路径 / 章节 / 正则的字面量。规则函数本身一律通过 `LintContext.profile`
+# 取值；只有默认参数与兼容别名用这份中文剖面。
+_ZH_PROFILE = doc_common.profile("zh")
+
 # 骨架文档里缺了就算 error 的三份：文档入口与两份记忆文件；其余骨架文档缺失只报 warning。
-_REQUIRED_SKELETON = ("index.md", "记忆/经验记忆.md", "记忆/进度记忆.md")
+_REQUIRED_SKELETON = _ZH_PROFILE["required_skeleton"]
 
 # 两份记忆文档相对文档根的路径（S02 / S03 与 M01~M04 共用同一份取值）。
-MEMORY_DOC = "记忆/经验记忆.md"
-PROGRESS_DOC = "记忆/进度记忆.md"
+MEMORY_DOC = _ZH_PROFILE["memory_experience"]
+PROGRESS_DOC = _ZH_PROFILE["memory_progress"]
 
 # 经验记忆必须有的四个二级标题前缀；章节名后面带括号说明也算命中。
-REQUIRED_MEMORY_CHAPTERS = ("使用说明", "目录索引", "主题路由表", "用户设定")
+REQUIRED_MEMORY_CHAPTERS = _ZH_PROFILE["experience_chapters"]
 
 # 经验条目的行首：`- YYYY-MM-DD：`（日期后用全角冒号）。
-ENTRY_RE = re.compile(r"^- (\d{4}-\d{2}-\d{2})：")
+ENTRY_RE = _ZH_PROFILE["memory_entry_re"]
 
 # 进度记忆的三个二级标题，必须按这个顺序出现。
-_PROGRESS_CHAPTERS = ("正在执行", "计划执行", "已执行")
+_PROGRESS_CHAPTERS = _ZH_PROFILE["progress_chapters"]
 
-# 进度条目行首的三种写法，顺序即匹配优先级：
-#   统一写法（全角括号）- 795（2026-11-27）
-#   统一写法（半角括号）- 5 (2026-11-27)
-#   旧写法（冒号）      -   168：2026-09-29
-# 数字与括号 / 冒号之间允许空白，兼容「- 5 (…)」这种带空格的写法。
-PROGRESS_ENTRY_RES = (re.compile(r"^-\s*(\d+)\s*（(\d{4}-\d{2}-\d{2})）"),   # 统一写法
-                      re.compile(r"^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)"),   # 半角括号也算统一写法
-                      re.compile(r"^-\s*(\d+)：(\d{4}-\d{2}-\d{2})"))     # 旧写法（只给 warning）
+# 进度条目行首的三种写法，顺序即匹配优先级（全角括号、半角括号、旧冒号）。
+PROGRESS_ENTRY_RES = _ZH_PROFILE["progress_entry_res"]
 
 # I01 的说明文本：全量模式逐文件报告与单文件模式的未链接提醒共用。
 _I01_MESSAGE = "没有从 index.md 链接到本文档"
@@ -149,8 +148,7 @@ _I01_MESSAGE = "没有从 index.md 链接到本文档"
 # D01 检查的文档范围：相对文档根的通配模式，语义见 doc_common.fnmatch_path。
 # 概要设计、详细设计、规范、代码检查、任务文档、问题文档是「有成文头部」的类型；
 # index.md 与记忆文件不在此列。模板文件由 doc_common.is_excluded 另行排除。
-D01_GLOBS = ("概要设计.md", "详细设计/**", "规范/*.md", "代码检查/src/**",
-             "任务列表/tasks/**", "错误修正/list/**")
+D01_GLOBS = _ZH_PROFILE["d01_globs"]
 
 # D01 要求的日期格式：四位年-两位月-两位日；只要求前 30 行内出现一次。
 _DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -163,10 +161,10 @@ _PLACEHOLDER_RE = re.compile(r"\{\{[^{}]*\}\}")
 
 # 草稿本相对文档根的路径。它在 doc_common.BUILTIN_EXCLUDES 里被排除，
 # 不会进入 `ctx.md_files()`，所以 M09 作为项目级规则直接盯这个固定路径。
-DRAFT_DOC = "记忆/草稿本.md"
+DRAFT_DOC = _ZH_PROFILE["memory_scratch"]
 
 # 检查文档的范围：相对文档根的通配模式，C01 / C02 只看这些文档。
-CHECK_DOC_GLOB = "代码检查/src/**"
+CHECK_DOC_GLOB = _ZH_PROFILE["check_doc_glob"]
 
 # 检查文档里的问题编号：一个大写字母加若干数字（如 N13、A7）；
 # STM32、GPIO2 这类多字母开头的词不算编号。
