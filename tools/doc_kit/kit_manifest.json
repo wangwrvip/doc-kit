@@ -16,10 +16,11 @@
     ".claude/skills/doc-sync/SKILL.md": "15493f22b5b452dcb1ebc814b8bf3d8426bfc7fdb237cb54357247a7b3cb5cf6",
     ".claude/skills/doc-task/SKILL.md": "5e22244bcb6e83c7e928646902377a5d07aa825afb146fc2e003440b149bcbc5",
     "tools/doc_kit/config.json": "aaab0855181ba5b8b1732bce4e46687670775c33f7a76398c31a0a141535d399",
-    "tools/doc_kit/doc_common.py": "e152fbbec748472774ba1e0cff364931c1b61d9e2dd3ef2ad2d1c85025739706",
+    "tools/doc_kit/doc_common.py": "6fc86242a3bcbca467faacfea4d3fdefb0c46d285b0911339f8de9105ecd4731",
     "tools/doc_kit/doc_hooks.py": "600740cc997893cb0c690973984a4b4c620fed5338d73d0ab95dd669a0d19d57",
     "tools/doc_kit/doc_lint.py": "55a3b796b6bce619e773dec603eed47be1f4958e0011a3bb3f880a24f08f366f",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
-    "tools/doc_kit/doc_symbols.py": "4e1b543205028c189aefd325944a997694311b680f80341fec9947d7d50c9bb8"
+    "tools/doc_kit/doc_symbols.py": "4e1b543205028c189aefd325944a997694311b680f80341fec9947d7d50c9bb8",
+    "tools/doc_kit/messages.py": "54e8b00e8732c74e848f0d0aa8a0dbe7371d3c190497c71d3e8c41e80e3afab0"
   }
 }

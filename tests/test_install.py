@@ -1516,6 +1516,7 @@ TARGET_SNAPSHOT = [
     "tools/doc_kit/doc_lint.py",
     "tools/doc_kit/doc_symbols.json",
     "tools/doc_kit/doc_symbols.py",
+    "tools/doc_kit/messages.py",
 ]
 
 
