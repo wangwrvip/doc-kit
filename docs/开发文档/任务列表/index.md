@@ -2,8 +2,8 @@
 
 | 属性 | 值 |
 | --- | --- |
-| 当前版本 | <当前版本> |
-| 更新日期 | <YYYY-MM-DD> |
+| 当前版本 | 0.4.0 |
+| 更新日期 | 2026-12-10 |
 
 ## 命名与证据目录
 
@@ -98,13 +98,42 @@
 
 | 序号 | 任务 | 状态 | 文档 |
 | --- | --- | --- | --- |
+| 1 | 文档检查脚本（计划 1） | 已完成 | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md) |
+| 2 | 钩子与进度守卫（计划 2） | 已完成 | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
+| 3 | 安装器、模板与预设（计划 3） | 已完成 | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
+| 4 | 七个 skills 与自举（计划 4） | 已完成 | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
+| 5 | 平台化增强 0.2.0~0.4.0 | 已完成 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| 6 | doc-kit v1.0 A1 语言基建 | 已完成 | [6.doc-kit-v1.0-A1语言基建任务.md](tasks/6.doc-kit-v1.0-A1语言基建任务.md) |
 
 ### 按模块
 
 | 模块 | 任务 | 文档 |
 | --- | --- | --- |
+| `tools/doc_kit/doc_lint`、`doc_symbols` | 文档检查脚本（计划 1） | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md) |
+| `tools/doc_kit/doc_hooks` | 钩子与进度守卫（计划 2） | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
+| `install.py`、`kit/**` | 安装器、模板与预设（计划 3） | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
+| `.claude/skills/**`、自举 | 七个 skills 与自举（计划 4） | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
+| 打包、安装交互、doc-init | 平台化增强 0.2.0~0.4.0 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| `doc_common`、`doc_lint`、`doc_hooks`、`kit/**` | doc-kit v1.0 A1 语言基建 | [6.doc-kit-v1.0-A1语言基建任务.md](tasks/6.doc-kit-v1.0-A1语言基建任务.md) |
 
 ### 按阶段
 
 | 阶段 | 任务 | 文档 |
 | --- | --- | --- |
+| 套件四份计划 | 1~4 | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md)、[2.计划2钩子任务.md](tasks/2.计划2钩子任务.md)、[3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md)、[4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
+| 0.2.0~0.4.0 平台化 | 5 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| v1.0 A1 语言基建 | 6 | [6.doc-kit-v1.0-A1语言基建任务.md](tasks/6.doc-kit-v1.0-A1语言基建任务.md) |
+
+## 历史任务导入记录
+
+任务 1~5 于 2026-12-10 从 git 历史与 `docs/superpowers/` 的既有计划补齐，原始证据复制在
+各自 `res/` 目录：
+
+| 任务 | 来源 | 证据副本 |
+| --- | --- | --- |
+| 1 文档检查脚本 | `docs/superpowers/plans/2026-11-30-doc-kit-1-lint-symbols.md`、git `12edc51..33d1cb1` | `res/1.计划1文档检查脚本/` |
+| 2 钩子 | `docs/superpowers/plans/2026-11-30-doc-kit-2-hooks.md`、git `33d1cb1..d817783` | `res/2.计划2钩子/` |
+| 3 安装器与模板 | `docs/superpowers/plans/2026-11-30-doc-kit-3-install-templates.md` | `res/3.计划3安装模板/` |
+| 4 skills 与自举 | `docs/superpowers/plans/2026-11-30-doc-kit-4-skills-bootstrap.md`、`verification-plan4.md` | `res/4.计划4skills与自举/` |
+| 5 平台化增强 | git `2e06b12..d9d21b3` | `res/5.平台化增强0.2.0-0.4.0/` |
+| 6 v1.0 A1 | `docs/superpowers/plans/2026-12-10-doc-kit-a1-language-infra.md`、设计与 git `2e0e48e..f4e62ed` | `res/6.doc-kit-v1.0-A1语言基建/` |

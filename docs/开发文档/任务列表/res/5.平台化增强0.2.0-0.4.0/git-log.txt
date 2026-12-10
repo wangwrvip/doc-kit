@@ -1,0 +1,6 @@
+d9d21b3 2026-12-09 feat: 安装器默认不再装预设，由 doc-init 按证据选择（0.4.0）
+17b6959 2026-12-09 fix(doc-init): 「工作方式」问的是今后新任务是否启用 brainstorming（0.3.1）
+1195507 2026-12-09 feat(init): 交互式安装——冲突询问、superpowers/CodeGraph 引导（0.3.0）
+38680e9 2026-12-09 feat: 引导安装 superpowers——安装收尾检测 + doc-init 先问再装（0.2.3）
+0a71765 2026-12-09 feat(doc-init): 按仓库证据访谈，平台规范不再默认 Windows/PowerShell（0.2.2）
+4c97958 2026-12-09 fix: 钩子读事件最多等 2 秒，避免 UserPromptSubmit 超时（0.2.1）

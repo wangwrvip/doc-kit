@@ -1,0 +1,6 @@
+d817783 2026-12-09 docs: README 与「文档驱动方案分析」
+49c975a 2026-12-09 feat(skills): doc-init——安装后的约定访谈
+4406443 2026-12-09 feat(skills): doc-task——任务文档与错误修正记录
+a22107a 2026-12-09 fix(skills): doc-audit——按评审去掉落点限定并修正记录
+fc2bd06 2026-12-09 feat(skills): doc-audit——文档审核
+5080d66 2026-12-09 feat(skills): doc-check——代码检查闭环

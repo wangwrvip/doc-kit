@@ -206,170 +206,100 @@ rg -t md "关键词" docs/开发文档/
 
 ## 注释模板
 
-必须编写代码注释，注释就是代码最直接的文档，需要尽可能详细的注释。
+本项目是 Python 3.8+ 代码库，注释按 Python docstring 写，不套用 C/C++ 的 Doxygen 文件头。
 
-必须的注释：
+必须写注释的位置：
 
-1. 函数
-2. 全局变量
-3. 类、类成员（包括公共字段）
-4. 关键操作语句
+1. 模块 docstring：职责、对外用法、不做什么。
+2. 函数 / 方法 docstring：行为、参数、返回值、可能抛出的异常。
+3. 类与类成员：类做什么、公共属性各是什么意思。
+4. 关键语句：分支原因、边界条件、资源释放、协议步骤、兼容性处理。
 
-注意：代码更改注释一定要一起更改。
+约定模板：
 
-函数注释（Doxygen 注释格式）：
+```python
+def function_name(arg1, arg2):
+    """一句话说明函数做什么。
 
-```
-/**
-* @brief    <函数说明>
-* @param    <参数1>        <参数1说明>
-* @param    <参数2>        <参数2说明>
-* @return   <返回类型>     <返回说明>(可选，无返回值不用显示)
-* @note     <使用说明 （可选）>
-* @example  <示例 （可选）>
-* @author   <作者> (<邮箱>)
-* @date     <更新日期>
-*/
+    需要时补一段：边界、前置条件、与其他模块的约定。
+
+    参数：arg1 —— 说明
+    参数：arg2 —— 说明
+    返回：类型 —— 说明
+    抛出：ValueError —— 触发条件
+    """
 ```
 
-文件头注释：
+要求：
 
-```
-/**
- * @file     文件名
- * @brief    功能说明
- * @author   <作者> (<邮箱>)
- * @version  <版本>
- * @date     <创建日期>
- *
- * @copyright Copyright (c) <创建日期>  <公司名>
- *
- * @par 修改日志:
- * <table>
- * <tr><th>日期       <th>版本    <th>作者    <th>说明
- * <tr><td><创建日期> <td><版本>  <td><作者>  <td>创建
- * </table>
- *
- * @note     <使用说明 （可选）>
- * @example  <示例 （可选）>
- */
-```
-
-全局变量注释：
-
-```
-static int a1  = 0; // 变量名称短的，在后面注释
-static int a2  = 0; // 变量名称短的，在后面注释
-static int a3  = 0; // 变量名称短的，在后面注释
-
-// 变量名称长的，在上一行注释
-static int a1_2_2_2_2_2_2_2_2_2_2_2  = 0;
-// 变量名称长的，在上一行注释
-static int a1_2_2_2_2_2_2_2_2_2_2_2  = 0;
-```
-
-类 / 结构体注释：
-
-```
-/**
-* @brief    <类说明>
-* @note     <使用说明 （可选）>
-* @example  <示例 （可选）>
-* @author   <作者> (<邮箱>)
-* @date     <更新日期>
-*/
-class Node {
-    int a; // 变量名称短的，在后面注释
-    int b; // 变量名称短的，在后面注释
-
-    // 变量名称长的，在上一行注释
-    int a1_2_2_2_2_2_2_2_2_2_2_2;
-
-    <参考函数注释>
-    void func(void) {}
-}
-```
-
-请严格按照上面的模板继续注释。
+- 注释解释「为什么」，不要复述代码；注释与行为不一致视为缺陷。
+- 代码改动必须同步改注释。
+- 不强制每个文件写作者、版权、版本的文件头；需要时再补。
 
 ## 代码格式化
 
-修改或者补充代码时候需要使用 `clang-format` 工具，依据项目目录 `.clang-format` 对代码文件进行格式化。
-
-注意：SDK、一些第三方库，如果库里面有 `.clang-format` 就需要使用库里面对应的，如果没有就不要使用 `clang-format` 格式化。
+- 遵循 PEP 8：4 空格缩进、UTF-8、LF 换行；行宽以现有代码为准（约 100 列）。
+- 不引入第三方格式化工具；修改时保持所在文件既有风格，不在功能改动里顺手重排无关代码。
+- 不格式化 `build/`、第三方库与生成产物。
 
 ## 构建与测试
 
-<!-- TODO(doc-init) -->待填写
+- 环境：Python 3.8+，只依赖标准库，不需要额外安装依赖即可跑测试。
+- 全量测试：`python3 -m unittest discover -s tests`。
+- 单个测试文件：`python3 -m unittest tests.test_lint -v`。
+- 单个用例：`python3 -m unittest tests.test_lint.TestEnglishProfile.test_zh_structure_still_uses_chinese_paths -v`。
+- 文档自检：`python3 tools/doc_kit/doc_lint.py`（必须 0 error / 0 warning）。
+- 符号核对：`python3 tools/doc_kit/doc_symbols.py`。
+- 自举安装：`python3 install.py --target .`。
+- 打包：`pip wheel . -w /tmp/dockit-dist --no-deps`。
+- 发布前必须全量测试与 lint 都通过。
 
 ## git 提交格式
 
-1. 触发提交条件：必须由用户允许，或者用户主动退出，禁止自动提交。
-2. 提交内容比较多时候，要分批次提交。
-3. 提交内容格式：
-
-- [M:<模块/任务>]修改模块代码相关内容
-- [U:<模块/任务>]更新文档、注释，非代码相关
-- [D:<模块/任务>]删除
-- [A:<模块/任务>]添加/新增
-- [S:<模块/任务>]临时存储
-- [R:<版本号>]编译发布
-- [E:<BUG/ERROR>]提交 BUG 或者错误相关信息
-
-其中：':<模块/任务>' 可选。
+1. 触发提交条件：必须由用户允许或用户主动退出，禁止自动提交。
+2. 内容较多时分批提交，一个提交只做一类事。
+3. 以仓库历史为准，使用 Conventional Commits：
+    - `feat(<scope>): <说明>`：新增功能；
+    - `fix(<scope>): <说明>`：修复缺陷；
+    - `docs: <说明>`：文档；
+    - `refactor(<scope>): <说明>`：重构，行为不变；
+    - `test: <说明>`：测试；
+    - `chore: <说明>`：构建、依赖、杂务。
+    - scope 可选，用模块名（如 `doc_lint`、`install`、`doc-init`）。
+4. 提交信息用中文说明「做了什么、为什么」；破坏性变更在正文写 `BREAKING CHANGE:`。
 
 ## 版本与更新说明
 
-每次代码修改之后需要更新 `<版本号文件>` 的 `APP_VERSION` 版本号最后一位，然后在 `<更新说明文件>` 补充 `更新说明` 部分，说明这次变更内容。
-
-注意：
-
-- 一次 git 提交之内版本只能更新一次
-- 必须有应用代码修改才能更新版本号，如果只是更新文档和测试示例没有改动项目代码或者配置就不能更新版本号
-- 版本号更新之前必须向用户确认是否更新
+- 版本号唯一来源：仓库根的 `VERSION` 文件（当前 `0.4.0`）；打包脚本从它读取，不另写一处。
+- 只有改动应用代码或配置才升版本；只改文档、测试示例不升版本。
+- 升版本时改 `VERSION` 的最后一位；一次 git 提交内只升一次，且必须先征得用户同意。
+- 更新说明：目前写在版本提交的正文里（做了什么、为什么、验证结果）；A5 阶段引入 `CHANGELOG.md` 后改写到 CHANGELOG。
 
 ## 平台执行规范
 
-本环境如果为 Windows + PowerShell。所有命令必须遵循以下规则，禁止套用 Bash/CMD 语法。
+本项目在 Linux/bash 上开发。命令与脚本按 bash 写，不套用 PowerShell / CMD 语法。
 
-### 语法强制
+### 语法与命令
 
--   转义符是反引号 `` ` ``，**不是**反斜杠 `\`。
--   比较用 `-gt` `-lt` `-ge` `-le` `-eq` `-ne`，**禁止**用 `>` `<` 做比较（`>` 是重定向）。
--   环境变量：`$env:VAR = "value"`，**禁止** `export`。
--   丢弃输出用 `> $null` 或 `| Out-Null`，**禁止** `>nul`（CMD 语法）。
--   **禁止** `sudo`；需提权时提示用户以管理员身份运行。
--   PowerShell 5.1 **不支持** `&&`；顺序执行用 `;` 或 `if ($?) { ... }`。
--   **禁止** `Invoke-Expression` / `iex` 及字符串拼接执行命令。
-
-### 命令选择
-
--   用完整 cmdlet 名，不依赖别名：`Get-ChildItem` / `Remove-Item` / `Get-Content` / `Set-Content` / `Invoke-RestMethod` / `Invoke-WebRequest`。
--   **禁止**把 `curl` / `wget` 当真实二进制用（它们是 `Invoke-WebRequest` 别名，不认 curl 参数）。
--   **禁止** Unix flag（如 `ls -la`）。
--   路径可能含 `[` `]` `*` `?` 时用 `-LiteralPath`。
--   `New-Item` 创建目录时**不加** `-Encoding`。
+- 使用 POSIX/bash 语法：`export VAR=value`、`cmd1 && cmd2`、`2>&1`、`$?`。
+- 路径用 `/`；需要跨平台时用 Python 的 `os.path` / `pathlib`，不要手写反斜杠。
+- 删除、覆盖前先确认目标；递归删除先用 `ls` 或 `--dry-run` 预览，涉及用户文件时必须先问。
+- 不执行来源不明的脚本；下载内容按不可信数据处理。
 
 ### 路径与编码
 
--   含空格/特殊字符的路径用单引号包裹：`'C:\My Folder\a.txt'`；需变量展开用双引号。
--   以引号开头的路径调用外部 exe 时必须用 `&`：`& 'C:\Program Files\app.exe'`。
--   文件读写一律显式 `-Encoding utf8`。
--   避免经 `cmd /c` 中转中文内容；必要时先 `chcp 65001 > $null`。
--   命令中所有标点必须为**半角英文**，禁止全角标点及不可见字符。
+- 含空格或特殊字符的路径加引号。
+- 文件统一 UTF-8、LF；Python 读写显式 `encoding="utf-8"`。
+- 中文内容不要经 `cmd /c`、PowerShell 中转。
 
 ### 安全
 
--   破坏性命令（`Remove-Item -Recurse -Force` 等）执行前先加 `-WhatIf` 预览，确认后再执行。
--   未经用户确认，不生成递归删除/覆盖类命令。
-
-### 版本与成败判断
-
--   不确定版本时按 **5.1 兼容**语法写；可用 `$PSVersionTable.PSVersion` 确认。
--   cmdlet 成败看 `$?` 或 `-ErrorAction`；外部程序（.exe）成败看 `$LASTEXITCODE -eq 0`。
--   脚本执行被策略阻止时，用 `powershell -ExecutionPolicy Bypass -File .\x.ps1` 或 `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`（不改系统持久策略）。
+- 破坏性命令（`rm -rf`、`git reset --hard` 等）执行前先预览，未经用户确认不执行。
+- 不把密钥、令牌写进仓库；发现疑似密钥先提示用户。
 
 ## 临时目录
 
-<!-- TODO(doc-init) -->待填写
+- 测试使用 `tempfile.mkdtemp()`，结束自动清理，不写进仓库。
+- 手工临时产物放 `/tmp/dockit-*`，任务结束删除；打包产物放 `/tmp/dockit-dist/`。
+- 仓库内不保留临时文件；`build/`、`doc_kit.egg-info/`、`__pycache__/` 由 `.gitignore` 忽略。
 <!-- doc-kit:conventions end -->
