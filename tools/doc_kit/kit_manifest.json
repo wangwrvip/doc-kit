@@ -1,5 +1,5 @@
 {
-  "kit_version": "1.0.0",
+  "kit_version": "1.0.1",
   "installed_at": "2026-12-10T03:25:15Z",
   "language": "zh",
   "docs_root": "docs/开发文档",
@@ -28,6 +28,6 @@
     "tools/doc_kit/doc_lint.py": "fd6dae0c5175ecb0cbd22aaedd12b05cb91219f1a1a201792b66019be6f8f561",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
     "tools/doc_kit/doc_symbols.py": "01c1cf3fec633f820b3cb0b7dcfb5a32e055bb59e2e79d622390113034d1cfc6",
-    "tools/doc_kit/messages.py": "7c1bc86d31b71b714177a0473c6b72ac3aeab5c1105a7cd1c1968a22476c0865"
+    "tools/doc_kit/messages.py": "641d0d44bd9114a64dc9ff0166bfbb6e9bd1baf378de5949fce0b4147d2921b3"
   }
 }
