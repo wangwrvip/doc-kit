@@ -58,6 +58,8 @@ jobs:
       - name: Report failing tests
         if: failure()
         shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
         run: |
           python - <<'PY'
           import pathlib

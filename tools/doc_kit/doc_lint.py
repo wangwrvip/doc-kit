@@ -1491,9 +1491,10 @@ class LintContext:
         参数：project_root —— 项目根目录（会转成绝对路径）
         参数：config       —— `doc_common.load_config` 返回的配置字典
         """
-        self.project_root = os.path.abspath(project_root)
+        self.project_root = os.path.realpath(os.path.abspath(project_root))
         self.config = config
-        self.docs_root = doc_common.docs_root(self.project_root, config)
+        self.docs_root = os.path.realpath(
+            doc_common.docs_root(self.project_root, config))
         self.language = doc_common.language_of(config)
         self.profile = doc_common.profile(self.language)
         self.levels = config.get("rules") or {}
@@ -1786,7 +1787,8 @@ def lint_files(project_root, files, config=None, *, only=None, ignore_baseline=F
     index_path = os.path.normpath(os.path.join(ctx.docs_root, "index.md"))
     findings = []
     for given in files:
-        path = os.path.normpath(os.path.abspath(doc_common.to_posix(given)))
+        path = os.path.realpath(
+            os.path.normpath(os.path.abspath(doc_common.to_posix(given))))
         if not path.endswith(".md"):
             continue
         if not os.path.isfile(path):
