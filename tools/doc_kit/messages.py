@@ -391,6 +391,65 @@ MESSAGES = {
     "lint.baseline.bad_format": {
         "zh": "基线文件格式不正确，按没有基线继续：%(path)s",
         "en": "Baseline file has an invalid format; continuing without it: %(path)s"},
+    "hooks.session_start.first": {
+        "zh": "[doc-kit] 恢复工作时先读进度记忆的「正在执行」：%(path)s",
+        "en": "[doc-kit] When resuming, read the progress memory's \"In progress\" first: %(path)s"},
+    "hooks.session_start.pointer": {
+        "zh": "[doc-kit] 用户设定：%(memory)s「%(chapter)s」；当前任务：%(task)s",
+        "en": "[doc-kit] User settings: %(memory)s \"%(chapter)s\"; current task: %(task)s"},
+    "hooks.session_start.no_task": {"zh": "见进度记忆", "en": "see the progress memory"},
+    "hooks.temp_reminder": {
+        "zh": "[doc-kit] 本轮按临时任务处理：不更新进度记忆",
+        "en": "[doc-kit] This turn is treated as a temporary task: the progress memory is not updated"},
+    "hooks.context_reminder": {
+        "zh": "[doc-kit] 用户提到上下文不足：先停下其他操作，把当前进度完整写入 %(path)s 的「正在执行」"
+              "（当前任务、已完成与未完成步骤、待用户决策项、关注文件），写完再结束本轮",
+        "en": "[doc-kit] The user says the context is running out: stop other work and write the "
+              "current progress into \"In progress\" of %(path)s (current task, done and pending "
+              "steps, decisions waiting for the user, files in focus), then end this turn"},
+    "hooks.post_tool_prefix": {
+        "zh": "[doc-kit] 文档自检发现问题，修掉后继续：\n",
+        "en": "[doc-kit] The document self-check found problems; fix them before continuing:\n"},
+    "hooks.new_doc_reminder": {
+        "zh": "新文档还没登记到索引，请在 index.md（或所在目录的索引）加链接后继续",
+        "en": "The new document is not linked from an index yet; add a link in index.md "
+              "(or the index of its directory) before continuing"},
+    "hooks.no_open_turns": {
+        "zh": "[doc-kit] 当前没有开放的轮次",
+        "en": "[doc-kit] There are no open turns"},
+    "hooks.skip_once": {
+        "zh": "[doc-kit] 已对 %(count)d 个开放轮次跳过进度守卫",
+        "en": "[doc-kit] Skipped the progress guard for %(count)d open turn(s)"},
+    "hooks.guard_on": {
+        "zh": "[doc-kit] 已对 %(count)d 个开放轮次恢复进度守卫",
+        "en": "[doc-kit] Re-enabled the progress guard for %(count)d open turn(s)"},
+    "hooks.stop.header": {
+        "zh": "[doc-kit] 本轮改了 %(count)d 个文件，还没有同步到进度记忆：",
+        "en": "[doc-kit] This turn changed %(count)d file(s) that are not yet synced to the "
+              "progress memory:"},
+    "hooks.stop.more": {
+        "zh": "  …（等 %(count)d 个）",
+        "en": "  ... (%(count)d more)"},
+    "hooks.stop.instructions": {
+        "zh": "收尾前把本轮进展写入进度记忆：重写「正在执行」，在「已执行」顶部新增一条（可用 /doc-sync）。",
+        "en": "Before finishing, write this turn's progress into the progress memory: rewrite "
+              "\"In progress\" and add an entry at the top of \"Completed\" (/doc-sync can do it)."},
+    "hooks.stop.temp_hint": {
+        "zh": "用户已说明这是临时任务 → 执行 `%(python)s %(script)s skip-once` 后即可结束。",
+        "en": "The user said this is a temporary task -> run `%(python)s %(script)s skip-once` "
+              "to finish."},
+    "hooks.stop.max_blocks": {
+        "zh": "本轮有 %(count)d 个文件的改动没有同步到进度记忆",
+        "en": "%(count)d file(s) changed this turn were not synced to the progress memory"},
+    "hooks.pre_compact.paths": {
+        "zh": "记忆文件：%(draft)s、%(progress)s、%(memory)s",
+        "en": "Memory files: %(draft)s, %(progress)s, %(memory)s"},
+    "hooks.python_cmd_required": {
+        "zh": "python_cmd 不能为空；要使用 shell form 请传 None",
+        "en": "python_cmd must not be empty; pass None to use the shell form"},
+    "hooks.cli.usage": {
+        "zh": "用法：python3 doc_hooks.py <子命令>；子命令：%(commands)s",
+        "en": "Usage: python3 doc_hooks.py <subcommand>; subcommands: %(commands)s"},
     "lint.report.summary": {
         "zh": "汇总：%(errors)d error，%(warnings)d warning，%(suppressed)d 条被基线抑制",
         "en": "Summary: %(errors)d error, %(warnings)d warning, %(suppressed)d suppressed by baseline"},

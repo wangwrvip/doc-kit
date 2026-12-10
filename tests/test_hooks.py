@@ -22,6 +22,8 @@ import doc_lint  # noqa: E402
 PROGRESS = ("# 进度记忆\n\n## 正在执行\n\n- 当前任务：示例任务（任务 3）\n- 关注文件：a.cpp\n\n"
             "## 计划执行\n\n（无）\n\n## 已执行\n\n")
 HEADER = "[doc-kit] 恢复工作时先读进度记忆的「正在执行」：docs/开发文档/记忆/进度记忆.md"
+POINTER = ("[doc-kit] 用户设定：docs/开发文档/记忆/经验记忆.md「用户设定」；"
+           "当前任务：见进度记忆")
 
 
 def norm(path):
@@ -317,31 +319,41 @@ class TestSessionStart(HookCase):
     def test_injects_the_active_section(self):
         code, out, err = self.start()
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(out.splitlines()[0], HEADER)
+        lines = out.splitlines()
+        self.assertEqual(lines[0], HEADER)
+        self.assertEqual(lines[1], POINTER)
         self.assertIn("- 当前任务：示例任务（任务 3）", out)
+
+    def test_pointer_carries_the_task_document_path(self):
+        self.write_progress("# 进度记忆\n\n## 正在执行\n\n"
+                            "- 当前任务：通用化（任务 6），任务文档："
+                            "docs/开发文档/任务列表/tasks/6.v1.0任务.md\n")
+        pointer = self.start()[1].splitlines()[1]
+        self.assertIn("docs/开发文档/任务列表/tasks/6.v1.0任务.md", pointer)
 
     def test_at_most_twenty_lines(self):
         self.write_progress("# 进度记忆\n\n## 正在执行\n\n" + "".join("- 第 %d 行\n" % i for i in range(40)))
         lines = self.start()[1].splitlines()
-        self.assertEqual((len(lines), lines[-1]), (21, "- 第 19 行"))        # 首行 + 最多 20 行正文
+        # 首行 + 指针行 + 最多 20 行正文
+        self.assertEqual((len(lines), lines[-1]), (22, "- 第 19 行"))
 
     def test_long_lines_are_truncated_and_total_is_capped(self):
         self.write_progress("# 进度记忆\n\n## 正在执行\n\n"
                             + "".join("- 第 %d 行 %s\n" % (i, "长" * 300) for i in range(40)))
         out = self.start()[1]
         lines = out.splitlines()
-        self.assertEqual(lines[1], ("- 第 0 行 " + "长" * 300)[:200])
-        self.assertTrue(all(len(line) <= 200 for line in lines[1:]))
-        self.assertLessEqual(len("\n".join(lines[1:])), 1200)                # 含行间换行
+        self.assertEqual(lines[2], ("- 第 0 行 " + "长" * 300)[:200])
+        self.assertTrue(all(len(line) <= 200 for line in lines[2:]))
+        self.assertLessEqual(len("\n".join(lines[2:])), 1200)                # 含行间换行
         self.assertLessEqual(len(out), 1500)
 
     def test_empty_section_injects_the_path_only(self):
         self.write_progress("# 进度记忆\n\n## 正在执行\n\n## 计划执行\n\n（无）\n\n## 已执行\n\n")
-        self.assertEqual(self.start(), (0, HEADER + "\n", ""))
+        self.assertEqual(self.start(), (0, HEADER + "\n" + POINTER + "\n", ""))
 
     def test_missing_progress_injects_the_path_only(self):
         os.remove(self.progress)
-        self.assertEqual(self.start(), (0, HEADER + "\n", ""))
+        self.assertEqual(self.start(), (0, HEADER + "\n" + POINTER + "\n", ""))
 
     def test_not_installed_releases(self):
         with self.not_installed():
@@ -980,7 +992,10 @@ class TestEnglishProfileHooks(HookCase):
         root = self.english_project()
         code, out, err = doc_hooks.handle("session-start", payload_for(root))
         self.assertEqual((code, err), (0, ""))
-        self.assertIn("docs/memory/progress.md", out.splitlines()[0])
+        lines = out.splitlines()
+        self.assertIn("docs/memory/progress.md", lines[0])
+        self.assertIn("User settings", lines[1])
+        self.assertIn("docs/memory/experience.md", lines[1])
         self.assertIn("- Current task: example", out)
 
     def test_stop_guard_tracks_the_english_progress_file(self):
@@ -1032,3 +1047,17 @@ class TestStdinReadDeadline(unittest.TestCase):
             self.assertEqual(doc_hooks._read_stdin_payload(1.0), {"prompt": "x"})
         finally:
             sys.stdin = old
+
+
+class TestLocaleMessages(unittest.TestCase):
+    """钩子的提示文案都有英文版本，且英文不含 CJK。"""
+
+    def test_hook_messages_have_english(self):
+        import messages
+        for key in messages.MESSAGES:
+            if not key.startswith("hooks."):
+                continue
+            with self.subTest(key):
+                en = messages.t(key, "en")
+                self.assertTrue(en)
+                self.assertNotRegex(en, r"[\u4e00-\u9fff]")

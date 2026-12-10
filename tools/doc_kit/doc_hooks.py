@@ -45,6 +45,7 @@ if __name__ == "__main__":
 import doc_common
 from doc_common import ConfigError, default_config, docs_root, fnmatch_path, load_config, rel_posix
 import doc_lint
+import messages
 
 # 全部子命令（顺序即用法提示里的顺序）。前五个对应 Claude Code 的钩子事件，
 # 后三个供人工在终端里执行；安装器生成钩子命令时只替换 `<子命令>` 这一个词。
@@ -81,9 +82,13 @@ _SESSION_SAFE_RE = re.compile(r"[^A-Za-z0-9_-]")
 # 这里按段拼路径，避免再导出一个名字。
 _CONFIG_PARTS = ("tools", "doc_kit", "config.json")
 
+# 中文剖面的公开数据只在这里取一次：下面的兼容别名从它派生，避免在源码里
+# 再写一遍中文路径与章节名（源码级双语扫描只需放行语言剖面本身）。
+_ZH_PROFILE = doc_common.profile("zh")
+
 # 进度记忆里「正在执行」章节的二级标题（中文剖面的兼容别名）。会话启动注入
 # 时一律从剖面取 `progress_chapters[0]`，英文项目是 "In progress"。
-ACTIVE_TITLE = "正在执行"
+ACTIVE_TITLE = _ZH_PROFILE["progress_chapters"][0]
 
 # session-start 注入正文的三个上限（设计 5.8）：最多取 SESSION_MAX_LINES 行，
 # 每行截到 SESSION_MAX_LINE_CHARS 个字符，正文累计长度（含行间换行）不超过
@@ -94,34 +99,27 @@ SESSION_MAX_TOTAL_CHARS = 1200
 
 # 三个记忆文件相对文档根的路径（中文剖面的兼容别名）。函数一律从剖面取实际
 # 路径：英文项目是 memory/progress.md、memory/experience.md、memory/scratchpad.md。
-_PROGRESS_REL = "记忆/进度记忆.md"
-_MEMORY_REL = "记忆/经验记忆.md"
-_DRAFT_REL = "记忆/草稿本.md"
+_PROGRESS_REL = _ZH_PROFILE["memory_progress"]
+_MEMORY_REL = _ZH_PROFILE["memory_experience"]
+_DRAFT_REL = _ZH_PROFILE["memory_scratch"]
 
-# prompt-submit 命中临时关键词时注入的提醒（设计 5.8），逐字固定。
-TEMP_REMINDER = "[doc-kit] 本轮按临时任务处理：不更新进度记忆"
+# 以下中文常量是 0.4.0 的兼容别名：文案仍从 messages.py 的 zh 版本派生，
+# 使用处改为按配置语言取词（messages.t(key, language)），常量只为外部引用保留。
+TEMP_REMINDER = messages.t("hooks.temp_reminder", "zh")
 
-# prompt-submit 命中上下文关键词时注入的提醒；%s 处填进度记忆相对项目根的路径。
-CONTEXT_REMINDER = ("[doc-kit] 用户提到上下文不足：先停下其他操作，把当前进度完整写入 %s 的「正在执行」"
-                    "（当前任务、已完成与未完成步骤、待用户决策项、关注文件），写完再结束本轮")
+# 兼容模板：旧用法是 `CONTEXT_REMINDER % 路径`，这里把命名占位换回 %s。
+CONTEXT_REMINDER = messages.t("hooks.context_reminder", "zh").replace("%(path)s", "%s")
 
 # `guard.temp_idle_seconds` 缺失或取值非法时使用的空闲间隔（秒）。
 DEFAULT_TEMP_IDLE_SECONDS = 900
 
-# post-tool 发现文档 error 时写在 stderr 最前面的提示（设计 5.8），逐字固定。
-POST_TOOL_PREFIX = "[doc-kit] 文档自检发现问题，修掉后继续：\n"
-
-# 新建文档还没登记到索引时，用它替代那条 I01 的常规提示（设计 5.8），逐字固定。
-NEW_DOC_REMINDER = "新文档还没登记到索引，请在 index.md（或所在目录的索引）加链接后继续"
-
-# skip-once / guard-on 的状态目录里一个轮次都没有时输出的那一行。
-NO_OPEN_TURNS = "[doc-kit] 当前没有开放的轮次"
-
-# skip-once 的输出模板；%d 处填实际改写的状态文件个数。
-SKIP_ONCE_MESSAGE = "[doc-kit] 已对 %d 个开放轮次跳过进度守卫"
-
-# guard-on 的输出模板；%d 处填实际改写的状态文件个数。
-GUARD_ON_MESSAGE = "[doc-kit] 已对 %d 个开放轮次恢复进度守卫"
+# 以下同样是 0.4.0 的兼容别名，取值来自消息目录的 zh 版本。
+POST_TOOL_PREFIX = messages.t("hooks.post_tool_prefix", "zh")
+NEW_DOC_REMINDER = messages.t("hooks.new_doc_reminder", "zh")
+NO_OPEN_TURNS = messages.t("hooks.no_open_turns", "zh")
+# 旧模板用 %d，命名占位换回后仍可直接 `% count`。
+SKIP_ONCE_MESSAGE = messages.t("hooks.skip_once", "zh").replace("%(count)d", "%d")
+GUARD_ON_MESSAGE = messages.t("hooks.guard_on", "zh").replace("%(count)d", "%d")
 
 # 写进目标项目 settings.json 的五条钩子事件：(事件名, matcher 或 None,
 # 子命令, 超时秒)。matcher 为 None 的事件不带 matcher 键；元组顺序就是
@@ -259,7 +257,7 @@ def hook_settings(python_cmd: Optional[str] = None) -> dict:
     异常：`ValueError` —— `python_cmd` 为空串或纯空白
     """
     if python_cmd is not None and not python_cmd.strip():
-        raise ValueError("python_cmd 不能为空；要使用 shell form 请传 None")
+        raise ValueError(messages.t("hooks.python_cmd_required", doc_common.DEFAULT_LANGUAGE))
     hooks = {}
     parts = split_python_cmd(python_cmd) if python_cmd is not None else []
     for event, matcher, subcommand, timeout in HOOK_EVENTS:
@@ -846,7 +844,7 @@ def changed_set(project_root: str, state: dict, config: dict) -> list:
     return kept
 
 
-def _block_reason(project_root: str, changed: list) -> str:
+def _block_reason(project_root: str, changed: list, language=doc_common.DEFAULT_LANGUAGE) -> str:
     """构造 stop 拦截时回给 Claude 的 `reason` 文字。
 
     第一行报变更集大小；其下列出最多 10 个相对路径，超过 10 个时追加一行
@@ -856,16 +854,16 @@ def _block_reason(project_root: str, changed: list) -> str:
 
     参数：project_root —— 项目根目录
     参数：changed      —— `changed_set` 的结果（非空）
+    参数：language     —— 提示文字的语言
     返回：str，多行提示文本（不含结尾换行）
     """
-    lines = ["[doc-kit] 本轮改了 %d 个文件，还没有同步到进度记忆：" % len(changed)]
+    lines = [messages.t("hooks.stop.header", language, count=len(changed))]
     lines.extend("  " + relative(project_root, path) for path in changed[:10])
     if len(changed) > 10:
-        lines.append("  …（等 %d 个）" % len(changed))
-    lines.append("收尾前把本轮进展写入进度记忆：重写「正在执行」，"
-                 "在「已执行」顶部新增一条（可用 /doc-sync）。")
-    lines.append("用户已说明这是临时任务 → 执行 `%s %s skip-once` 后即可结束。"
-                 % (sys.executable, os.path.abspath(__file__)))
+        lines.append(messages.t("hooks.stop.more", language, count=len(changed)))
+    lines.append(messages.t("hooks.stop.instructions", language))
+    lines.append(messages.t("hooks.stop.temp_hint", language,
+                            python=sys.executable, script=os.path.abspath(__file__)))
     return "\n".join(lines)
 
 
@@ -967,12 +965,13 @@ def _prompt_submit(project_root: str, config: dict, payload: dict) -> tuple:
         state["session_id"] = session_id
         save_state(state)
 
+    language = doc_common.language_of(config)
     reminders = []
     if hit_temp:
-        reminders.append(TEMP_REMINDER)
+        reminders.append(messages.t("hooks.temp_reminder", language))
     if hit_ctx:
         progress = relative(project_root, progress_path(project_root, config))
-        reminders.append(CONTEXT_REMINDER % progress)
+        reminders.append(messages.t("hooks.context_reminder", language, path=progress))
     return (0, "\n".join(reminders), "")
 
 
@@ -1014,6 +1013,27 @@ def _selftest() -> tuple:
     return (0, line, "")
 
 
+# 「正在执行」正文里任务文档路径的形态：任意一串非空白/标点字符后接 `tasks/`，
+# 以 `.md` 结尾。中英文项目共用；`任务列表/` 只是中文项目路径的一段。
+_TASK_DOC_RE = re.compile(
+    r"[^\s`'\"()（）<>，,；;：:]+/tasks/[^\s`'\"()（）<>，,；;：:]+?\.md")
+
+
+def _task_doc_from_text(text: str) -> Optional[str]:
+    """从「正在执行」正文里找出任务文档的相对路径。
+
+    只认包含 `tasks/` 一段、以 `.md` 结尾的路径；取第一个匹配。路径外面
+    常用的反引号与括号不在匹配范围内，因此返回值可以直接展示。
+
+    参数：text —— 进度记忆正文（可以是 None/空串）
+    返回：str | None，任务文档路径；找不到时为 None
+    """
+    if not text:
+        return None
+    match = _TASK_DOC_RE.search(text)
+    return match.group(0) if match else None
+
+
 def _session_start(project_root: str, config: dict) -> tuple:
     """session-start：注入「恢复工作时先读进度记忆」的提示与「正在执行」摘要。
 
@@ -1029,9 +1049,21 @@ def _session_start(project_root: str, config: dict) -> tuple:
     返回：tuple，`(0, 输出文本, "")`
     """
     path = progress_path(project_root, config)
+    profile = _profile(config)
+    language = doc_common.language_of(config)
     # 「正在执行」按剖面取第一个进度章节：中文「正在执行」、英文 "In progress"。
-    active_title = _profile(config)["progress_chapters"][0]
-    lines = ["[doc-kit] 恢复工作时先读进度记忆的「正在执行」：" + relative(project_root, path)]
+    active_title = profile["progress_chapters"][0]
+    lines = [messages.t("hooks.session_start.first", language,
+                        path=relative(project_root, path))]
+    # 第二行是固定指针：用户设定在哪、当前任务文档在哪。任务文档从「正在执行」
+    # 正文里的 tasks/*.md 路径提取；提取不到时指向进度记忆本身。
+    text_for_task = doc_common.read_text(path)
+    task = _task_doc_from_text(text_for_task) if text_for_task else None
+    lines.append(messages.t(
+        "hooks.session_start.pointer", language,
+        memory=relative(project_root, memory_path(project_root, config)),
+        chapter=profile["experience_chapters"][3],
+        task=task or messages.t("hooks.session_start.no_task", language)))
     text = doc_common.read_text(path)
     if text is not None:
         body = doc_lint.section_body(text, active_title)
@@ -1069,11 +1101,11 @@ def _pre_compact(project_root: str, config: dict) -> tuple:
     text = config.get("pre_compact_text")
     if not isinstance(text, str):
         text = ""
-    paths = "记忆文件：%s、%s、%s" % (
-        relative(project_root, draft_path(project_root, config)),
-        relative(project_root, progress_path(project_root, config)),
-        relative(project_root, memory_path(project_root, config)),
-    )
+    paths = messages.t(
+        "hooks.pre_compact.paths", doc_common.language_of(config),
+        draft=relative(project_root, draft_path(project_root, config)),
+        progress=relative(project_root, progress_path(project_root, config)),
+        memory=relative(project_root, memory_path(project_root, config)))
     return (0, text + "\n" + paths + "\n", "")
 
 
@@ -1214,14 +1246,15 @@ def _post_tool(payload: dict) -> tuple:
     response = payload.get("tool_response")
     response_type = response.get("type") if isinstance(response, dict) else None
 
+    language = doc_common.language_of(config)
     lines = []
     for finding in errors:
         if (unlinked and finding.get("rule") == "I01"
                 and finding.get("file") == rel and response_type == "create"):
-            lines.append(NEW_DOC_REMINDER)
+            lines.append(messages.t("hooks.new_doc_reminder", language))
         else:
             lines.append(format_finding(finding))
-    return (2, "", POST_TOOL_PREFIX + "\n".join(lines))
+    return (2, "", messages.t("hooks.post_tool_prefix", language) + "\n".join(lines))
 
 
 def _stop(payload: dict) -> tuple:
@@ -1297,12 +1330,13 @@ def _stop(payload: dict) -> tuple:
         blocks = 0
     if blocks >= max_blocks:
         close_turn(session_id)
-        message = {"systemMessage": "本轮有 %d 个文件的改动没有同步到进度记忆" % len(changed)}
+        message = {"systemMessage": messages.t(
+            "hooks.stop.max_blocks", doc_common.language_of(config), count=len(changed))}
         return (0, json.dumps(message, ensure_ascii=False), "")
 
     state["blocks"] = blocks + 1
     save_state(state)
-    decision = {"decision": "block", "reason": _block_reason(project_root, changed)}
+    decision = {"decision": "block", "reason": _block_reason(project_root, changed, doc_common.language_of(config))}
     return (0, json.dumps(decision, ensure_ascii=False), "")
 
 
@@ -1366,10 +1400,14 @@ def _set_temp_mode(temp_mode: bool) -> tuple:
     返回：tuple，`(0, 提示文本, "")`；退出码恒为 0
     """
     count = _update_open_turns(temp_mode)
+    # 这两条是人工命令，输入里没有配置；按当前目录解析项目来取语言，
+    # 解析不到（不在项目里、配置坏了）时用默认语言。
+    resolved = resolve_project(_cwd())
+    language = doc_common.language_of(resolved[1]) if resolved else doc_common.DEFAULT_LANGUAGE
     if count == 0:
-        return (0, NO_OPEN_TURNS, "")
-    message = SKIP_ONCE_MESSAGE if temp_mode else GUARD_ON_MESSAGE
-    return (0, message % count, "")
+        return (0, messages.t("hooks.no_open_turns", language), "")
+    key = "hooks.skip_once" if temp_mode else "hooks.guard_on"
+    return (0, messages.t(key, language, count=count), "")
 
 
 def handle(name: str, payload: dict) -> tuple:
@@ -1485,7 +1523,8 @@ def _usage() -> str:
 
     返回：str，列出全部子命令的用法文本（以换行结尾）
     """
-    return "用法：python3 doc_hooks.py <子命令>；子命令：" + " / ".join(SUBCOMMANDS) + "\n"
+    return messages.t("hooks.cli.usage", doc_common.DEFAULT_LANGUAGE,
+                      commands=" / ".join(SUBCOMMANDS)) + "\n"
 
 
 def main(argv=None) -> int:
