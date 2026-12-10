@@ -346,6 +346,7 @@ class TestWriteAndBackup(SettingsCase):
             self.assertEqual(fh.read(), "甲\r\n乙\n".encode("utf-8"))            # 换行不转换
         self.assertEqual(os.listdir(os.path.dirname(self.path)), ["settings.json"])   # 不留临时文件
 
+    @unittest.skipIf(os.name == "nt", "Windows 没有 POSIX 权限位")
     def test_atomic_write_keeps_existing_mode(self):
         write(self.path, "旧\n")
         os.chmod(self.path, 0o640)

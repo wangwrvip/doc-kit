@@ -1888,14 +1888,14 @@ def staged_docs(project_root, config=None, language=doc_common.DEFAULT_LANGUAGE)
                                          code=code, error=err.strip()))
     if not out.strip():
         raise GitCommandError(messages.t("lint.git.toplevel_empty", language))
-    repo_root = os.path.abspath(out.strip())
+    repo_root = os.path.realpath(os.path.abspath(out.strip()))
     code, out, err = git_output(project_root, "diff", "--cached", "--name-only", "-z")
     if code != 0:
         raise GitCommandError(messages.t("lint.git.diff_failed", language,
                                          code=code, error=err.strip()))
     if config is None:
         config = doc_common.load_config(project_root)
-    docs_root = doc_common.docs_root(project_root, config)
+    docs_root = os.path.realpath(doc_common.docs_root(project_root, config))
     found = []
     for rel in out.split("\x00"):
         if not rel or not rel.endswith(".md"):

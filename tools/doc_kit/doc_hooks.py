@@ -467,6 +467,10 @@ def relative(project_root: str, path: str) -> str:
     参数：path         —— 目标路径
     返回：str，相对项目根的 POSIX 路径，或回落到绝对 POSIX 路径
     """
+    # macOS 的 /var 与 /private/var、Windows 的短路径与长路径会让同一个
+    # 文件出现两种写法；比较前先统一成真实路径，否则「文档根下」判定会失效。
+    project_root = os.path.realpath(project_root)
+    path = os.path.realpath(path)
     rel = rel_posix(path, project_root)
     if rel is not None:
         return rel

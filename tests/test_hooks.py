@@ -27,8 +27,8 @@ POINTER = ("[doc-kit] 用户设定：docs/开发文档/记忆/经验记忆.md「
 
 
 def norm(path):
-    """比较路径之前先归一化。"""
-    return os.path.normcase(os.path.normpath(path))
+    """比较路径之前先归一化（含符号链接真实路径）。"""
+    return os.path.normcase(os.path.normpath(os.path.realpath(path)))
 
 
 def payload_for(root, **extra):
