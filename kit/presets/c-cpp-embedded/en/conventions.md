@@ -1,4 +1,4 @@
-## Comment Templates
+## Comment template
 
 Code comments are mandatory; comments are the most direct documentation of the code and should be as detailed as possible.
 
@@ -86,13 +86,13 @@ class Node {
 
 Please continue to write comments strictly according to the templates above.
 
-## Code Formatting
+## Code formatting
 
 When modifying or adding code, use the `clang-format` tool to format code files according to the project directory's `.clang-format`.
 
 Note: For the SDK and some third-party libraries, if a library contains its own `.clang-format`, use the one inside that library; if it does not, do not use `clang-format` on it.
 
-## git Commit Format
+## Git commit format
 
 1. Conditions for triggering a commit: it must be allowed by the user, or the user actively exits; automatic commits are prohibited.
 2. When the content to commit is large, commit it in batches.
@@ -108,7 +108,7 @@ Note: For the SDK and some third-party libraries, if a library contains its own 
 
 Where ':<module/task>' is optional.
 
-## Version and Update Notes
+## Version and release notes
 
 After each code modification, update the last digit of the `APP_VERSION` version number in `<version file>`, then add an `Update Notes` section in `<update notes file>` describing the contents of this change.
 

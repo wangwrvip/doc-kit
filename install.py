@@ -85,8 +85,10 @@ _REQUIRED_TOOL_FILES = ("doc_common.py", "doc_lint.py", "doc_symbols.py", "doc_h
 _REQUIRED_AGENT_FILES = ("core.md", "conventions.md", "CLAUDE.md.tmpl", "gitignore.txt")
 
 # tools/doc_kit/ 下不归安装器复制、也不登记哈希的文件：清单是安装产物，
-# 基线与具体项目相关，都不该从套件原样搬到项目里。
-_UNOWNED_TOOL_FILES = ("kit_manifest.json", "lint_baseline.json")
+# 基线与具体项目相关，都不该从套件原样搬到项目里；双语扫描的 allowlist
+# 只服务于套件自己的测试，装进目标项目没有用途。
+_UNOWNED_TOOL_FILES = ("kit_manifest.json", "lint_baseline.json",
+                       "lint_i18n_allowlist.json")
 
 # selftest 子命令标准输出的固定前缀：安装器用它判断钩子脚本真的跑起来了。
 _SELFTEST_PREFIX = "doc-kit selftest:"
@@ -191,7 +193,7 @@ def remove_block(text: str, begin: str, end: str, keep_body: bool = False) -> st
     return _splice(before, middle, after)
 
 
-def merge_h2_sections(base: str, *parts: str) -> str:
+def merge_h2_sections(base: str, *parts: str, todo: str = None) -> str:
     """按二级标题合并预设内容，只填空缺、不覆盖已有正文。
 
     结果由 base 的前言与 base 的各个二级小节组成，顺序与正文原样保留。
@@ -202,6 +204,7 @@ def merge_h2_sections(base: str, *parts: str) -> str:
 
     参数：base  —— 底稿（通常是 kit/agents/conventions.md）
     参数：parts —— 若干预设片段；同名小节以先出现的为准
+    参数：todo  —— 该语言的「待填写」占位行；None 时用中文底稿的占位
     返回：str，合并结果
     """
     if not parts:
@@ -215,7 +218,7 @@ def merge_h2_sections(base: str, *parts: str) -> str:
     preamble, sections = _h2_sections(base)
     pieces = [preamble]
     for title, title_line, body, raw in sections:
-        if title in replacements and _is_unfilled(body):
+        if title in replacements and _is_unfilled(body, todo):
             pieces.append(_replace_body(title_line, body, replacements[title]))
         else:
             pieces.append(raw)
@@ -240,6 +243,27 @@ def render_template(text: str, project_name: str, docs_root: str) -> str:
                 .replace("{{DOCS_ROOT}}", docs_root))
 
 
+def claude_ref_body(kit_root: str = KIT_ROOT,
+                    language: str = doc_common.DEFAULT_LANGUAGE) -> str:
+    """读取该语言的 CLAUDE.md 引用块正文。
+
+    正文放在 `kit/agents/<语言>/claude-ref.md`：中文块与 `CLAUDE_REF_BODY`
+    常量逐字一致，英文块是它的等义翻译。读不到时回落到中文常量，保证安装
+    不会因为缺一个模板而中止。
+
+    参数：kit_root —— 套件根，默认本文件所在目录
+    参数：language —— 语言代码
+    返回：str，引用块正文（未渲染）
+    """
+    rel = kit_source_path("kit/agents/claude-ref.md", language)
+    path = os.path.join(kit_root, *rel.split("/"))
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except (OSError, UnicodeError):
+        return CLAUDE_REF_BODY
+
+
 def build_conventions(presets, kit_root: str = KIT_ROOT,
                       language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """用约定底稿与各预设的约定片段生成项目约定正文（未渲染）。
@@ -258,7 +282,8 @@ def build_conventions(presets, kit_root: str = KIT_ROOT,
     for name in presets:
         rel = kit_source_path("kit/presets/%s/conventions.md" % name, language)
         fragments.append(_read_text(os.path.join(kit_root, *rel.split("/"))))
-    return merge_h2_sections(base, *fragments)
+    return merge_h2_sections(base, *fragments,
+                             todo=messages.t("install.todo", language))
 
 
 def build_claude_skeleton(presets, kit_root: str = KIT_ROOT,
@@ -1814,14 +1839,15 @@ def _h2_sections(text: str):
     return preamble, sections
 
 
-def _is_unfilled(body: str) -> bool:
+def _is_unfilled(body: str, todo: str = None) -> bool:
     """判断小节正文是不是还没填写：只有空白，或只有一行 TODO 占位。
 
     参数：body —— 小节正文
+    参数：todo —— 该语言的「待填写」占位行；None 时用中文占位
     返回：bool，未填写为 True
     """
     text = body.strip()
-    return not text or text == _TODO
+    return not text or text == (todo or _TODO)
 
 
 def _replace_body(title_line: str, old_body: str, new_body: str) -> str:
@@ -2336,7 +2362,8 @@ def run_install(args) -> int:
     claude_skeleton = render_template(build_claude_skeleton(presets, language=language),
                                       project_name, effective_docs_root)
     claude_existing = read_raw(os.path.join(target, "CLAUDE.md"), language)
-    claude_updated = update_claude_md(claude_existing, CLAUDE_REF_BODY, claude_skeleton, is_upgrade, language)
+    claude_updated = update_claude_md(claude_existing, claude_ref_body(language=language),
+                     claude_skeleton, is_upgrade, language)
     label, category = _update_action(claude_existing, claude_updated, CLAUDE_BEGIN, CLAUDE_END,
                                      L("new"), L("replace_ref"), L("insert_ref"), L("skip"))
     plan.add(label, "CLAUDE.md", category,

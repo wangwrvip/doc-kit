@@ -1,4 +1,4 @@
-## Platform Execution Conventions
+## Platform rules
 
 If this environment is Windows + PowerShell, all commands must follow the rules below; applying Bash/CMD syntax is prohibited.
 

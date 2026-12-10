@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "description": "运行时字符串允许保留 CJK 的逐值清单；每条必须有理由，代码里不再出现时测试会要求删除。",
+  "entries": [
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "**/草稿本.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "**/证据/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；用户在本会话里给出的设定与纠正。压缩后恢复工作时先读进度记忆的「正在执行」。",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "_模板",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "docs/开发文档",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "docs/开发文档/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "上下文不够",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "上下文不足",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "上下文快满",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "上下文要溢出",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "不记进度",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "临时任务",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "主题路由表",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "代码检查/index.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "代码检查/src/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "代码检查/src/_模板_代码检查.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/index.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/res/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/tasks/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/tasks/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "使用说明",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "依据",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "再评估",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "决策项汇总",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "判据",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "前提",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "反例",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "否则",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "已执行",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "概要设计.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "正在执行",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试记录/README.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试记录/测试报告.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试记录/测试日志.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试记录/用例执行记录.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试记录/缺陷与异常.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试记录/证据/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "用户设定",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "目录索引",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "规范/*.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "规范/代码规范.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "规范/文档审核.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "触发条件",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "计划执行",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "记忆/经验记忆.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "记忆/草稿本.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "记忆/进度记忆.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "详细设计/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "详细设计/_模板_模块README.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "详细设计/测试设计/README.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "资料/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "资料/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "适用条件",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "错误修正/index.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "错误修正/list/**",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "错误修正/list/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "错误修正/res/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "<子命令>",
+      "reason": "钩子命令模板里的技术占位符，不属于面向用户的文案"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "P=\"${CLAUDE_PROJECT_DIR}/tools/doc_kit/doc_hooks.py\"; [ -f \"$P\" ] || exit 0; V='import sys; sys.exit(sys.version_info[0] != 3)'; if python3 -c \"$V\" </dev/null >/dev/null 2>&1; then exec python3 \"$P\" <子命令>; elif python -c \"$V\" </dev/null >/dev/null 2>&1; then exec python \"$P\" <子命令>; elif py -3 -c \"$V\" </dev/null >/dev/null 2>&1; then exec py -3 \"$P\" <子命令>; fi; exit 0",
+      "reason": "钩子命令模板里的技术占位符，不属于面向用户的文案"
+    },
+    {
+      "file": "install.py",
+      "value": "<!-- TODO(doc-init) -->待填写",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
+      "file": "install.py",
+      "value": "@AGENTS.md\n\n> 上面一行把 `AGENTS.md` 的规则引进本文件；这个块由 doc-kit 维护，安装后不再改动。下面是这个项目自己的补充内容。\n",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
+      "file": "install.py",
+      "value": "{{文档根}}",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
+      "file": "install.py",
+      "value": "{{项目名}}",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    }
+  ]
+}

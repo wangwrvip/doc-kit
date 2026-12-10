@@ -415,6 +415,22 @@ class TestEnglishAssets(unittest.TestCase):
             for rel in en:
                 self.assertFalse(self.CJK_RE.search(read(os.path.join(KIT, rel))), rel)
 
+    def test_presets_fill_english_conventions(self):
+        """英文约定底稿的 To be filled 也要被预设正文替换，不能整块留在 TODO。"""
+        text = install.build_conventions(["c-cpp-embedded"], language="en")
+        # 预设提供的四节必须被填上；底稿里没有预设片段的章节保留占位。
+        for title in ("Comment template", "Code formatting", "Git commit format",
+                      "Version and release notes"):
+            section = text.split("## " + title, 1)[1].split("\n## ", 1)[0]
+            self.assertNotIn("To be filled", section, title)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", text))
+
+    def test_claude_reference_body_follows_language(self):
+        self.assertEqual(install.claude_ref_body(language="zh"), install.CLAUDE_REF_BODY)
+        en = install.claude_ref_body(language="en")
+        self.assertIn("@AGENTS.md", en)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", en))
+
     def test_render_template_accepts_both_aliases(self):
         text = install.render_template(
             "{{PROJECT_NAME}}|{{DOCS_ROOT}}|{{项目名}}|{{文档根}}", "proj", "docs")

@@ -433,6 +433,9 @@ MESSAGES = {
         "en": "Skip prompts: use defaults for optional deps and conflicts "
               "(install superpowers if missing)"},
     "install.answer.yes": {"zh": "是", "en": "yes"},
+    "install.todo": {
+        "zh": "<!-- TODO(doc-init) -->待填写",
+        "en": "<!-- TODO(doc-init) -->To be filled"},
     "install.label.new": {"zh": "新建", "en": "create"},
     "install.label.replace_block": {"zh": "替换受管块", "en": "replace managed block"},
     "install.label.append_block": {"zh": "追加受管块", "en": "append managed block"},
