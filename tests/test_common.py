@@ -268,3 +268,109 @@ class TestCompat(unittest.TestCase):
                 src = fh.read()
             with self.subTest(os.path.relpath(path, kitpath.KIT_ROOT)):
                 ast.parse(src, filename=path, feature_version=(3, 8))
+
+
+# 中文剖面的冻结值：迁移前的常量与文案逐字复制，任何一项改动都必须先改本表。
+ZH_EXPECTED = {
+    "docs_root": "docs/开发文档",
+    "template_prefix": "_模板",
+    "memory_experience": "记忆/经验记忆.md",
+    "memory_progress": "记忆/进度记忆.md",
+    "memory_scratch": "记忆/草稿本.md",
+    "index_title": "目录索引", "routing_title": "主题路由表",
+    "decision_title": "决策项汇总", "completed_title": "已执行",
+    "experience_chapters": ("使用说明", "目录索引", "主题路由表", "用户设定"),
+    "progress_chapters": ("正在执行", "计划执行", "已执行"),
+}
+# 英文骨架的 24 条路径：设计附录 B 的逐字映射，顺序与中文骨架一一对应。
+EN_SKELETON = (
+    "index.md", "overview-design.md", "memory/experience.md", "memory/progress.md",
+    "memory/scratchpad.md", "detailed-design/_template_module-README.md",
+    "detailed-design/test-design/README.md", "code-review/index.md",
+    "code-review/src/_template_code-review.md", "tasks/index.md", "tasks/list/.gitkeep",
+    "tasks/res/.gitkeep", "bug-fixes/index.md", "bug-fixes/list/.gitkeep",
+    "bug-fixes/res/.gitkeep", "standards/doc-review.md", "standards/coding-standards.md",
+    "test-records/README.md", "test-records/test-log.md", "test-records/case-execution.md",
+    "test-records/defects.md", "test-records/report.md", "test-records/evidence/.gitkeep",
+    "references/.gitkeep",
+)
+
+
+class TestLanguageProfile(unittest.TestCase):
+    def test_zh_values_are_pinned(self):
+        zh = doc_common.profile("zh")
+        for key, value in ZH_EXPECTED.items():
+            self.assertEqual(zh[key], value, key)
+        self.assertEqual(zh["skeleton_files"], doc_common.SKELETON_FILES)
+        self.assertEqual(zh["builtin_excludes"], doc_common.BUILTIN_EXCLUDES)
+        self.assertEqual(zh["d01_globs"], ("概要设计.md", "详细设计/**", "规范/*.md",
+                                           "代码检查/src/**", "任务列表/tasks/**", "错误修正/list/**"))
+        self.assertEqual(zh["check_doc_glob"], "代码检查/src/**")
+        self.assertEqual(zh["memory_entry_re"].pattern, r"^- (\d{4}-\d{2}-\d{2})：")
+        self.assertEqual([r.pattern for r in zh["progress_entry_res"]],
+                         [r"^-\s*(\d+)\s*（(\d{4}-\d{2}-\d{2})）",
+                          r"^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)",
+                          r"^-\s*(\d+)：(\d{4}-\d{2}-\d{2})"])
+        # 结构之外的默认值也必须与迁移前的常量逐字一致。
+        self.assertEqual(zh["required_skeleton"],
+                         ("index.md", "记忆/经验记忆.md", "记忆/进度记忆.md"))
+        self.assertEqual(zh["memory_keywords"],
+                         ("判据", "反例", "再评估", "触发条件", "适用条件", "前提", "否则", "依据"))
+        self.assertEqual(zh["temp_keywords"], ("临时任务", "不记进度"))
+        self.assertEqual(zh["context_keywords"],
+                         ("上下文不足", "上下文不够", "上下文快满", "上下文要溢出"))
+        self.assertEqual(zh["pre_compact_text"], doc_common.DEFAULT_CONFIG["pre_compact_text"])
+
+    def test_en_paths_and_chapters_are_pinned(self):
+        en = doc_common.profile("en")
+        self.assertEqual(en["docs_root"], "docs")
+        self.assertEqual(en["skeleton_files"], EN_SKELETON)
+        self.assertEqual(en["template_prefix"], "_template")
+        self.assertEqual(en["experience_chapters"],
+                         ("How to use", "Contents", "Topic routing", "User settings"))
+        self.assertEqual(en["progress_chapters"], ("In progress", "Planned", "Completed"))
+        self.assertEqual((en["index_title"], en["routing_title"], en["decision_title"],
+                          en["completed_title"]),
+                         ("Contents", "Topic routing", "Decision log", "Completed"))
+        self.assertEqual((en["memory_experience"], en["memory_progress"], en["memory_scratch"]),
+                         ("memory/experience.md", "memory/progress.md", "memory/scratchpad.md"))
+        self.assertIn("references/**", en["builtin_excludes"])
+        self.assertIn("**/scratchpad.md", en["builtin_excludes"])
+        self.assertEqual(en["builtin_excludes"],
+                         ("**/res/**", "**/evidence/**", "references/**", "**/scratchpad.md"))
+        self.assertEqual(en["d01_globs"], ("overview-design.md", "detailed-design/**",
+                                           "standards/*.md", "code-review/src/**",
+                                           "tasks/list/**", "bug-fixes/list/**"))
+        self.assertEqual(en["check_doc_glob"], "code-review/src/**")
+        self.assertEqual(en["required_skeleton"],
+                         ("index.md", "memory/experience.md", "memory/progress.md"))
+        self.assertEqual(en["memory_entry_re"].pattern, r"^- (\d{4}-\d{2}-\d{2}):")
+        self.assertEqual([r.pattern for r in en["progress_entry_res"]],
+                         [r"^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)"])
+
+    def test_en_default_keywords_are_frozen(self):
+        en = doc_common.profile("en")
+        self.assertEqual(en["memory_keywords"],
+                         ("criteria", "counterexample", "re-evaluate", "reassess"))
+        self.assertEqual(en["temp_keywords"],
+                         ("temporary task", "one-off task", "quick task"))
+        self.assertEqual(en["context_keywords"],
+                         ("context is running out", "context low", "compact soon"))
+        self.assertEqual(en["pre_compact_text"],
+                         "Heads-up: the context is about to be compacted. "
+                         "Write the current progress back to the progress memory first.")
+
+    def test_profiles_have_same_keys_and_reject_unknown_language(self):
+        keys = set(doc_common.profile("zh"))
+        self.assertEqual(set(doc_common.profile("en")), keys)
+        with self.assertRaises(ValueError):
+            doc_common.profile("fr")
+
+    def test_language_constants_are_pinned(self):
+        self.assertEqual(doc_common.LANGUAGES, ("zh", "en"))
+        self.assertEqual(doc_common.DEFAULT_LANGUAGE, "zh")
+
+    def test_profile_returns_shallow_copy(self):
+        first = doc_common.profile("zh")
+        first["docs_root"] = "changed"
+        self.assertEqual(doc_common.profile("zh")["docs_root"], "docs/开发文档")

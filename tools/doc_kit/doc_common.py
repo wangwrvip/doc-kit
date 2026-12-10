@@ -25,6 +25,8 @@ import re
 from functools import lru_cache
 
 KIT_NAME = "doc-kit"  # 套件名，写进 AGENTS.md、配置与钩子提示
+LANGUAGES = ("zh", "en")  # 支持的语言代码；profile() 用它校验入参
+DEFAULT_LANGUAGE = "zh"  # 未指定语言时使用的剖面（中文行为保持不变）
 DEFAULT_DOCS_ROOT = "docs/开发文档"  # 文档根相对项目根的默认位置
 TOOL_DIR = "tools/doc_kit"  # 套件脚本在项目里的安装目录（相对项目根）
 CONFIG_FILE = "tools/doc_kit/config.json"  # 配置文件相对项目根的默认路径
@@ -95,6 +97,122 @@ SKELETON_FILES = (
     "测试记录/证据/.gitkeep",
     "资料/.gitkeep",
 )
+
+# 中文语言剖面：规则、钩子与安装器共用的全部语言相关取值。路径、章节名与
+# 正则必须与迁移前的常量逐字一致（测试逐项钉住）；默认关键词引用
+# DEFAULT_CONFIG，避免同一份文案出现两处来源。
+_ZH_PROFILE = {
+    "docs_root": DEFAULT_DOCS_ROOT,            # 文档根（相对项目根）
+    "skeleton_files": SKELETON_FILES,          # 24 项骨架（含 .gitkeep 占位）
+    "builtin_excludes": BUILTIN_EXCLUDES,      # 不算文档的内置排除项
+    "template_prefix": TEMPLATE_PREFIX,        # 模板文件名前缀
+    "memory_experience": "记忆/经验记忆.md",    # 经验记忆（相对文档根）
+    "memory_progress": "记忆/进度记忆.md",      # 进度记忆（相对文档根）
+    "memory_scratch": "记忆/草稿本.md",          # 草稿本（相对文档根）
+    "d01_globs": ("概要设计.md", "详细设计/**", "规范/*.md",
+                  "代码检查/src/**", "任务列表/tasks/**", "错误修正/list/**"),
+    "check_doc_glob": "代码检查/src/**",        # C01 / C02 的检查范围
+    # 缺失即 error 的骨架文档；其余骨架文档缺失只报 warning
+    "required_skeleton": ("index.md", "记忆/经验记忆.md", "记忆/进度记忆.md"),
+    "experience_chapters": ("使用说明", "目录索引", "主题路由表", "用户设定"),
+    "progress_chapters": ("正在执行", "计划执行", "已执行"),
+    "memory_entry_re": re.compile(r"^- (\d{4}-\d{2}-\d{2})："),
+    # 三条进度条目正则，顺序即匹配优先级：全角括号统一写法、半角括号统一
+    # 写法、旧冒号写法；最后一个下标用于标记旧写法。
+    "progress_entry_res": (
+        re.compile(r"^-\s*(\d+)\s*（(\d{4}-\d{2}-\d{2})）"),
+        re.compile(r"^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)"),
+        re.compile(r"^-\s*(\d+)：(\d{4}-\d{2}-\d{2})"),
+    ),
+    "index_title": "目录索引",                  # 经验记忆的目录索引章节
+    "routing_title": "主题路由表",              # 经验记忆的主题路由表章节
+    "decision_title": "决策项汇总",             # 检查文档的决策项汇总章节
+    "completed_title": "已执行",                # 进度记忆的已执行章节
+    "memory_keywords": tuple(DEFAULT_CONFIG["memory_keywords"]),
+    "temp_keywords": tuple(DEFAULT_CONFIG["guard"]["temp_keywords"]),
+    "context_keywords": tuple(DEFAULT_CONFIG["guard"]["context_keywords"]),
+    "pre_compact_text": DEFAULT_CONFIG["pre_compact_text"],
+}
+
+# 英文语言剖面：路径与章节名逐字采用设计附录 A/B，关键词为附录冻结值。
+# 中文的模板前缀判断、排除项与正则都不适用，这里给英文的等价取值。
+_EN_PROFILE = {
+    "docs_root": "docs",
+    "skeleton_files": (
+        "index.md",
+        "overview-design.md",
+        "memory/experience.md",
+        "memory/progress.md",
+        "memory/scratchpad.md",
+        "detailed-design/_template_module-README.md",
+        "detailed-design/test-design/README.md",
+        "code-review/index.md",
+        "code-review/src/_template_code-review.md",
+        "tasks/index.md",
+        "tasks/list/.gitkeep",
+        "tasks/res/.gitkeep",
+        "bug-fixes/index.md",
+        "bug-fixes/list/.gitkeep",
+        "bug-fixes/res/.gitkeep",
+        "standards/doc-review.md",
+        "standards/coding-standards.md",
+        "test-records/README.md",
+        "test-records/test-log.md",
+        "test-records/case-execution.md",
+        "test-records/defects.md",
+        "test-records/report.md",
+        "test-records/evidence/.gitkeep",
+        "references/.gitkeep",
+    ),
+    "builtin_excludes": ("**/res/**", "**/evidence/**", "references/**",
+                         "**/scratchpad.md"),
+    "template_prefix": "_template",
+    "memory_experience": "memory/experience.md",
+    "memory_progress": "memory/progress.md",
+    "memory_scratch": "memory/scratchpad.md",
+    "d01_globs": ("overview-design.md", "detailed-design/**", "standards/*.md",
+                  "code-review/src/**", "tasks/list/**", "bug-fixes/list/**"),
+    "check_doc_glob": "code-review/src/**",
+    "required_skeleton": ("index.md", "memory/experience.md", "memory/progress.md"),
+    "experience_chapters": ("How to use", "Contents", "Topic routing", "User settings"),
+    "progress_chapters": ("In progress", "Planned", "Completed"),
+    "memory_entry_re": re.compile(r"^- (\d{4}-\d{2}-\d{2}):"),
+    # 英文只有半角括号的统一写法；条目格式以 `- 5 (2026-12-10)` 为例。
+    "progress_entry_res": (
+        re.compile(r"^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)"),
+    ),
+    "index_title": "Contents",
+    "routing_title": "Topic routing",
+    "decision_title": "Decision log",
+    "completed_title": "Completed",
+    "memory_keywords": ("criteria", "counterexample", "re-evaluate", "reassess"),
+    "temp_keywords": ("temporary task", "one-off task", "quick task"),
+    "context_keywords": ("context is running out", "context low", "compact soon"),
+    "pre_compact_text": "Heads-up: the context is about to be compacted. "
+                        "Write the current progress back to the progress memory first.",
+}
+
+# 语言代码 -> 剖面。profile() 只从这里取，不在函数里写分支。
+_PROFILES = {"zh": _ZH_PROFILE, "en": _EN_PROFILE}
+
+
+def profile(language: str = DEFAULT_LANGUAGE) -> dict:
+    """返回指定语言的语言剖面（浅拷贝）。
+
+    剖面是一个普通字典，集中存放规则、钩子与安装器要用的全部语言相关取值：
+    文档根、骨架路径、排除项、模板前缀、三个记忆文件、各类文档范围、章节名、
+    条目正则、索引标题与默认关键词。中文剖面与迁移前的常量逐字一致；英文
+    剖面按设计附录 A/B 冻结。返回值是浅拷贝，改顶层键不会污染模块内的剖面；
+    值本身都是字符串、元组或已编译的正则，可以放心传阅。
+
+    参数：language —— 语言代码，取 LANGUAGES 之一；默认 DEFAULT_LANGUAGE（zh）
+    返回：dict，该语言的完整剖面，键集合在所有语言间相同
+    抛出：ValueError —— language 不在 LANGUAGES 里
+    """
+    if language not in LANGUAGES:
+        raise ValueError("未知的语言：%s（可选：%s）"
+                         % (language, "、".join(LANGUAGES)))
+    return dict(_PROFILES[language])
 
 
 class ConfigError(Exception):
