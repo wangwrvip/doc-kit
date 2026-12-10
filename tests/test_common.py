@@ -376,6 +376,21 @@ class TestLanguageProfile(unittest.TestCase):
         self.assertEqual(doc_common.profile("zh")["docs_root"], "docs/开发文档")
 
 
+class TestKitpathLanguageFixtures(unittest.TestCase):
+    """测试夹具按 config 的 docs_root / language 建骨架，而不是固定中文。"""
+
+    def test_make_project_uses_config_docs_root_and_language(self):
+        root = kitpath.make_project({"index.md": "# Documentation\n"},
+                                    {"language": "en", "docs_root": "docs"})
+        self.addCleanup(shutil.rmtree, root, True)
+        self.assertTrue(os.path.isfile(os.path.join(root, "docs", "index.md")))
+        # 英文骨架的 .gitkeep 占位目录建在 docs/ 下，而不是 docs/开发文档/。
+        for rel in ("tasks/list", "tasks/res", "bug-fixes/list",
+                    "test-records/evidence", "references"):
+            self.assertTrue(os.path.isdir(os.path.join(root, "docs", *rel.split("/"))), rel)
+        self.assertFalse(os.path.exists(os.path.join(root, "docs", "开发文档")))
+
+
 class TestLanguageConfig(unittest.TestCase):
     """语言相关配置：排除项、模板前缀、默认配置底稿与非法语言校验。"""
 

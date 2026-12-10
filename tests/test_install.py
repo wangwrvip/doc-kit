@@ -1538,6 +1538,18 @@ class TestAssetLanguageLayout(unittest.TestCase):
         self.assertEqual(install.kit_source_path("tools/doc_kit/doc_lint.py", "en"),
                          "tools/doc_kit/doc_lint.py")
 
+    def test_copy_kit_fake_skills_live_in_language_source(self):
+        # 夹具必须同时写目标副本与套件源：安装器从 kit/skills/zh 取源，
+        # 只写 .claude/skills 会让自举用例拿假 skill 去比真 skill。
+        base, kit = copy_kit()
+        self.addCleanup(shutil.rmtree, base, True)
+        for name in install.SKILLS:
+            with self.subTest(name):
+                copy = tpl.read(os.path.join(kit, ".claude", "skills", name, "SKILL.md"))
+                src = tpl.read(os.path.join(kit, "kit", "skills", "zh", name, "SKILL.md"))
+                self.assertEqual(copy, src)
+                self.assertIn("假的 skill", src)
+
     def test_repo_skills_copy_matches_kit_source(self):
         # `.claude/skills` 是仓库自己的安装产物；套件源在 kit/skills/zh。两者必须
         # 逐字节一致，否则安装器复制出去的内容与仓库里被检查的 skills 不是一份。
