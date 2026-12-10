@@ -2164,7 +2164,7 @@ def run_install(args) -> int:
         raise InstallerError(messages.t("install.err.target_missing", language, target=target))
 
     # 3. 读现有清单：有清单就是升级，没有就是首次安装。
-    manifest = load_manifest(target)
+    manifest = load_manifest(target, language)
     is_upgrade = manifest is not None
     manifest_files = manifest.get("files", {}) if manifest else {}
     same_as_kit = os.path.realpath(target) == os.path.realpath(KIT_ROOT)
