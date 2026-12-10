@@ -67,7 +67,7 @@ class TestCore(unittest.TestCase):
 
     def test_tools_and_hooks_chapters(self):
         text = read(CORE)
-        for name in ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit", "doc-task",
+        for name in ("doc-kit-init", "doc-kit-sync", "doc-kit-memory", "doc-kit-organize", "doc-kit-check", "doc-kit-audit", "doc-kit-task",
                      "doc_lint.py", "doc_symbols.py", "DOC_KIT_HOOKS"):
             self.assertIn(name, text)
 

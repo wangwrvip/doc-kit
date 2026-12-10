@@ -1,0 +1,88 @@
+# 更新日志
+
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循语义化版本，
+唯一来源是仓库根的 `VERSION`。更早的历史见 git 提交记录。
+
+## [Unreleased]
+
+（暂无）
+
+## [0.5.0] - 2026-12-10
+
+v1.0 的预览版，包含 A1~A5：双语资产、诊断与清理、CI 与发布工作流、许可与社区文件。
+
+### Added
+
+- 中英双语资产：`kit/**/zh` 与 `kit/**/en` 一一对应，安装器 `--language zh|en` 选择；
+  中文项目的路径与章节名保持不变。
+- `doc_lint.py` 的消息目录 `tools/doc_kit/messages.py`，lint、钩子、安装器与符号核对
+  的所有面向用户文案都从这里取，中英各一份。
+- `doc-kit status` 与 `doc-kit doctor`：只读诊断（版本、文档根、语言、钩子、遗留文件、
+  哈希与 config 一致性、钩子自检、骨架缺失），退出码 0 正常 / 1 警告 / 2 错误。
+- 升级清理：`--prune` 删除未改过的遗留文件，被项目改过的保留并警告；从预设列表移除时
+  删除仍是原文的约定章节；`--dry-run --json` 输出动作表；`--migrate-docs-root` 显式迁移
+  文档根。
+- 新增 skills：`doc-kit-i18n`（双语资产同步）、`doc-kit-triage`（lint 发现分流与基线）、
+  `doc-kit-release`（版本、CHANGELOG、tag 与发布清单）。
+- GitHub Actions 测试矩阵：ubuntu / windows / macos 各两份 Python（3.8、3.12）；
+  `v*` tag 触发的 release 工作流先校验 `VERSION`，再构建 sdist + wheel 并创建 Release。
+- 仓库社区文件：`LICENSE`（MIT）、`CONTRIBUTING.md`、`README.en.md`；README 增加
+  测试、Release、License 与 Python 版本徽章。
+- 进度守卫的 session-start 指针：恢复会话时提示「用户设定」与当前任务的位置。
+
+### Changed
+
+- **破坏性变更**：skill 目录与命令由 `doc-*` 改名为 `doc-kit-*`（例如 `/doc-sync` →
+  `/doc-kit-sync`），避免与「修改文档」的动词混淆。已装项目升级后旧目录会作为遗留文件
+  列出，用 `--prune` 删除；约定区里的 `<!-- TODO(doc-init) -->` 占位保持不变，升级仍能
+  认出「待填写」。
+- 安装器不再默认装预设，由 `doc-kit-init` 按仓库证据选择。
+- 钩子与 CLI 的输出统一 UTF-8，Windows 代码页不再导致打印中文崩溃；路径判定统一使用
+  真实路径，macOS `/private/var` 与 Windows 短长路径不再误判。
+
+### Fixed
+
+- Windows 上 Python 3.8 子进程缺 `SYSTEMROOT` 时静默退出，安装器自检误判为「解释器
+  跑不起来」。
+- 进度记忆与轮次起点落在同一文件时间戳刻度时，进度守卫把它误判成本轮已同步。
+- 清单登记过、磁盘上已不存在的遗留文件不再被反复写回清单。
+
+## [0.4.1] - 2026-12-10
+
+### Fixed
+
+- 测试基础设施收口：`tests/` 的辅助模块、场景测试台与 CI 文本断言补齐。
+
+### Changed
+
+- 版本号升到 0.4.1，为 v1.0 的 CI 与发布工作流做准备。
+
+## [0.4.0] - 2026-12-09
+
+### Changed
+
+- 安装器默认不再装预设（`c-cpp-embedded` / `windows-powershell` 需显式 `--preset`），
+  改由 `doc-kit-init` 按仓库证据询问。
+
+### Added
+
+- `doc-kit-init` 首轮访谈会说明项目实际的平台，并替换与项目不符的预设章节。
+
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- 交互式安装：检测到被项目改过的套件文件时询问是否覆盖；检测 superpowers 与 CodeGraph
+  并询问是否安装。
+
+## [0.2.0] - 2026-12-08
+
+### Added
+
+- 打包为 pip 包，提供 `doc-kit init` / `doc-kit upgrade` / `doc-kit uninstall` 命令。
+- `doc-kit-init` 改为按仓库证据访谈（平台、构建与测试、设计文档现状、历史任务），
+  平台规范不再默认 Windows/PowerShell。
+
+### Fixed
+
+- 钩子读取事件 JSON 最多等 2 秒，避免 `UserPromptSubmit` 超时挡住会话。

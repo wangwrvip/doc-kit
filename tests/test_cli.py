@@ -98,7 +98,7 @@ class TestPackagingMetadata(unittest.TestCase):
             text=True, encoding="utf-8")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertFalse(os.path.exists(os.path.join(build_lib, "doc_kit", ".claude")))
-        for rel in ("kit/skills/zh/doc-sync/SKILL.md", "kit/docs/zh/index.md",
+        for rel in ("kit/skills/zh/doc-kit-sync/SKILL.md", "kit/docs/zh/index.md",
                     "kit/agents/zh/core.md"):
             self.assertTrue(
                 os.path.isfile(os.path.join(build_lib, "doc_kit", *rel.split("/"))), rel)

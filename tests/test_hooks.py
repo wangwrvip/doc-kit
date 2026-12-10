@@ -640,7 +640,7 @@ class TestStopGuard(HookCase):
         data = json.loads(out)
         self.assertEqual(sorted(data), ["decision", "reason"])
         self.assertEqual(data["decision"], "block")
-        for needle in ("app.cpp", "「正在执行」", "「已执行」", "/doc-sync", "skip-once"):
+        for needle in ("app.cpp", "「正在执行」", "「已执行」", "/doc-kit-sync", "skip-once"):
             self.assertIn(needle, data["reason"])
         code, out, err = self.stop(now=t0 + 6)                              # 第二次：放行，给用户一条提示
         self.assertEqual((code, err), (0, ""))

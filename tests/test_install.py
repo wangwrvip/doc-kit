@@ -44,9 +44,10 @@ class TestConstants(unittest.TestCase):
                           "<!-- doc-kit:claude begin -->", "<!-- doc-kit:claude end -->"])
         self.assertEqual((install.GIT_BEGIN, install.GIT_END), ("# >>> doc-kit begin >>>", "# <<< doc-kit end <<<"))
         self.assertEqual(install.PRESET_RULES_MARKER, "<!-- doc-kit:preset-check-rules -->")
-        self.assertEqual(install.SKILLS, ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check",
-                                          "doc-audit", "doc-task", "doc-i18n",
-                        "doc-triage"))
+        self.assertEqual(install.SKILLS, ("doc-kit-init", "doc-kit-sync", "doc-kit-memory",
+                                          "doc-kit-organize", "doc-kit-check", "doc-kit-audit",
+                                          "doc-kit-task", "doc-kit-i18n", "doc-kit-triage",
+                                          "doc-kit-release"))
         self.assertEqual(install.PRESETS, ("c-cpp-embedded", "windows-powershell"))
         self.assertEqual(install.MANIFEST, "tools/doc_kit/kit_manifest.json")
         self.assertEqual(install.CLAUDE_REF_BODY,
@@ -429,8 +430,8 @@ class TestKitFiles(unittest.TestCase):
         owned = install.kit_owned_files(self.kit)
         self.assertEqual(owned, sorted(owned))
         for rel in ("tools/doc_kit/doc_common.py", "tools/doc_kit/doc_hooks.py", "tools/doc_kit/config.json",
-                    "tools/doc_kit/doc_symbols.json", ".claude/skills/doc-init/SKILL.md",
-                    ".claude/skills/doc-task/SKILL.md"):
+                    "tools/doc_kit/doc_symbols.json", ".claude/skills/doc-kit-init/SKILL.md",
+                    ".claude/skills/doc-kit-task/SKILL.md"):
             self.assertIn(rel, owned)
         self.assertFalse(any("manifest" in rel or "__pycache__" in rel or rel.endswith(".pyc") for rel in owned))
         self.assertFalse(any(rel.startswith("kit/") for rel in owned))
@@ -833,7 +834,7 @@ class TestPreflight(InstallCase):
         self.assertIn("不是本套件", err)
 
     def test_foreign_doc_skill_aborts_before_anything_is_written(self):
-        write(self.path(".claude/skills/doc-init/SKILL.md"), "别人的 skill\n")
+        write(self.path(".claude/skills/doc-kit-init/SKILL.md"), "别人的 skill\n")
         before = tree(self.target)
         code, _, err = self.install()
         self.assertEqual((code, tree(self.target)), (2, before))
@@ -998,7 +999,7 @@ class TestFreshInstall(InstallCase):
         for rel in doc_common.SKELETON_FILES:
             self.assertIn("docs/开发文档/" + rel, snapshot)
         self.assertEqual(self.json("tools/doc_kit/doc_symbols.json"), {"rules": []})
-        self.assertIn("/doc-init", out)
+        self.assertIn("/doc-kit-init", out)
 
     def test_manifest(self):
         self.assertEqual(self.install()[0], 0)
@@ -1115,7 +1116,7 @@ class TestIdempotent(InstallCase):
     def test_dry_run_prints_the_plan_and_writes_nothing(self):
         code, out, _ = self.install("--dry-run")
         self.assertEqual((code, tree(self.target)), (0, {}))
-        for rel in ("tools/doc_kit/doc_lint.py", ".claude/skills/doc-init/SKILL.md", "AGENTS.md", "CLAUDE.md",
+        for rel in ("tools/doc_kit/doc_lint.py", ".claude/skills/doc-kit-init/SKILL.md", "AGENTS.md", "CLAUDE.md",
                     ".gitignore", ".claude/settings.json", "docs/开发文档/index.md", "tools/doc_kit/config.json"):
             self.assertIn(rel, out)
 
@@ -1176,6 +1177,21 @@ class TestDiagnostics(InstallCase):
         self.assertFalse(os.path.exists(clean))
         self.assertTrue(os.path.exists(dirty))
         self.assertIn("obsolete_dirty.py", err)
+
+    def test_missing_leftovers_are_dropped_from_the_manifest(self):
+        """清单登记过、磁盘上已经不存在的遗留项不再保留登记。
+
+        skill 改名后旧目录会整体消失；如果还把它们写回清单，`status` 会永远
+        报一条不存在的遗留文件。
+        """
+        self.assertEqual(self.install()[0], 0)
+        rel = "tools/doc_kit/gone.py"
+        manifest = self.json("tools/doc_kit/kit_manifest.json")
+        manifest["files"][rel] = "0" * 64
+        with open(self.path("tools/doc_kit/kit_manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh, ensure_ascii=False)
+        self.assertEqual(self.install()[0], 0)
+        self.assertNotIn(rel, self.json("tools/doc_kit/kit_manifest.json")["files"])
 
     def test_removing_a_preset_drops_its_unchanged_sections(self):
         self.assertEqual(self.install("--preset", "c-cpp-embedded")[0], 0)
@@ -1407,7 +1423,7 @@ class TestHookChoices(InstallCase):
 class TestKeepWhatTheProjectChanged(InstallCase):
     def test_modified_skill_is_kept_reported_and_overwritten_only_with_force(self):
         self.assertEqual(self.install()[0], 0)
-        rel = ".claude/skills/doc-sync/SKILL.md"
+        rel = ".claude/skills/doc-kit-sync/SKILL.md"
         write(self.path(rel), tpl.read(self.path(rel)) + "\n项目自己补充的说明。\n")
         source_rel = install.kit_source_path(rel, "zh")
         source = os.path.join(self.kit, *source_rel.split("/"))
@@ -1533,7 +1549,7 @@ class TestUninstall(InstallCase):
 
     def test_modified_files_are_kept_until_force(self):
         self.assertEqual(self.install()[0], 0)
-        kept = (".claude/skills/doc-sync/SKILL.md", "tools/doc_kit/doc_lint.py")
+        kept = (".claude/skills/doc-kit-sync/SKILL.md", "tools/doc_kit/doc_lint.py")
         for rel in kept:
             write(self.path(rel), tpl.read(self.path(rel)) + "\n# 项目改过\n")
         code, out, _ = self.uninstall()
@@ -1556,7 +1572,7 @@ class TestUninstall(InstallCase):
         self.assertEqual(self.uninstall()[0], 0)
         agents = self.text("AGENTS.md")
         self.assertEqual(tpl.h2(agents), tpl.CONVENTION_SECTIONS)            # 没填过的约定区也留着
-        # 默认不装预设：七个约定小节都还是 TODO（由 doc-init 按证据填）
+        # 默认不装预设：七个约定小节都还是 TODO（由 doc-kit-init 按证据填）
         self.assertEqual(agents.count("<!-- TODO(doc-init) -->"), len(tpl.CONVENTION_SECTIONS))
 
     def test_dry_run_is_rejected(self):
@@ -1619,15 +1635,16 @@ class TestUninstall(InstallCase):
 # 迁移到按语言分目录之前，kit_owned_files() 的完整目标路径清单。目标项目里的
 # 路径不能因为资产换位置而变化，这份快照就是「清单键零漂移」的判据。
 TARGET_SNAPSHOT = [
-    ".claude/skills/doc-audit/SKILL.md",
-    ".claude/skills/doc-check/SKILL.md",
-    ".claude/skills/doc-i18n/SKILL.md",
-    ".claude/skills/doc-init/SKILL.md",
-    ".claude/skills/doc-memory/SKILL.md",
-    ".claude/skills/doc-organize/SKILL.md",
-    ".claude/skills/doc-sync/SKILL.md",
-    ".claude/skills/doc-task/SKILL.md",
-    ".claude/skills/doc-triage/SKILL.md",
+    ".claude/skills/doc-kit-audit/SKILL.md",
+    ".claude/skills/doc-kit-check/SKILL.md",
+    ".claude/skills/doc-kit-i18n/SKILL.md",
+    ".claude/skills/doc-kit-init/SKILL.md",
+    ".claude/skills/doc-kit-memory/SKILL.md",
+    ".claude/skills/doc-kit-organize/SKILL.md",
+    ".claude/skills/doc-kit-release/SKILL.md",
+    ".claude/skills/doc-kit-sync/SKILL.md",
+    ".claude/skills/doc-kit-task/SKILL.md",
+    ".claude/skills/doc-kit-triage/SKILL.md",
     "tools/doc_kit/config.json",
     "tools/doc_kit/doc_common.py",
     "tools/doc_kit/doc_hooks.py",
@@ -1689,8 +1706,8 @@ class TestAssetLanguageLayout(unittest.TestCase):
         self.assertEqual(install.kit_owned_files(), TARGET_SNAPSHOT)
 
     def test_kit_source_path_maps_every_asset_kind(self):
-        self.assertEqual(install.kit_source_path(".claude/skills/doc-sync/SKILL.md", "zh"),
-                         "kit/skills/zh/doc-sync/SKILL.md")
+        self.assertEqual(install.kit_source_path(".claude/skills/doc-kit-sync/SKILL.md", "zh"),
+                         "kit/skills/zh/doc-kit-sync/SKILL.md")
         self.assertEqual(install.kit_source_path("kit/agents/core.md", "en"),
                          "kit/agents/en/core.md")
         self.assertEqual(install.kit_source_path("kit/docs/index.md", "zh"),

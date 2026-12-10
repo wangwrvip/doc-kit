@@ -29,7 +29,7 @@ class TestReadme(unittest.TestCase):
 
     def test_install_options_and_switches_are_documented(self):
         for needle in ("python3 install.py --target", "--hooks off", "--settings local", "--python-cmd",
-                       "--uninstall", "DOC_KIT_HOOKS", "/doc-init"):
+                       "--uninstall", "DOC_KIT_HOOKS", "/doc-kit-init"):
             self.assertIn(needle, self.text)
 
     def test_unverified_things_are_stated(self):

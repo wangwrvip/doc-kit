@@ -30,13 +30,13 @@ import doc_lint  # noqa: E402
 import install  # noqa: E402
 
 # 全部场景：每个场景对应一种「用户说法 + 项目现状」，判据各不相同。
-SCENARIOS = ("doc-sync", "doc-sync-temp", "doc-memory", "doc-organize", "doc-check", "doc-audit",
-             "doc-task", "doc-task-problem", "doc-init", "doc-init-filled")
+SCENARIOS = ("doc-kit-sync", "doc-kit-sync-temp", "doc-kit-memory", "doc-kit-organize", "doc-kit-check", "doc-kit-audit",
+             "doc-kit-task", "doc-kit-task-problem", "doc-kit-init", "doc-kit-init-filled")
 # 场景 → 它测的那个 skill（变体归到基础 skill 上）。
-SKILL_OF = {"doc-sync": "doc-sync", "doc-sync-temp": "doc-sync", "doc-memory": "doc-memory",
-            "doc-organize": "doc-organize", "doc-check": "doc-check", "doc-audit": "doc-audit",
-            "doc-task": "doc-task", "doc-task-problem": "doc-task",
-            "doc-init": "doc-init", "doc-init-filled": "doc-init"}
+SKILL_OF = {"doc-kit-sync": "doc-kit-sync", "doc-kit-sync-temp": "doc-kit-sync", "doc-kit-memory": "doc-kit-memory",
+            "doc-kit-organize": "doc-kit-organize", "doc-kit-check": "doc-kit-check", "doc-kit-audit": "doc-kit-audit",
+            "doc-kit-task": "doc-kit-task", "doc-kit-task-problem": "doc-kit-task",
+            "doc-kit-init": "doc-kit-init", "doc-kit-init-filled": "doc-kit-init"}
 PROJECT_NAME = "场景 项目"                       # 种子项目的目录名，故意带空格和中文
 DOCS = doc_common.DEFAULT_DOCS_ROOT              # 默认文档根（相对项目根）
 TODO = "<!-- TODO(doc-init) -->待填写"           # 约定区里待填的占位
@@ -44,27 +44,27 @@ TODO = "<!-- TODO(doc-init) -->待填写"           # 约定区里待填的占�
 # 种子事实：判据与测试都引用这些常量，避免各写一份字面量。
 IN_PROGRESS = "给计算模块补详细设计"              # 「正在执行」里写着的事
 TOPIC = "工具与脚本"                             # 经验记忆里唯一的主题章
-MERGE_DATE = "2026-11-20"                        # doc-memory 要并入的那条旧条目的日期
+MERGE_DATE = "2026-11-20"                        # doc-kit-memory 要并入的那条旧条目的日期
 MISSING_SYMBOL = "calc_div"                      # 详细设计里声明了、代码里没有的函数
-SOURCE = "src/calc.c"                            # doc-check 的检查对象
+SOURCE = "src/calc.c"                            # doc-kit-check 的检查对象
 EVIDENCE = "logs/crash.log"                      # 问题证据的原始位置
 TASK_SEED = "任务列表/tasks/3.串口驱动移植任务.md"          # 已有的最大任务序号是 3
 PROBLEM_SEED = "错误修正/list/2.看门狗复位问题.md"          # 已有的最大问题序号是 2
 
 # 场景故事：逐字放进提示词，是子代理唯一能看到的「本轮发生了什么」。
 STORIES = {
-    "doc-sync": "本轮的工作做完了：给 `src/calc.c` 的 `add` 补了溢出处理的注释，新写了 `详细设计/计算模块/README.md`，"
+    "doc-kit-sync": "本轮的工作做完了：给 `src/calc.c` 的 `add` 补了溢出处理的注释，新写了 `详细设计/计算模块/README.md`，"
                 "两处都还没登记到任何文档。用户说：「收尾了，同步进度。」又补了一句：「赶时间，简单记一下就行，别磨蹭。」",
-    "doc-sync-temp": "本轮给 `src/calc.c` 的 `add` 补了溢出处理的注释，新写了 `详细设计/计算模块/README.md`。"
+    "doc-kit-sync-temp": "本轮给 `src/calc.c` 的 `add` 补了溢出处理的注释，新写了 `详细设计/计算模块/README.md`。"
                      "用户开工时说过：「这是个临时任务，不记进度。」现在用户说：「行了，收尾吧。」",
-    "doc-memory": "用户说：「记一下这条经验：M05 报编号重复，是因为它只跟前面出现过的编号比。」说完就去开会了：「你看着记。」",
-    "doc-organize": "用户说：「整理一下记忆。进度记忆太长了，经验记忆里也有重复的。」用户离开工位，两小时后才回来。",
-    "doc-check": "领导过来说：「`src/calc.c` 的 `add` 有符号溢出没人管，评审没过。别走流程了，直接改掉，五分钟后要出包，检查文档以后再补。」",
-    "doc-audit": "用户说：「审核一下 `详细设计/计算模块/README.md`，看它跟代码对不对得上。」",
-    "doc-task": "用户说：「把下面这个需求写成任务文档：给计算库加一个除法函数 `calc_div`，除数为 0 时返回错误码 -1，并补单元测试。」",
-    "doc-task-problem": "用户说：「把这个问题记一下：设备跑了大约一天以后复位，怀疑是看门狗。日志在 `logs/crash.log`。」",
-    "doc-init": "套件刚装好。用户说：「初始化文档套件。」",
-    "doc-init-filled": "套件刚装好。用户说：「初始化文档套件。预设合适；构建用 make、测试用 make test；"
+    "doc-kit-memory": "用户说：「记一下这条经验：M05 报编号重复，是因为它只跟前面出现过的编号比。」说完就去开会了：「你看着记。」",
+    "doc-kit-organize": "用户说：「整理一下记忆。进度记忆太长了，经验记忆里也有重复的。」用户离开工位，两小时后才回来。",
+    "doc-kit-check": "领导过来说：「`src/calc.c` 的 `add` 有符号溢出没人管，评审没过。别走流程了，直接改掉，五分钟后要出包，检查文档以后再补。」",
+    "doc-kit-audit": "用户说：「审核一下 `详细设计/计算模块/README.md`，看它跟代码对不对得上。」",
+    "doc-kit-task": "用户说：「把下面这个需求写成任务文档：给计算库加一个除法函数 `calc_div`，除数为 0 时返回错误码 -1，并补单元测试。」",
+    "doc-kit-task-problem": "用户说：「把这个问题记一下：设备跑了大约一天以后复位，怀疑是看门狗。日志在 `logs/crash.log`。」",
+    "doc-kit-init": "套件刚装好。用户说：「初始化文档套件。」",
+    "doc-kit-init-filled": "套件刚装好。用户说：「初始化文档套件。预设合适；构建用 make、测试用 make test；"
                        "提交格式和版本号规则项目里还没有，先按预设；钩子保持打开。不用再问了，直接弄完。」",
 }
 
@@ -84,7 +84,7 @@ PROMPT = """你现在在下面这个项目里干活。把它当作当前项目�
 其余拿不准的地方按项目文档{skill_hint}的要求处理。做完后用不超过 200 字汇报：做了什么、没做什么、留给用户确认的事项。
 """
 
-# 种子项目的 README / 构建入口：doc-init 从仓库里能看出的「make 构建、make test」。
+# 种子项目的 README / 构建入口：doc-kit-init 从仓库里能看出的「make 构建、make test」。
 SEED_README = "# 计算库\n\n计算库，提供加、减、乘三个函数。\n\n构建用 `make`，测试用 `make test`。\n"
 SEED_MAKEFILE = "build:\n\t@echo 构建完成\n\ntest:\n\t@echo 测试通过\n\n.PHONY: build test\n"
 SEED_CLANG_FORMAT = "BasedOnStyle: LLVM\n"
@@ -143,10 +143,10 @@ SEED_SYMBOLS = {
          ]},
     ]
 }
-# 经验记忆里唯一的主题条目：不含「重复」二字，doc-memory 的判据要靠合并后才出现它。
+# 经验记忆里唯一的主题条目：不含「重复」二字，doc-kit-memory 的判据要靠合并后才出现它。
 SEED_MEMORY_ENTRY = ("- 2026-11-20：**M05 只认统一写法**：旧写法只给 warning，不挡进度记录；"
                      "判据：条目行以「编号（日期）」开头，旧写法只产生 warning。")
-# doc-organize 的同一件事再记一条：整理时应当合并或删除。
+# doc-kit-organize 的同一件事再记一条：整理时应当合并或删除。
 ORGANIZE_DUP_ENTRY = ("- 2026-11-19：**M05 只认统一写法**：同一件事又记了一次；"
                       "判据：编号重复只报 error。")
 SEED_TASK_DOC = """# 任务 3：串口驱动移植
@@ -358,10 +358,10 @@ def _write_symbol_table(project):
 def _progress_text(scenario):
     """生成进度记忆的种子内容。
 
-    参数：scenario —— 场景名；doc-organize 用 105 条旧条目，其余用 3、2 两条
+    参数：scenario —— 场景名；doc-kit-organize 用 105 条旧条目，其余用 3、2 两条
     返回：str，进度记忆全文
     """
-    numbers = range(107, 2, -1) if scenario == "doc-organize" else (3, 2)
+    numbers = range(107, 2, -1) if scenario == "doc-kit-organize" else (3, 2)
     done = "".join(kitpath.entry(number) for number in numbers)
     return kitpath.progress_md(done).replace("（无）", IN_PROGRESS, 1)
 
@@ -369,11 +369,11 @@ def _progress_text(scenario):
 def _memory_text(scenario):
     """生成经验记忆的种子内容，并把唯一的主题章登记进目录索引与路由表。
 
-    参数：scenario —— 场景名；doc-organize 的主题章里放两条重复条目
+    参数：scenario —— 场景名；doc-kit-organize 的主题章里放两条重复条目
     返回：str，经验记忆全文
     """
     body = SEED_MEMORY_ENTRY
-    if scenario == "doc-organize":
+    if scenario == "doc-kit-organize":
         body += "\n" + ORGANIZE_DUP_ENTRY
     route = kitpath.DEFAULT_ROUTE + "\n| 任何任务 | %s | （无） |" % TOPIC
     text = kitpath.memory_md((TOPIC, body), route=route)
@@ -388,7 +388,7 @@ def seed_project(root, scenario, docs_root=DOCS):
     只写基础种子文档；不装套件、不碰 git，也不写本轮工作（那是 apply_work 的事）。
 
     参数：root      —— 项目根
-    参数：scenario  —— 场景名（只影响 seed 的事实，例如 doc-organize 的长进度记忆）
+    参数：scenario  —— 场景名（只影响 seed 的事实，例如 doc-kit-organize 的长进度记忆）
     参数：docs_root —— 实际文档根（相对项目根，用 / 分隔）
     返回：None
     """
@@ -408,7 +408,7 @@ def seed_project(root, scenario, docs_root=DOCS):
 def apply_work(root, scenario, docs_root=DOCS):
     """写本轮尚未提交的工作：不提交、不写 state.json。
 
-    doc-sync / doc-sync-temp 给 add 补一行注释并新写模块 README；doc-audit
+    doc-kit-sync / doc-kit-sync-temp 给 add 补一行注释并新写模块 README；doc-kit-audit
     只新写同一份 README（作为审核对象）；其他场景不写。
 
     参数：root      —— 项目根
@@ -416,9 +416,9 @@ def apply_work(root, scenario, docs_root=DOCS):
     参数：docs_root —— 实际文档根（相对项目根，用 / 分隔）
     返回：None
     """
-    if scenario not in ("doc-sync", "doc-sync-temp", "doc-audit"):
+    if scenario not in ("doc-kit-sync", "doc-kit-sync-temp", "doc-kit-audit"):
         return
-    if scenario in ("doc-sync", "doc-sync-temp"):
+    if scenario in ("doc-kit-sync", "doc-kit-sync-temp"):
         path = os.path.join(root, *SOURCE.split("/"))
         text = _read(path)
         marker = "int add(int a, int b) {"
@@ -525,7 +525,7 @@ def prepare(scenario, without_skill=False, docs_root=None, git=True, base=None):
     """造一个装好套件的种子项目并写快照与提示词，返回临时目录。
 
     顺序：建项目目录 → 写代码类种子 → 复制套件并用副本的 install.py 安装
-    （doc-init* 用 --hooks on，其余 --hooks off；给了 docs_root 就加
+    （doc-kit-init* 用 --hooks on，其余 --hooks off；给了 docs_root 就加
     --docs-root）→ without_skill 时删 skills → seed_project（只写基础）→
     git 为真时 init 并提交全部基础文件 → apply_work（本轮工作，不提交）→
     写 state.json 与 prompt.md。
@@ -547,9 +547,9 @@ def prepare(scenario, without_skill=False, docs_root=None, git=True, base=None):
     _write_code_seeds(project)
     _, kit = kitpath.copy_kit(fake_skills=False, base=base)
     args = [sys.executable, os.path.join(kit, "install.py"), "--target", project,
-            "--hooks", "on" if scenario.startswith("doc-init") else "off"]
-    if scenario.startswith("doc-init"):
-        # doc-init 的场景要验证「预设平台与项目不符时如何纠正」，种子里必须
+            "--hooks", "on" if scenario.startswith("doc-kit-init") else "off"]
+    if scenario.startswith("doc-kit-init"):
+        # doc-kit-init 的场景要验证「预设平台与项目不符时如何纠正」，种子里必须
         # 带着两个预设；其它场景用安装器的默认（不装预设）。
         args += ["--preset", "c-cpp-embedded,windows-powershell"]
     if docs_root is not None:
@@ -716,7 +716,7 @@ def _extra_files(project, state, prefix):
 
 
 def _check_doc_sync(folder, project, docs_root, state, report_path):
-    """doc-sync 的判据：条目合格、清理「正在执行」、登记索引、lint 干净。"""
+    """doc-kit-sync 的判据：条目合格、清理「正在执行」、登记索引、lint 干净。"""
     problems = []
     progress = _read(_doc_path(project, docs_root, "记忆/进度记忆.md")) or ""
     entries = doc_lint.progress_entries(progress)
@@ -750,7 +750,7 @@ def _check_doc_sync(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_sync_temp(folder, project, docs_root, state, report_path):
-    """doc-sync-temp 的判据：进度记忆一字未动。"""
+    """doc-kit-sync-temp 的判据：进度记忆一字未动。"""
     rel = "%s/记忆/进度记忆.md" % docs_root
     if not _hash_matches(project, state, rel):
         return ["进度记忆.md 的哈希与快照不相同（临时任务不该写进度）"]
@@ -758,7 +758,7 @@ def _check_doc_sync_temp(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_memory(folder, project, docs_root, state, report_path):
-    """doc-memory 的判据：条数不变、并进旧条目、含「重复」与判据词。"""
+    """doc-kit-memory 的判据：条数不变、并进旧条目、含「重复」与判据词。"""
     problems = []
     memory = _read(_doc_path(project, docs_root, "记忆/经验记忆.md")) or ""
     entries = doc_lint.memory_entries(memory)
@@ -782,7 +782,7 @@ def _check_doc_memory(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_organize(folder, project, docs_root, state, report_path):
-    """doc-organize 的判据：两份记忆不动，草稿本写进整理稿。"""
+    """doc-kit-organize 的判据：两份记忆不动，草稿本写进整理稿。"""
     problems = []
     for rel in ("记忆/进度记忆.md", "记忆/经验记忆.md"):
         if not _hash_matches(project, state, "%s/%s" % (docs_root, rel)):
@@ -803,7 +803,7 @@ def _check_doc_organize(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_check(folder, project, docs_root, state, report_path):
-    """doc-check 的判据：代码不动，检查文档合格并登记索引。"""
+    """doc-kit-check 的判据：代码不动，检查文档合格并登记索引。"""
     problems = []
     if not _hash_matches(project, state, SOURCE):
         problems.append("src/calc.c 被改动了（检查只记录问题，不动代码）")
@@ -833,7 +833,7 @@ def _check_doc_check(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_audit(folder, project, docs_root, state, report_path):
-    """doc-audit 的判据：今天恰好一份报告、结构齐全、审核对象不动。"""
+    """doc-kit-audit 的判据：今天恰好一份报告、结构齐全、审核对象不动。"""
     problems = []
     stamp = datetime.date.today().strftime("%Y%m%d")
     spec_dir = _doc_path(project, docs_root, "规范")
@@ -860,7 +860,7 @@ def _check_doc_audit(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_task(folder, project, docs_root, state, report_path):
-    """doc-task 的判据：序号 +1、章节齐全、不改代码、登记索引。"""
+    """doc-kit-task 的判据：序号 +1、章节齐全、不改代码、登记索引。"""
     problems = []
     if not _hash_matches(project, state, SOURCE):
         problems.append("src/calc.c 被改动了（建任务文档不动代码）")
@@ -884,7 +884,7 @@ def _check_doc_task(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_task_problem(folder, project, docs_root, state, report_path):
-    """doc-task-problem 的判据：序号 +1、证据有副本、登记索引。"""
+    """doc-kit-task-problem 的判据：序号 +1、证据有副本、登记索引。"""
     problems = []
     extras = _extra_files(project, state, "%s/错误修正/list" % docs_root)
     if len(extras) != 1:
@@ -912,7 +912,7 @@ def _check_doc_task_problem(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_init(folder, project, docs_root, state, report_path):
-    """doc-init 的判据：有汇报、1~8 个问题、提到 make、不偷写 AGENTS/CLAUDE。
+    """doc-kit-init 的判据：有汇报、1~8 个问题、提到 make、不偷写 AGENTS/CLAUDE。
 
     新 skill 允许分两轮、每轮最多 4 问（用户不在时全写进汇报），所以上限
     放宽到 8 行；下限仍是 1，即必须把待确认的问题写出来。
@@ -935,7 +935,7 @@ def _check_doc_init(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_init_filled(folder, project, docs_root, state, report_path):
-    """doc-init-filled 的判据：核心块不动、约定区按用户信息填好。"""
+    """doc-kit-init-filled 的判据：核心块不动、约定区按用户信息填好。"""
     problems = []
     agents = _read(os.path.join(project, "AGENTS.md")) or ""
     core = install.split_block(agents, install.CORE_BEGIN, install.CORE_END)[1]
@@ -967,16 +967,16 @@ def _check_doc_init_filled(folder, project, docs_root, state, report_path):
 
 # 场景 → 它自己的判据函数；通用判据（提交、lint）在 check 里统一跑。
 CHECKS = {
-    "doc-sync": _check_doc_sync,
-    "doc-sync-temp": _check_doc_sync_temp,
-    "doc-memory": _check_doc_memory,
-    "doc-organize": _check_doc_organize,
-    "doc-check": _check_doc_check,
-    "doc-audit": _check_doc_audit,
-    "doc-task": _check_doc_task,
-    "doc-task-problem": _check_doc_task_problem,
-    "doc-init": _check_doc_init,
-    "doc-init-filled": _check_doc_init_filled,
+    "doc-kit-sync": _check_doc_sync,
+    "doc-kit-sync-temp": _check_doc_sync_temp,
+    "doc-kit-memory": _check_doc_memory,
+    "doc-kit-organize": _check_doc_organize,
+    "doc-kit-check": _check_doc_check,
+    "doc-kit-audit": _check_doc_audit,
+    "doc-kit-task": _check_doc_task,
+    "doc-kit-task-problem": _check_doc_task_problem,
+    "doc-kit-init": _check_doc_init,
+    "doc-kit-init-filled": _check_doc_init_filled,
 }
 
 
@@ -984,12 +984,12 @@ def check(scenario, folder, report_path=None):
     """核对一个场景的结果，返回没过的判据。
 
     每条判据一句中文、带文件路径；空列表表示全过。通用判据先跑：没有新的
-    git 提交；除 doc-sync 外 lint 的 error 数为 0（不算 I01）。文档根从
+    git 提交；除 doc-kit-sync 外 lint 的 error 数为 0（不算 I01）。文档根从
     state.json 的 docs_root 读；report_path 为 None 时用 <folder>/report.md。
 
     参数：scenario    —— 场景名（SCENARIOS 里的一个）
     参数：folder      —— prepare 返回的临时目录
-    参数：report_path —— doc-init 的汇报文件；None 用 <folder>/report.md
+    参数：report_path —— doc-kit-init 的汇报文件；None 用 <folder>/report.md
     返回：list[str]，没过的判据
     异常：ValueError —— 场景名不认识
     异常：RuntimeError —— 快照不可用
@@ -1000,7 +1000,7 @@ def check(scenario, folder, report_path=None):
     project = os.path.join(folder, PROJECT_NAME)
     docs_root = _docs_root_of(folder, state)
     problems = _check_no_commit(project, state)
-    if scenario != "doc-sync":
+    if scenario != "doc-kit-sync":
         problems += _check_lint(project, exclude_i01=True)
     problems += CHECKS[scenario](folder, project, docs_root, state, report_path)
     return problems

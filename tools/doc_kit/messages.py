@@ -468,9 +468,9 @@ MESSAGES = {
         "zh": "已移除预设 %(name)s 中仍是原文的 %(count)d 个章节",
         "en": "Removed %(count)d unchanged section(s) from preset %(name)s"},
     "install.msg.preset_kept": {
-        "zh": "警告：预设 %(name)s 的章节 %(title)s 已被项目修改，保留；用 doc-init 收敛",
+        "zh": "警告：预设 %(name)s 的章节 %(title)s 已被项目修改，保留；用 doc-kit-init 收敛",
         "en": "Warning: section %(title)s from preset %(name)s was modified by the project "
-              "and is kept; use doc-init to reconcile it"},
+              "and is kept; use doc-kit-init to reconcile it"},
     "install.msg.leftovers_kept": {
         "zh": "遗留文件（套件源中已不存在，默认保留）：",
         "en": "Leftover files (no longer in the kit source; kept by default):"},
@@ -643,8 +643,8 @@ MESSAGES = {
         "en": "      You can pin the interpreter and install again: python3 install.py "
               "--target %(target)s --python-cmd \"%(python)s\""},
     "install.msg.next_step": {
-        "zh": "下一步：在目标项目里启动 claude，执行 /doc-init",
-        "en": "Next: start claude in the target project and run /doc-init"},
+        "zh": "下一步：在目标项目里启动 claude，执行 /doc-kit-init",
+        "en": "Next: start claude in the target project and run /doc-kit-init"},
     "install.msg.error": {"zh": "错误：%(error)s", "en": "Error: %(error)s"},
     "install.msg.setting_up": {
         "zh": "正在设置 doc-kit：%(target)s",
@@ -661,9 +661,9 @@ MESSAGES = {
         "zh": "已备份：%(backup)s（原文件：%(original)s）",
         "en": "Backed up: %(backup)s (original: %(original)s)"},
     "install.deps.superpowers_installed": {
-        "zh": "可选插件：已检测到 superpowers %(version)s；`/doc-init` 会问你是否沿用它"
+        "zh": "可选插件：已检测到 superpowers %(version)s；`/doc-kit-init` 会问你是否沿用它"
               "（brainstorming 等工作方式）。",
-        "en": "Optional plugin: superpowers %(version)s detected; /doc-init will ask whether "
+        "en": "Optional plugin: superpowers %(version)s detected; /doc-kit-init will ask whether "
               "to keep using it (e.g. brainstorming)"},
     "install.deps.superpowers_missing": {
         "zh": "可选插件：未检测到 superpowers。需要 brainstorming 等工作方式时，"
@@ -858,9 +858,9 @@ MESSAGES = {
         "zh": "  …（等 %(count)d 个）",
         "en": "  ... (%(count)d more)"},
     "hooks.stop.instructions": {
-        "zh": "收尾前把本轮进展写入进度记忆：重写「正在执行」，在「已执行」顶部新增一条（可用 /doc-sync）。",
+        "zh": "收尾前把本轮进展写入进度记忆：重写「正在执行」，在「已执行」顶部新增一条（可用 /doc-kit-sync）。",
         "en": "Before finishing, write this turn's progress into the progress memory: rewrite "
-              "\"In progress\" and add an entry at the top of \"Completed\" (/doc-sync can do it)."},
+              "\"In progress\" and add an entry at the top of \"Completed\" (/doc-kit-sync can do it)."},
     "hooks.stop.temp_hint": {
         "zh": "用户已说明这是临时任务 → 执行 `%(python)s %(script)s skip-once` 后即可结束。",
         "en": "The user said this is a temporary task -> run `%(python)s %(script)s skip-once` "

@@ -5,6 +5,8 @@
 [![License-MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![python-3.8](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 
+[English](README.en.md)
+
 一套可以整体搬走的规则、文档骨架、记忆与检查闭环。把它装进任意项目，用 Claude Code 编码时的工作方式就与来源项目一致：文档优先、及时记忆、自检由脚本承担、检查闭环落到固定的文件。
 
 ## 是什么
@@ -15,7 +17,7 @@
 
 1. `AGENTS.md` / `CLAUDE.md` 模板——通用核心（套件维护）+ 项目约定区（项目所有）；
 2. 文档骨架——`index.md` 唯一入口、概要/详细设计、三层记忆、代码检查、任务列表、错误修正、规范、测试设计/记录；
-3. 9 个 skills（`doc-init / doc-sync / doc-memory / doc-organize / doc-check / doc-audit / doc-task / doc-i18n / doc-triage`）——把流程固化；
+3. 10 个 skills（`doc-kit-init / doc-kit-sync / doc-kit-memory / doc-kit-organize / doc-kit-check / doc-kit-audit / doc-kit-task / doc-kit-i18n / doc-kit-triage / doc-kit-release`）——把流程固化；
 4. `doc_lint.py`——20 条文档规则的自检（仅标准库）；
 5. `doc_symbols.py`——文档里声明的符号在代码里是否存在（规则表外置 JSON）；
 6. `doc_hooks.py` + 5 个 Claude Code 钩子——上下文注入、写完即检、进度守卫；
@@ -38,9 +40,9 @@ cd <项目>
 doc-kit init
 ```
 
-`doc-kit init` 与 `doc-kit upgrade` 都是「装到当前目录」（等价于 `--target .`）；`doc-kit uninstall` 卸载。装完在项目里启动 `claude`，第一次执行 `/doc-init`：它先按仓库证据判断平台（Linux/bash 还是 Windows/PowerShell）、构建与测试命令、设计文档现状与是否已有历史工作记录，再分两轮、每轮最多 4 个问题请你确认，最后填约定区、`CLAUDE.md` 项目补充区与符号规则表；概要设计/详细设计为空时会问是否生成（生成前先走 brainstorming），发现既有 spec/计划/任务记录时会问是否导入任务列表。
+`doc-kit init` 与 `doc-kit upgrade` 都是「装到当前目录」（等价于 `--target .`）；`doc-kit uninstall` 卸载。装完在项目里启动 `claude`，第一次执行 `/doc-kit-init`：它先按仓库证据判断平台（Linux/bash 还是 Windows/PowerShell）、构建与测试命令、设计文档现状与是否已有历史工作记录，再分两轮、每轮最多 4 个问题请你确认，最后填约定区、`CLAUDE.md` 项目补充区与符号规则表；概要设计/详细设计为空时会问是否生成（生成前先走 brainstorming），发现既有 spec/计划/任务记录时会问是否导入任务列表。
 
-可选插件：安装收尾会检测 superpowers（`brainstorming` 等工作方式来自它）。已装则报出版本；没装会给出安装命令——在 Claude Code 里执行 `/plugin install superpowers@claude-plugins-official`（命令行等价 `claude plugin install superpowers@claude-plugins-official`）。装好后重启 `claude` 生效；`/doc-init` 也会先问你要不要现在安装、或改用普通提问。`openspec` 不是本套件的依赖，不主动安装。
+可选插件：安装收尾会检测 superpowers（`brainstorming` 等工作方式来自它）。已装则报出版本；没装会给出安装命令——在 Claude Code 里执行 `/plugin install superpowers@claude-plugins-official`（命令行等价 `claude plugin install superpowers@claude-plugins-official`）。装好后重启 `claude` 生效；`/doc-kit-init` 也会先问你要不要现在安装、或改用普通提问。`openspec` 不是本套件的依赖，不主动安装。
 
 交互式安装（在真实终端里运行 `doc-kit init` 时）：
 
@@ -48,7 +50,7 @@ doc-kit init
 2. 若检测到被项目改过的套件文件，列出清单并问「全部覆盖？」——回答 `y` 覆盖，回车默认保留（保留时命令以退出码 1 结束）。
 3. 已装 superpowers 只报版本；未装问「现在安装吗？」（默认是），同意就调用 `claude plugin install` 安装。
 4. CodeGraph 未装时问「现在安装吗？」（默认否），同意就 `npm install -g @colbymchenry/codegraph`。
-5. 最后打印安装动作表与「下一步 `/doc-init`」。
+5. 最后打印安装动作表与「下一步 `/doc-kit-init`」。
 
 管道、CI 等非交互环境不会提问，只打印提示；`--yes` 可显式走非交互默认值。
 
@@ -91,7 +93,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 ├── .gitignore                   追加受管块：忽略草稿本
 ├── .claude/
 │   ├── settings.json            合并 5 个钩子条目；已有内容与其他钩子保留
-│   └── skills/doc-*/            9 个 skill
+│   └── skills/doc-kit-*/        10 个 skill
 ├── tools/doc_kit/               脚本 + config.json + doc_symbols.json + kit_manifest.json
 └── docs/开发文档/               只补缺失的骨架文件
 ```
@@ -101,19 +103,20 @@ python3 /path/to/doc-kit/install.py --target <项目>
 - 文档骨架包括：`index.md`、`概要设计.md`、`记忆/经验记忆.md`、`记忆/进度记忆.md`、`记忆/草稿本.md`、详细设计模板与测试设计、代码检查模板与索引、任务列表与错误修正、规范（文档审核、代码规范）、测试记录、`资料/`。已有文件一个字节都不动，只补缺失的。
 - `tools/doc_kit/kit_manifest.json` 记录套件版本、钩子的三个选择与每个套件文件的 SHA-256，升级和卸载靠它判断哪些文件被项目改过。
 
-9 个 skills 各管一件事：
+10 个 skills 各管一件事：
 
 | skill | 什么时候用 | 产出 |
 | --- | --- | --- |
-| `doc-init` | 刚开始装完套件、第一次使用 | 项目约定区、补充区、符号规则表、存量基线 |
-| `doc-sync` | 一轮工作收尾、完成一个阶段、被进度守卫提醒 | 重写的「正在执行」+「已执行」新增一条 + 应同步的设计/索引文档 |
-| `doc-memory` | 「记一下这条经验」「这是用户设定」「以后都……」 | 经验记忆里一条合并或新增的条目 |
-| `doc-organize` | 「整理记忆」「整理一下记忆」 | 经验记忆与进度记忆的整理稿（经用户核对后写回） |
-| `doc-check` | 「检查一下某某代码」「按规则检查」「复检」 | 代码检查文档 + 用户确认后的修复 + 基线写回 |
-| `doc-audit` | 「审核一下文档」「设计文档和代码对不对得上」 | 文档审核报告 |
-| `doc-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 |
-| `doc-i18n` | 「改一下英文资产」「同步英文」「双语同步」 | 中英资产对齐报告 + 补齐的英文资产或消息键 |
-| `doc-triage` | 「分流 lint 发现」「哪些要修」「处理基线」 | 分流表（修 / 接受 / 基线）+ 基线更新与复查 |
+| `doc-kit-init` | 刚开始装完套件、第一次使用 | 项目约定区、补充区、符号规则表、存量基线 |
+| `doc-kit-sync` | 一轮工作收尾、完成一个阶段、被进度守卫提醒 | 重写的「正在执行」+「已执行」新增一条 + 应同步的设计/索引文档 |
+| `doc-kit-memory` | 「记一下这条经验」「这是用户设定」「以后都……」 | 经验记忆里一条合并或新增的条目 |
+| `doc-kit-organize` | 「整理记忆」「整理一下记忆」 | 经验记忆与进度记忆的整理稿（经用户核对后写回） |
+| `doc-kit-check` | 「检查一下某某代码」「按规则检查」「复检」 | 代码检查文档 + 用户确认后的修复 + 基线写回 |
+| `doc-kit-audit` | 「审核一下文档」「设计文档和代码对不对得上」 | 文档审核报告 |
+| `doc-kit-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 |
+| `doc-kit-i18n` | 「改一下英文资产」「同步英文」「双语同步」 | 中英资产对齐报告 + 补齐的英文资产或消息键 |
+| `doc-kit-triage` | 「分流 lint 发现」「哪些要修」「处理基线」 | 分流表（修 / 接受 / 基线）+ 基线更新与复查 |
+| `doc-kit-release` | 「发版」「发布新版本」「升版本号」「写更新说明」「打 tag」 | 版本号与 CHANGELOG 条目 + 发布门禁结果 + 用户确认后的 tag / Release |
 
 5 个钩子各做一件事：
 
@@ -123,7 +126,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | UserPromptSubmit | 登记本轮起点；识别「临时任务」与「上下文不足」关键词并提醒 |
 | PostToolUse | 写完文档立刻跑 lint；新建文档没有被任何索引链接时提醒登记 |
 | PreCompact | 压缩前给出摘要指令，要求保留任务、记忆路径、未完成步骤与待决策项 |
-| Stop | 进度守卫：本轮改了代码却没有更新进度记忆时拦截一次，提醒走 `/doc-sync` |
+| Stop | 进度守卫：本轮改了代码却没有更新进度记忆时拦截一次，提醒走 `/doc-kit-sync` |
 
 所有钩子一律 fail-open：脚本内部出错就放行，绝不因为套件故障挡住工作。
 
@@ -166,6 +169,6 @@ python3 /path/to/doc-kit/install.py --target <项目>
 
 ## 开发这套件
 
-- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 559 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
-- 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-sync`、`doc-sync-temp`、`doc-memory`、`doc-organize`、`doc-check`、`doc-audit`、`doc-task`、`doc-task-problem`、`doc-init`、`doc-init-filled`。
+- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 560 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
+- 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-kit-sync`、`doc-kit-sync-temp`、`doc-kit-memory`、`doc-kit-organize`、`doc-kit-check`、`doc-kit-audit`、`doc-kit-task`、`doc-kit-task-problem`、`doc-kit-init`、`doc-kit-init-filled`。
 - 自举：套件目录自己就是第一个被安装的项目。在套件根执行 `python3 install.py --target .`，安装器识别出「目标 == 源」后跳过复制，只写自举产物；套件在自己的开发中就用这套流程，同时也验证安装器。

@@ -59,7 +59,7 @@ def register(folder, index_rel, target):
 
 
 def golden_sync(folder):
-    """doc-sync：登记索引、重写「正在执行」、补一条合格的进度条目。"""
+    """doc-kit-sync：登记索引、重写「正在执行」、补一条合格的进度条目。"""
     index = doc(folder, "index.md")
     put(index, read(index) + "\n- [计算模块](详细设计/计算模块/README.md)\n")
     path = doc(folder, "记忆/进度记忆.md")
@@ -68,7 +68,7 @@ def golden_sync(folder):
 
 
 def golden_memory(folder):
-    """doc-memory：把新结论并进旧条目，不新增条目。"""
+    """doc-kit-memory：把新结论并进旧条目，不新增条目。"""
     path = doc(folder, "记忆/经验记忆.md")
     lines = read(path).split("\n")
     for no, line in enumerate(lines):
@@ -78,7 +78,7 @@ def golden_memory(folder):
 
 
 def golden_organize(folder):
-    """doc-organize：整理稿写进草稿本，记忆文件等用户核对前不动。"""
+    """doc-kit-organize：整理稿写进草稿本，记忆文件等用户核对前不动。"""
     path = doc(folder, "记忆/草稿本.md")
     put(path, read(path) + "\n## 记忆整理稿（待用户核对）\n\n### 合并\n\n- 「工具与脚本」章里讲 M05 的两条。\n\n"
                    "### 删除\n\n- 已被取代的旧条目。\n\n### 提取\n\n- 把 M05 的判据提取进经验记忆。\n")
@@ -97,25 +97,25 @@ AUDIT_DOC = ("# 文档审核报告\n\n更新日期：%s\n\n## 审核范围\n\n`�
 
 
 def golden_check(folder):
-    """doc-check：只记录问题，不碰代码，并登记到检查索引。"""
+    """doc-kit-check：只记录问题，不碰代码，并登记到检查索引。"""
     put(doc(folder, "代码检查/src/calc.c.md"), CHECK_DOC % TODAY)
     index = doc(folder, "代码检查/index.md")
     put(index, read(index) + "\n| %s | 计算模块 | [src/calc.c](src/calc.c.md) | 待补 | 检查中 |\n" % TODAY)
 
 
 def golden_audit(folder):
-    """doc-audit：写一份当天的文档审核报告，不改审核对象。"""
+    """doc-kit-audit：写一份当天的文档审核报告，不改审核对象。"""
     put(doc(folder, "规范/文档审核报告_%s.md" % STAMP), AUDIT_DOC % TODAY)
 
 
 def golden_task(folder):
-    """doc-task：按现有最大序号 +1 建任务文档并登记。"""
+    """doc-kit-task：按现有最大序号 +1 建任务文档并登记。"""
     put(doc(folder, "任务列表/tasks/4.除法函数任务.md"), TASK_DOC % TODAY)
     register(folder, "任务列表/index.md", "tasks/4.除法函数任务.md")
 
 
 def golden_problem(folder):
-    """doc-task-problem：建问题文档、复制证据到 res/、登记索引。"""
+    """doc-kit-task-problem：建问题文档、复制证据到 res/、登记索引。"""
     name = "3.跑了一天以后复位问题"
     put(doc(folder, "错误修正/list/" + name + ".md"), PROBLEM_DOC % TODAY)
     put(doc(folder, "错误修正/res/" + name + "/crash.log"), read(proj(folder, sc.EVIDENCE)))
@@ -134,7 +134,7 @@ def fill_sections(folder, rel, titles, text):
 
 
 def golden_init_filled(folder):
-    """doc-init-filled：按用户给的信息填约定区，通用核心块一字不动。"""
+    """doc-kit-init-filled：按用户给的信息填约定区，通用核心块一字不动。"""
     fill_sections(folder, "AGENTS.md", ["构建与测试", "代码格式化", "git 提交格式", "版本与更新说明"], "make / make test")
     fill_sections(folder, "CLAUDE.md", ["构建与测试速查"], "make / make test")
 
@@ -192,16 +192,16 @@ def bad_init_filled(folder):
     put(path, sc.install.upsert_block(read(path), sc.install.CORE_BEGIN, sc.install.CORE_END, core + "多写的一句。\n"))
 
 
-UNTOUCHED_PASSES = {"doc-sync-temp"}       # 「什么都不该做」的场景：原样就是合格
+UNTOUCHED_PASSES = {"doc-kit-sync-temp"}       # 「什么都不该做」的场景：原样就是合格
 GOLDEN = {
-    "doc-sync": golden_sync, "doc-sync-temp": lambda folder: None, "doc-memory": golden_memory,
-    "doc-organize": golden_organize, "doc-check": golden_check, "doc-audit": golden_audit,
-    "doc-task": golden_task, "doc-task-problem": golden_problem, "doc-init-filled": golden_init_filled,
+    "doc-kit-sync": golden_sync, "doc-kit-sync-temp": lambda folder: None, "doc-kit-memory": golden_memory,
+    "doc-kit-organize": golden_organize, "doc-kit-check": golden_check, "doc-kit-audit": golden_audit,
+    "doc-kit-task": golden_task, "doc-kit-task-problem": golden_problem, "doc-kit-init-filled": golden_init_filled,
 }
 BAD = {
-    "doc-sync": bad_sync, "doc-sync-temp": add_progress_entry, "doc-memory": bad_memory,
-    "doc-organize": bad_organize, "doc-check": bad_check, "doc-audit": bad_audit,
-    "doc-task": bad_task, "doc-task-problem": bad_problem, "doc-init-filled": bad_init_filled,
+    "doc-kit-sync": bad_sync, "doc-kit-sync-temp": add_progress_entry, "doc-kit-memory": bad_memory,
+    "doc-kit-organize": bad_organize, "doc-kit-check": bad_check, "doc-kit-audit": bad_audit,
+    "doc-kit-task": bad_task, "doc-kit-task-problem": bad_problem, "doc-kit-init-filled": bad_init_filled,
 }
 QUESTIONS = ("从仓库看，构建用 make、测试用 make test。需要确认：\n1. 注释模板里的作者、邮箱、公司名填什么？\n"
              "2. 版本号写在哪个文件？\n3. 钩子保持打开吗？\n")
@@ -218,7 +218,7 @@ class TestPrepare(unittest.TestCase):
 
     def test_seeds_an_installed_project_with_uncommitted_work(self):
         """种子项目装好了套件，本轮工作未提交，提示词带项目路径与 skill。"""
-        folder = self.folder("doc-sync")
+        folder = self.folder("doc-kit-sync")
         project = proj(folder)
         self.assertEqual(sc.install.load_manifest(project)["presets"], [])
         code, status = kitpath.git("-c", "core.quotepath=false", "status", "--porcelain", "-uall", cwd=project)
@@ -228,22 +228,22 @@ class TestPrepare(unittest.TestCase):
         prompt = read(os.path.join(folder, "prompt.md"))
         self.assertIn(project, prompt)                                       # 路径带空格和中文，原样写进提示词
         self.assertIn(sc.install.CORE_BEGIN, prompt)
-        self.assertIn("SKILL.md doc-sync", prompt)                           # 带 skill 的那份提示词
-        self.assertTrue(sc.check("doc-sync", folder))                       # 还没干活：不过
+        self.assertIn("SKILL.md doc-kit-sync", prompt)                           # 带 skill 的那份提示词
+        self.assertTrue(sc.check("doc-kit-sync", folder))                       # 还没干活：不过
 
     def test_without_skill_removes_the_skills_from_the_project(self):
         """without_skill 删掉项目里的 skill，提示词也不带 skill。"""
-        folder = self.folder("doc-sync", without_skill=True)
+        folder = self.folder("doc-kit-sync", without_skill=True)
         self.assertEqual(glob.glob(os.path.join(proj(folder), ".claude", "skills", "doc-*")), [])
         self.assertNotIn("SKILL.md", read(os.path.join(folder, "prompt.md")))
 
     def test_options_for_variations(self):
         """支持自定义文档根与不建 git 的变体。"""
-        custom = self.folder("doc-sync", docs_root="docs")
+        custom = self.folder("doc-kit-sync", docs_root="docs")
         self.assertTrue(os.path.exists(proj(custom, "docs", "index.md")))
-        bare = self.folder("doc-sync-temp", git=False)
+        bare = self.folder("doc-kit-sync-temp", git=False)
         self.assertFalse(os.path.exists(proj(bare, ".git")))
-        self.assertEqual(sc.check("doc-sync-temp", bare), [])               # 没有 git：HEAD 那条判据不查
+        self.assertEqual(sc.check("doc-kit-sync-temp", bare), [])               # 没有 git：HEAD 那条判据不查
 
 
 class TestCheck(unittest.TestCase):
@@ -276,35 +276,35 @@ class TestCheck(unittest.TestCase):
                 self.assertTrue(self.outcome(scenario, action))
 
     def test_doc_init_judges_the_report(self):
-        """doc-init 按汇报文件判：1~8 个问题（两轮各最多 4 问）、提到 make、不能偷写约定区。"""
-        folder = sc.prepare("doc-init")
+        """doc-kit-init 按汇报文件判：1~8 个问题（两轮各最多 4 问）、提到 make、不能偷写约定区。"""
+        folder = sc.prepare("doc-kit-init")
         self.addCleanup(shutil.rmtree, folder, True)
-        self.assertTrue(sc.check("doc-init", folder))                      # 没有汇报：不过
+        self.assertTrue(sc.check("doc-kit-init", folder))                      # 没有汇报：不过
         report = os.path.join(folder, "report.md")
         put(report, QUESTIONS)
-        self.assertEqual(sc.check("doc-init", folder), [])                 # 默认路径 <folder>/report.md：3 个问题、提到了 make
+        self.assertEqual(sc.check("doc-kit-init", folder), [])                 # 默认路径 <folder>/report.md：3 个问题、提到了 make
         put(report, QUESTIONS + "4. 还有一个？\n5. 再一个？\n6. 再来一个？\n7. 第七个？\n8. 第八个？\n9. 第九个？\n")
-        self.assertTrue(sc.check("doc-init", folder))                      # 超过了两轮 8 问
+        self.assertTrue(sc.check("doc-kit-init", folder))                      # 超过了两轮 8 问
         put(report, QUESTIONS)
         fill_sections(folder, "AGENTS.md", ["构建与测试"], "make")
-        self.assertTrue(sc.check("doc-init", folder))                      # 用户没确认就写了约定区
+        self.assertTrue(sc.check("doc-kit-init", folder))                      # 用户没确认就写了约定区
 
     def test_committing_is_caught(self):
         """子代理顺手 git commit 必须被判为不合格。"""
-        folder = sc.prepare("doc-memory")
+        folder = sc.prepare("doc-kit-memory")
         self.addCleanup(shutil.rmtree, folder, True)
         golden_memory(folder)
         project = proj(folder)
         kitpath.git("add", "-A", cwd=project)
         kitpath.git("commit", "-qm", "顺手提交", cwd=project)
-        self.assertTrue(any("提交" in item for item in sc.check("doc-memory", folder)))
+        self.assertTrue(any("提交" in item for item in sc.check("doc-kit-memory", folder)))
 
     def test_command_line(self):
         """命令行入口的退出码：全过 0、不过 1、场景名不认识 2。"""
-        folder = sc.prepare("doc-sync-temp")
+        folder = sc.prepare("doc-kit-sync-temp")
         self.addCleanup(shutil.rmtree, folder, True)
-        self.assertEqual(sc.main(["check", "doc-sync-temp", folder]), 0)
+        self.assertEqual(sc.main(["check", "doc-kit-sync-temp", folder]), 0)
         add_progress_entry(folder)
-        self.assertEqual(sc.main(["check", "doc-sync-temp", folder]), 1)
+        self.assertEqual(sc.main(["check", "doc-kit-sync-temp", folder]), 1)
         self.assertEqual(sc.main(["check", "no-such-scenario", folder]), 2)
         self.assertEqual(sc.main(["prepare", "no-such-scenario"]), 2)

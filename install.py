@@ -61,9 +61,10 @@ CLAUDE_REF_BODY = (
     "下面是这个项目自己的补充内容。\n"
 )
 
-# 套件提供的 7 个 skills（目录名，按依赖顺序排列）。
-SKILLS = ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit",
-          "doc-task", "doc-i18n", "doc-triage")
+# 套件提供的 10 个 skills（目录名，按依赖顺序排列）。
+SKILLS = ("doc-kit-init", "doc-kit-sync", "doc-kit-memory", "doc-kit-organize",
+          "doc-kit-check", "doc-kit-audit", "doc-kit-task", "doc-kit-i18n",
+          "doc-kit-triage", "doc-kit-release")
 
 # 内置预设名（kit/presets/ 下的目录名），顺序即组合时的拼接顺序。
 PRESETS = ("c-cpp-embedded", "windows-powershell")
@@ -98,6 +99,9 @@ _SELFTEST_PREFIX = "doc-kit selftest:"
 _PROJECT_DIR_VAR = "${CLAUDE_PROJECT_DIR}"
 
 # 约定底稿里「还没填写」的占位行；merge_h2_sections 只认这一种占位。
+# 标记里的 `doc-init` 是 0.4.x 就写进老项目文档的哨兵，skill 后来改名为
+# `doc-kit-init` 时故意不动它：升级要能认出老项目里的「待填写」，不能因为
+# 改名把用户已装的约定区当成已填写内容。
 _TODO = "<!-- TODO(doc-init) -->待填写"
 
 # 二级标题的正则：行首 `## `、标题文字、可选的尾随空格；re.M 让 ^ 与 $ 按行工作。
@@ -1135,7 +1139,7 @@ def resolve_options(args, manifest) -> dict:
     else:
         # 首次安装默认不装预设：预设里的 C/C++ 注释模板、Windows/PowerShell
         # 平台规范只适合对应类型的项目，盲装会给所有新项目带上错误内容。
-        # 由 doc-init 按仓库证据询问后再决定，或命令行显式 --preset。
+        # 由 doc-kit-init 按仓库证据询问后再决定，或命令行显式 --preset。
         presets = ()
 
     # 钩子开关：清单里用布尔值记录，命令行用 on / off。
@@ -2348,7 +2352,11 @@ def run_install(args) -> int:
             continue
         recorded = manifest_files.get(rel)
         path = os.path.join(target, *rel.split("/"))
-        unchanged = (os.path.isfile(path) and isinstance(recorded, str)
+        if not os.path.isfile(path):
+            # 清单登记过、但磁盘上已经不存在（例如 skill 改名后旧目录被移走）：
+            # 没有文件需要保留，直接不再登记，否则遗留项会越积越多。
+            continue
+        unchanged = (isinstance(recorded, str)
                      and sha256_file(path, language) == recorded)
         if getattr(args, "prune", False) and unchanged:
             plan.add(L("clean"), rel, "delete",
@@ -2369,12 +2377,14 @@ def run_install(args) -> int:
         source_rel = kit_source_path(rel, language)
         source = os.path.join(KIT_ROOT, *source_rel.split("/"))
         new_hash = sha256_file(source)
-        if same_as_kit:
-            # 目标就是套件自己：一个字节都不重写，只登记当前哈希。
+        target_path = os.path.join(target, *rel.split("/"))
+        if same_as_kit and os.path.exists(target_path):
+            # 目标就是套件自己：已经存在的文件一个字节都不重写，只登记当前
+            # 哈希。新加的资产（例如新增的 skill）目标里还没有，仍然要复制，
+            # 否则自举仓库会缺一份安装产物。
             plan.add(L("skip"), rel, "skip")
             files[rel] = new_hash
             continue
-        target_path = os.path.join(target, *rel.split("/"))
         existed = os.path.exists(target_path)
         recorded = manifest_files.get(rel)
         action = decide_file_action(target_path, recorded, new_hash, getattr(args, "force", False))

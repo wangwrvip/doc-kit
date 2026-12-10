@@ -91,7 +91,7 @@ kit/
 - 英文：文档根默认 **`docs`**；目录与文件全用英文（映射见附录 B）；模板前缀 `_template`。
 - `doc_common.SKELETON_FILES`、`BUILTIN_EXCLUDES`、`TEMPLATE_PREFIX`，`doc_lint` 的 `MEMORY_DOC` / `PROGRESS_DOC` / `DRAFT_DOC` / `D01_GLOBS` / `CHECK_DOC_GLOB`，以及 `doc_hooks` 的三个记忆路径，全部从剖面取，不再硬编码中文。
 - 配置默认值同样分语言：`memory_keywords`（英文版用 criteria / counterexample / re-evaluate 等）、`guard.temp_keywords`、`guard.context_keywords`、`pre_compact_text`。英文项目使用英文关键词，否则 M02 会误报、钩子提醒永远不触发。
-- 升级切换语言时，**只重写套件受管内容**（核心块、模板、骨架缺失文件）；项目已填写的文档与约定正文不动。约定区里「逐字节仍等于旧语言预设原文」的章节，按第 7.2 节同样的原文比对规则替换为新语言预设；否则保留并警告。中英混排是允许的过渡状态，由 `doc-init` 收敛。
+- 升级切换语言时，**只重写套件受管内容**（核心块、模板、骨架缺失文件）；项目已填写的文档与约定正文不动。约定区里「逐字节仍等于旧语言预设原文」的章节，按第 7.2 节同样的原文比对规则替换为新语言预设；否则保留并警告。中英混排是允许的过渡状态，由 `doc-kit-init` 收敛。
 
 ## 5. CI 与发布
 
@@ -134,7 +134,7 @@ README（中英两份）顶部：测试矩阵徽章、最新 Release、许可徽
 ## 7. 升级与清理语义
 
 1. **遗留文件**：清单登记过、套件源里已不存在的文件，默认保留并在结尾列出；`--prune` 时只删除**内容仍等于清单哈希**（未被项目改过）的文件，改过的保留并警告。
-2. **卸下预设**：`--preset` 不再包含某个旧预设时，只删除 AGENTS 约定区里**仍然是预设原文**的章节（按预设源文本整段比对）；项目改过的章节保留并警告，提示用 `doc-init` 处理。
+2. **卸下预设**：`--preset` 不再包含某个旧预设时，只删除 AGENTS 约定区里**仍然是预设原文**的章节（按预设源文本整段比对）；项目改过的章节保留并警告，提示用 `doc-kit-init` 处理。
 3. 上述动作都进 `--dry-run` 的动作表，新增动作名「清理」「移除」。
 
 ## 8. 许可与社区文件
@@ -230,9 +230,9 @@ README（中英两份）顶部：测试矩阵徽章、最新 Release、许可徽
 ## 13. 分阶段（用于写计划）
 
 1. **A1 语言基建（仅内部，不改 CLI）**：语言剖面（路径、标题、配置默认值）、资产目录迁移（现有中文内容平移到 `*/zh/`）、`doc_common/doc_lint/doc_hooks` 改为剖面驱动、`kit_source_path()` 源码映射、测试夹具适配。**不加 `--language`，不发布英文资产**，中文行为与 433 用例保持绿。
-2. **A2 英文资产与开关**：`--language`、清单/config 记录、消息目录 `messages.py`、AGENTS/CLAUDE 模板、24 份骨架、7 个 skills、预设的英文版；双语资产完整性用例、英文 lint 用例、源码级双语扫描。**补充**（2026-12-10）：`doc-i18n` skill（中英资产同步与完整性检查）；session-start 在进度摘要后加一行「用户设定 + 当前任务」指针。
+2. **A2 英文资产与开关**：`--language`、清单/config 记录、消息目录 `messages.py`、AGENTS/CLAUDE 模板、24 份骨架、7 个 skills、预设的英文版；双语资产完整性用例、英文 lint 用例、源码级双语扫描。**补充**（2026-12-10）：`doc-kit-i18n` skill（中英资产同步与完整性检查）；session-start 在进度摘要后加一行「用户设定 + 当前任务」指针。
 3. **A3 CI 与发布**：测试矩阵、release 工作流、徽章；Windows 用例解除 skip 并修绿。**补充**：serial 场景冒烟层（构建 skill 夹具 + lint，不依赖真实 Claude 会话）。
-4. **A4 诊断与清理**：doctor、status、`--prune`、预设正文移除；对应用例。**补充**：`doc-triage` skill（lint 发现分流 / 基线）；`--dry-run --json` 动作表；docs_root 迁移的显式开关与干跑；预设移除时列出仍是预设原文的章节并提示 `doc-init`。
+4. **A4 诊断与清理**：doctor、status、`--prune`、预设正文移除；对应用例。**补充**：`doc-kit-triage` skill（lint 发现分流 / 基线）；`--dry-run --json` 动作表；docs_root 迁移的显式开关与干跑；预设移除时列出仍是预设原文的章节并提示 `doc-kit-init`。
 5. **A5 许可与社区**：MIT LICENSE、CHANGELOG、CONTRIBUTING、双语 README、发布前人工 Windows 验证记录。**补充**：`doc-release` skill（版本号、CHANGELOG、tag 与发布清单）。
 6. **A6 流程与体验增强**：`doc-resume` skill（恢复时汇总进度、用户设定、当前任务与计划）；`doc-plan` skill（任务 → 实施计划，或从既有 spec/plan 导入任务并建立关联），把 superpowers 的计划与 doc-kit 任务列表连起来。
 
@@ -243,7 +243,7 @@ README（中英两份）顶部：测试矩阵徽章、最新 Release、许可徽
 在 A1 完成后，用户要求把「流程优化」一并纳入 v1.0。补充项按上面的阶段分布，原则如下：
 
 - **新增 skill 只固化流程，不复制规则清单**：与现有 7 个 skill 同一形态（触发 / 流程 / 产出 / 边界 / 常见错误 / 不做的事），规则仍以项目文档为唯一来源。
-- **`doc-i18n` 只做结构与完整性同步**，不机器翻译项目已填写内容；翻译仍由维护者或模型起草后人工确认。
+- **`doc-kit-i18n` 只做结构与完整性同步**，不机器翻译项目已填写内容；翻译仍由维护者或模型起草后人工确认。
 - **session-start 只加指针，不注入全文**：避免每次会话注入过长；具体内容由 `doc-resume` 或人工按指针读取。
 - **`doc-release` 涉及版本号、tag、push 时逐项征求用户确认**，不自动发布。
 - **`doc-plan` / `doc-import` 不替代 `superpowers:brainstorming` 与 `writing-plans`**：需要澄清时先走 brainstorming，写计划时调用 writing-plans；本 skill 负责与 doc-kit 任务列表的登记与关联。

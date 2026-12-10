@@ -113,7 +113,7 @@
 | `tools/doc_kit/doc_hooks` | 钩子与进度守卫（计划 2） | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
 | `install.py`、`kit/**` | 安装器、模板与预设（计划 3） | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
 | `.claude/skills/**`、自举 | 七个 skills 与自举（计划 4） | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
-| 打包、安装交互、doc-init | 平台化增强 0.2.0~0.4.0 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| 打包、安装交互、doc-kit-init | 平台化增强 0.2.0~0.4.0 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
 | `doc_common`、`doc_lint`、`doc_hooks`、`kit/**` | doc-kit v1.0 通用化发布 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
 
 ### 按阶段

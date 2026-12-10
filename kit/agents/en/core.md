@@ -142,19 +142,20 @@ Note: write to 'scratchpad.md' first, do not modify the file directly; verify th
 ## Tools
 ### skills
 
-**skill = process; the single source of rules and checklists is the project documentation.** Triggers and outputs of the nine skills:
+**skill = process; the single source of rules and checklists is the project documentation.** Triggers and outputs of the ten skills:
 
 | skill | Trigger | Output |
 | --- | --- | --- |
-| `doc-init` | First use after installation; "initialize the documentation kit / fill in project conventions" | Conventions section, CLAUDE.md project supplement section, symbol rule table, existing baseline |
-| `doc-sync` | Wrap-up; completing a stage; "sync progress / update progress memory / note the progress" | Rewritten "In progress" + one new "Completed" entry + design / index documents that should be synced |
-| `doc-memory` | "Note this experience / this is a user setting / from now on... / record this pitfall" | One merged or new entry in experience memory |
-| `doc-organize` | "Organize memory / memory organization / tidy up the memory" | A cleaned-up version of experience memory and progress memory (written back after user review) |
-| `doc-check` | "Check the xxx code / check against rules / re-check / code review" | Code-review document + fixes after user confirmation + baseline written back |
-| `doc-audit` | "Review the documentation / documentation review / do the design docs and code match" | Documentation review report |
-| `doc-task` | "Create a task document / turn this requirement into a task"; "Record this issue / bug-fix record" | Task document or issue document + index registration + evidence copy |
-| `doc-i18n` | "Update the English assets / sync English / bilingual sync" | Bilingual alignment report + English assets or message keys added |
-| `doc-triage` | "Triage lint findings / which ones must we fix / handle the baseline" | Triage table (fix / accept / baseline) + baseline update and re-check |
+| `doc-kit-init` | First use after installation; "initialize the documentation kit / fill in project conventions" | Conventions section, CLAUDE.md project supplement section, symbol rule table, existing baseline |
+| `doc-kit-sync` | Wrap-up; completing a stage; "sync progress / update progress memory / note the progress" | Rewritten "In progress" + one new "Completed" entry + design / index documents that should be synced |
+| `doc-kit-memory` | "Note this experience / this is a user setting / from now on... / record this pitfall" | One merged or new entry in experience memory |
+| `doc-kit-organize` | "Organize memory / memory organization / tidy up the memory" | A cleaned-up version of experience memory and progress memory (written back after user review) |
+| `doc-kit-check` | "Check the xxx code / check against rules / re-check / code review" | Code-review document + fixes after user confirmation + baseline written back |
+| `doc-kit-audit` | "Review the documentation / documentation review / do the design docs and code match" | Documentation review report |
+| `doc-kit-task` | "Create a task document / turn this requirement into a task"; "Record this issue / bug-fix record" | Task document or issue document + index registration + evidence copy |
+| `doc-kit-i18n` | "Update the English assets / sync English / bilingual sync" | Bilingual alignment report + English assets or message keys added |
+| `doc-kit-triage` | "Triage lint findings / which ones must we fix / handle the baseline" | Triage table (fix / accept / baseline) + baseline update and re-check |
+| `doc-kit-release` | "Cut a release / publish a new version / bump the version / write release notes / tag it" | Version and CHANGELOG entry + release-gate results + the tag / release the user approved |
 
 Documentation checks: `python3 tools/doc_kit/doc_lint.py` (structure check; add `--staged` before committing); `python3 tools/doc_kit/doc_symbols.py` (symbol verification).
 
