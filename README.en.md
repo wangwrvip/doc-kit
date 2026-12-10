@@ -208,7 +208,10 @@ file with the hash in `kit_manifest.json`:
   later installs merge missing default keys only;
 - document skeletons only add missing files, `AGENTS.md` only replaces the
   common core block, and the conventions body and `CLAUDE.md` supplement stay
-  untouched.
+  untouched;
+- old 0.4.x skill directories (`.claude/skills/doc-*`) are cleaned up on upgrade:
+  unmodified ones are removed, modified ones are kept with a notice, so Claude
+  never loads both the old and the new processes.
 
 Uninstall with `python3 install.py --target . --uninstall`:
 
@@ -252,7 +255,7 @@ Uninstall with `python3 install.py --target . --uninstall`:
 
 ## Developing the kit
 
-- Run all tests: `python3 -m unittest discover -s tests` (570 tests, 2 skipped
+- Run all tests: `python3 -m unittest discover -s tests` (571 tests, 2 skipped
   on Linux). Single file: `python3 -m unittest tests.test_docs -v`.
 - Scenario harness: `python3 tests/skill_scenarios.py prepare <scenario>` builds
   a seeded project with the kit installed and prints the temp directory and a

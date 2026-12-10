@@ -460,6 +460,10 @@ MESSAGES = {
     "install.label.clean": {"zh": "清理", "en": "clean"},
     "install.label.remove": {"zh": "移除", "en": "remove"},
     "install.label.migrate": {"zh": "迁移", "en": "migrate"},
+    "install.msg.superseded_skill_kept": {
+        "zh": "警告：旧 skill %(rel)s 已被项目修改，保留；确认内容后请手动删除",
+        "en": "Warning: superseded skill %(rel)s was modified by the project and is kept; "
+              "delete it manually after reviewing"},
     "install.msg.prune_modified": {
         "zh": "警告：遗留文件 %(rel)s 被项目改过，未清理；确认后再手工处理",
         "en": "Warning: leftover file %(rel)s was modified by the project and is kept; "

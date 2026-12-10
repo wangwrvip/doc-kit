@@ -1193,6 +1193,38 @@ class TestDiagnostics(InstallCase):
         self.assertEqual(self.install()[0], 0)
         self.assertNotIn(rel, self.json("tools/doc_kit/kit_manifest.json")["files"])
 
+    def add_legacy_skill(self, rel, content, recorded=None):
+        """在目标项目里造一个 0.4.x 时代的 skill 文件并登记进清单。"""
+        path = self.path(rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        manifest = self.json("tools/doc_kit/kit_manifest.json")
+        manifest["files"][rel] = recorded or install.sha256_file(path)
+        with open(self.path("tools/doc_kit/kit_manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh, ensure_ascii=False)
+        return path
+
+    def test_upgrade_removes_renamed_skills_without_prune(self):
+        """旧版 doc-* skill 改名后，升级要自动清掉，不能留两套流程。"""
+        self.assertEqual(self.install()[0], 0)
+        rel = ".claude/skills/doc-sync/SKILL.md"
+        path = self.add_legacy_skill(rel, "旧的 skill 正文\n")
+        self.assertEqual(self.install()[0], 0)                  # 没给 --prune
+        self.assertFalse(os.path.exists(path))
+        self.assertFalse(os.path.isdir(os.path.dirname(path)))  # 空目录一并清掉
+        self.assertNotIn(rel, self.json("tools/doc_kit/kit_manifest.json")["files"])
+
+    def test_modified_legacy_skill_is_kept_with_a_warning(self):
+        self.assertEqual(self.install()[0], 0)
+        rel = ".claude/skills/doc-check/SKILL.md"
+        path = self.add_legacy_skill(rel, "项目改过的旧 skill\n", recorded="0" * 64)
+        code, _, err = self.install()
+        self.assertEqual(code, 1)                  # 有保留项：退出码 1，提示人工处理
+        self.assertTrue(os.path.isfile(path))
+        self.assertIn(rel, self.json("tools/doc_kit/kit_manifest.json")["files"])
+        self.assertIn("旧 skill", err)
+
     def test_removing_a_preset_drops_its_unchanged_sections(self):
         self.assertEqual(self.install("--preset", "c-cpp-embedded")[0], 0)
         self.assertIn("## 注释模板", self.text("AGENTS.md"))

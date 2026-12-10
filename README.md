@@ -147,7 +147,8 @@ python3 /path/to/doc-kit/install.py --target <项目>
 - 目标文件与登记的哈希一致 → 覆盖为套件新版本；
 - 不一致（项目改过）→ **保留并警告**，除非加 `--force` 才覆盖；
 - `config.json`、`doc_symbols.json` 只在第一次安装时写入，之后只在缺少新增默认键时合并；
-- 文档骨架只补缺失文件，`AGENTS.md` 只替换通用核心块，约定区正文、`CLAUDE.md` 补充区都不动。
+- 文档骨架只补缺失文件，`AGENTS.md` 只替换通用核心块，约定区正文、`CLAUDE.md` 补充区都不动；
+- 0.4.x 的旧 skill 目录（`.claude/skills/doc-*`）在升级时自动清理：未改过的删除，项目改过的保留并提示手动处理，避免加载新旧两套流程。
 
 卸载执行 `python3 install.py --target . --uninstall`：
 
@@ -169,6 +170,6 @@ python3 /path/to/doc-kit/install.py --target <项目>
 
 ## 开发这套件
 
-- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 570 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
+- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 571 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
 - 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-kit-sync`、`doc-kit-sync-temp`、`doc-kit-memory`、`doc-kit-organize`、`doc-kit-check`、`doc-kit-audit`、`doc-kit-task`、`doc-kit-task-problem`、`doc-kit-init`、`doc-kit-init-filled`。
 - 自举：套件目录自己就是第一个被安装的项目。在套件根执行 `python3 install.py --target .`，安装器识别出「目标 == 源」后跳过复制，只写自举产物；套件在自己的开发中就用这套流程，同时也验证安装器。

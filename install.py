@@ -2346,6 +2346,8 @@ def run_install(args) -> int:
 
     # 遗留文件：清单登记过、套件源里已经不存在。默认保留并继续登记；
     # --prune 只删内容仍等于清单哈希的，被项目改过的一律保留并警告。
+    # 例外是「被改名的旧 skill」：它们留在 .claude/skills 下会让 Claude 同时
+    # 加载新旧两套流程，升级时自动清理未改过的；改过的保留并提示手动删除。
     owned_now = set(kit_owned_files(language=language))
     for rel in sorted(manifest_files):
         if rel in owned_now:
@@ -2358,11 +2360,15 @@ def run_install(args) -> int:
             continue
         unchanged = (isinstance(recorded, str)
                      and sha256_file(path, language) == recorded)
-        if getattr(args, "prune", False) and unchanged:
+        superseded = _is_superseded_skill_rel(rel)
+        if unchanged and (getattr(args, "prune", False) or superseded):
             plan.add(L("clean"), rel, "delete",
                      lambda rel=rel: _remove_path(target, rel, language))
             continue
-        if getattr(args, "prune", False) and os.path.isfile(path):
+        if superseded:
+            print(messages.t("install.msg.superseded_skill_kept", language, rel=rel),
+                  file=sys.stderr)
+        elif getattr(args, "prune", False) and os.path.isfile(path):
             print(messages.t("install.msg.prune_modified", language, rel=rel),
                   file=sys.stderr)
         plan.add(L("keep"), rel, "keep")
@@ -2760,6 +2766,22 @@ def _is_uninstall_whitelisted(rel: str) -> bool:
     parts = normalized.split("/")
     return (len(parts) == 4 and parts[0] == ".claude" and parts[1] == "skills"
             and parts[2] in SKILLS and parts[3] == "SKILL.md")
+
+
+def _is_superseded_skill_rel(rel: str) -> bool:
+    """判断清单里的路径是不是被改名淘汰的旧 skill 文件。
+
+    0.4.x 的 skill 目录叫 `doc-*`，1.0 起统一为 `doc-kit-*`。旧的
+    `.claude/skills/doc-*/SKILL.md` 留在项目里会让 Claude 同时加载两套流程，
+    所以升级时自动清理。只认这一种固定形状，且调用方只在内容仍等于清单哈希
+    时才真正删除；被项目改过的保留并提示。
+
+    参数：rel —— 清单里的相对路径；/ 与 \\ 分隔都接受
+    返回：bool，是「已不在当前 SKILLS 里的 skill 文件」时为 True
+    """
+    parts = rel.replace("\\", "/").split("/")
+    return (len(parts) == 4 and parts[0] == ".claude" and parts[1] == "skills"
+            and parts[2] not in SKILLS and parts[3] == "SKILL.md")
 
 
 def run_uninstall(args) -> int:
