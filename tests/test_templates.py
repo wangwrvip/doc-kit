@@ -347,6 +347,9 @@ class TestSkeletonRendered(unittest.TestCase):
         self.assertEqual(kit_files("kit", "docs", "zh"),
                          sorted("kit/docs/zh/" + p
                                 for p in doc_common.profile("zh")["skeleton_files"]))
+        self.assertEqual(kit_files("kit", "docs", "en"),
+                         sorted("kit/docs/en/" + p
+                                for p in doc_common.profile("en")["skeleton_files"]))
 
     def test_only_the_three_placeholders_are_used(self):
         allowed = {"{{项目名}}", "{{PROJECT_NAME}}", "{{文档根}}", "{{DOCS_ROOT}}"}
@@ -416,3 +419,69 @@ class TestEnglishAssets(unittest.TestCase):
         text = install.render_template(
             "{{PROJECT_NAME}}|{{DOCS_ROOT}}|{{项目名}}|{{文档根}}", "proj", "docs")
         self.assertEqual(text, "proj|docs|proj|docs")
+
+
+EN_HEADINGS = {
+    "index.md": ["# Documentation", "## Contents"],
+    "overview-design.md": ["# Overview Design"],
+    "memory/experience.md": ["# Experience", "## How to use", "## Contents",
+                             "## Topic routing", "## User settings",
+                             "## Development experience"],
+    "memory/progress.md": ["# Progress", "## In progress", "## Planned", "## Completed"],
+    "memory/scratchpad.md": ["# Scratchpad"],
+    "detailed-design/_template_module-README.md": [
+        "# <Module> Design", "## Overview", "## Interfaces", "## Data flow", "## Change log"],
+    "detailed-design/test-design/README.md": ["# Test Design"],
+    "code-review/index.md": ["# Code Review", "## Rules", "## Results", "## Decisions"],
+    "code-review/src/_template_code-review.md": [
+        "# Code Review: <Module>", "## Current conclusion", "## Findings",
+        "## Decision log", "## Regression baseline"],
+    "tasks/index.md": ["# Tasks", "## Naming and evidence", "## Task navigation"],
+    "bug-fixes/index.md": ["# Bug Fixes", "## Records"],
+    "standards/doc-review.md": ["# Documentation Review", "## Steps", "## Report template"],
+    "standards/coding-standards.md": ["# Coding Standards"],
+    "test-records/README.md": ["# Test Records", "## Files", "## Overall progress",
+                               "## Environment", "## Test entry"],
+    "test-records/test-log.md": ["# Test Log"],
+    "test-records/case-execution.md": ["# Case Execution"],
+    "test-records/defects.md": ["# Defects"],
+    "test-records/report.md": ["# Test Report"],
+}
+
+
+class TestEnglishSkeleton(unittest.TestCase):
+    """24 份英文骨架：路径与剖面一致、标题按附录 A、无 CJK、装上后 lint 干净。"""
+
+    EN = os.path.join(KIT, "kit", "docs", "en")
+
+    def test_headings_match_appendix_a(self):
+        for rel, expected in EN_HEADINGS.items():
+            with self.subTest(rel):
+                found = re.findall(r"^#{1,2} .+?\s*$", read(os.path.join(self.EN, rel)), flags=re.M)
+                self.assertEqual([line.strip() for line in found if line.strip() in expected],
+                                 expected)
+
+    def test_test_log_table_columns(self):
+        text = read(os.path.join(self.EN, "test-records", "test-log.md"))
+        for column in ("Date", "Scope", "Action", "Observation", "Notes"):
+            self.assertIn(column, text)
+
+    def test_gitkeep_files_are_empty(self):
+        for rel in ("tasks/list/.gitkeep", "tasks/res/.gitkeep", "bug-fixes/list/.gitkeep",
+                    "bug-fixes/res/.gitkeep", "test-records/evidence/.gitkeep",
+                    "references/.gitkeep"):
+            self.assertEqual(read(os.path.join(self.EN, rel)), "", rel)
+
+    def test_no_cjk(self):
+        for rel in kit_files("kit", "docs", "en"):
+            self.assertFalse(re.search(r"[\u4e00-\u9fff]", read(os.path.join(KIT, rel))), rel)
+
+    def test_rendered_skeleton_lints_clean(self):
+        files = {}
+        for rel in doc_common.profile("en")["skeleton_files"]:
+            path = os.path.join(self.EN, *rel.split("/"))
+            files[rel] = "" if rel.endswith(".gitkeep") else rendered(read(path))
+        root = kitpath.make_project(files, {"language": "en", "docs_root": "docs"})
+        self.addCleanup(shutil.rmtree, root, True)
+        result = doc_lint.lint_project(root)
+        self.assertEqual(result["findings"], [])
