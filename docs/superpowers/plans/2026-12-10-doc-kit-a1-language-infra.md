@@ -221,6 +221,7 @@ git commit -m "feat(doc_common): 按语言取默认配置、排除项与模板�
   def _is_required_chapter(title: str, prof: dict = None) -> bool
   ```
 - 模块常量 `MEMORY_DOC`、`PROGRESS_DOC`、`DRAFT_DOC`、`D01_GLOBS`、`CHECK_DOC_GLOB`、`REQUIRED_MEMORY_CHAPTERS`、`ENTRY_RE`、`PROGRESS_ENTRY_RES` 保留，但**以剖面为准**；规则不再直接引用它们（引用视为缺陷）。
+- 旧写法（冒号）判定只在中文剖面生效：`language == "zh"` 时用第三条正则区分旧写法；英文条目只有一种写法，不得把正常条目误判为旧格式。
 - 章节名硬编码四处改为剖面键：`completed_title`（`_executed_entries`）、`index_title`（M03）、`routing_title`（M04）、`decision_title`（I03/C 类决策表）。
 - S01 的骨架循环用 `prof["skeleton_files"]`。
 
