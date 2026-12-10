@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitpath  # noqa: E402
 import doc_common  # noqa: E402
 import doc_lint  # noqa: E402
+import install  # noqa: E402
 
 KIT = kitpath.KIT_ROOT
 AGENTS_DIR = os.path.join(KIT, "kit", "agents", "zh")
@@ -335,17 +336,20 @@ class TestSkeletonDirectories(unittest.TestCase):
 
 def rendered(text):
     """骨架文档安装后的样子：安装器的 render_template 做的就是这三步替换。"""
-    for key, value in (("{{项目名}}", "示例项目"), ("{{文档根}}", kitpath.DOCS), ("{{DOCS_ROOT}}", kitpath.DOCS)):
+    for key, value in (("{{项目名}}", "示例项目"), ("{{PROJECT_NAME}}", "示例项目"),
+                       ("{{文档根}}", kitpath.DOCS), ("{{DOCS_ROOT}}", kitpath.DOCS)):
         text = text.replace(key, value)
     return text
 
 
 class TestSkeletonRendered(unittest.TestCase):
     def test_file_list_matches_the_skeleton_constant(self):
-        self.assertEqual(kit_files("kit", "docs"), sorted("kit/docs/zh/" + p for p in doc_common.SKELETON_FILES))
+        self.assertEqual(kit_files("kit", "docs", "zh"),
+                         sorted("kit/docs/zh/" + p
+                                for p in doc_common.profile("zh")["skeleton_files"]))
 
     def test_only_the_three_placeholders_are_used(self):
-        allowed = {"{{项目名}}", "{{文档根}}", "{{DOCS_ROOT}}"}
+        allowed = {"{{项目名}}", "{{PROJECT_NAME}}", "{{文档根}}", "{{DOCS_ROOT}}"}
         for rel in kit_files("kit"):
             found = set(re.findall(r"\{\{[^{}]*\}\}", read(os.path.join(KIT, *rel.split("/")))))
             self.assertLessEqual(found, allowed, rel)
@@ -370,3 +374,45 @@ class TestSkeletonRendered(unittest.TestCase):
             files[rel] = rendered(read(skeleton(template))).replace("<YYYY-MM-DD>", "2026-11-30")
         files["index.md"] += "\n- [示例模块](详细设计/示例模块/README.md)\n- [示例模块的检查](代码检查/src/示例模块.md)\n"
         self.assertEqual(self.lint(files), [])
+
+
+class TestEnglishAssets(unittest.TestCase):
+    """英文资产与中文一一对应：文件名相同、章节数相同、内容不含 CJK。"""
+
+    EN_AGENTS = os.path.join(KIT, "kit", "agents", "en")
+    CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+    def test_agent_files_have_the_same_names(self):
+        zh = sorted(os.listdir(AGENTS_DIR))
+        en = sorted(os.listdir(self.EN_AGENTS))
+        self.assertEqual(en, zh)
+        for name in zh:
+            self.assertFalse(self.CJK_RE.search(read(os.path.join(self.EN_AGENTS, name))), name)
+
+    def test_core_has_ten_rules_and_the_same_chapters(self):
+        text = read(os.path.join(self.EN_AGENTS, "core.md"))
+        numbers = [int(n) for n in re.findall(r"^### Rule (\d+)[:：]", text, flags=re.M)]
+        self.assertEqual(numbers, list(range(1, 11)))
+        self.assertEqual(len(re.findall(r"^## (.+?)\s*$", text, flags=re.M)), len(CHAPTERS))
+
+    def test_conventions_are_todo_templates(self):
+        text = read(os.path.join(self.EN_AGENTS, "conventions.md"))
+        titles = re.findall(r"^## (.+?)\s*$", text, flags=re.M)
+        self.assertEqual(titles, ["Comment template", "Code formatting", "Build and test",
+                                  "Git commit format", "Version and release notes",
+                                  "Platform rules", "Temporary directories"])
+        self.assertEqual(text.count("<!-- TODO(doc-init) -->To be filled"), 7)
+
+    def test_presets_have_the_same_files(self):
+        for name in ("c-cpp-embedded", "windows-powershell"):
+            zh = kit_files("kit", "presets", name, "zh")
+            en = kit_files("kit", "presets", name, "en")
+            self.assertEqual([rel.split("/")[-1] for rel in en],
+                             [rel.split("/")[-1] for rel in zh], name)
+            for rel in en:
+                self.assertFalse(self.CJK_RE.search(read(os.path.join(KIT, rel))), rel)
+
+    def test_render_template_accepts_both_aliases(self):
+        text = install.render_template(
+            "{{PROJECT_NAME}}|{{DOCS_ROOT}}|{{项目名}}|{{文档根}}", "proj", "docs")
+        self.assertEqual(text, "proj|docs|proj|docs")

@@ -391,9 +391,6 @@ MESSAGES = {
     "lint.baseline.bad_format": {
         "zh": "基线文件格式不正确，按没有基线继续：%(path)s",
         "en": "Baseline file has an invalid format; continuing without it: %(path)s"},
-    "install.language.unknown": {
-        "zh": "不认识的语言：%(value)s（可选：%(names)s）",
-        "en": "Unknown language: %(value)s (available: %(names)s)"},
     "install.list_separator": {"zh": "、", "en": ", "},
     "install.cli.description": {
         "zh": "doc-kit 安装器：把文档驱动开发套件装进一个项目；也可以 `doc-kit init`（原地安装）、"

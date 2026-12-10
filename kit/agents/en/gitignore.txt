@@ -1,0 +1,1 @@
+{{DOCS_ROOT}}/memory/scratchpad.md

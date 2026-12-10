@@ -224,12 +224,17 @@ def merge_h2_sections(base: str, *parts: str) -> str:
 def render_template(text: str, project_name: str, docs_root: str) -> str:
     """把模板里的三个占位符替换成实际值。
 
+    中文模板用 `{{项目名}}` / `{{文档根}}`，英文模板用等价的
+    `{{PROJECT_NAME}}` / `{{DOCS_ROOT}}`；两套占位符都替换，模板不必因为
+    安装器而保留另一种语言的写法。
+
     参数：text         —— 模板文本
-    参数：project_name —— 替换 `{{项目名}}`
+    参数：project_name —— 替换 `{{项目名}}` 与 `{{PROJECT_NAME}}`
     参数：docs_root    —— 替换 `{{文档根}}` 与 `{{DOCS_ROOT}}`
     返回：str，渲染后的文本
     """
     return (text.replace("{{项目名}}", project_name)
+                .replace("{{PROJECT_NAME}}", project_name)
                 .replace("{{文档根}}", docs_root)
                 .replace("{{DOCS_ROOT}}", docs_root))
 
@@ -1066,12 +1071,12 @@ def resolve_options(args, manifest) -> dict:
     # 文档根：命令行优先；升级时不允许换成别的文档根。
     cli_docs = getattr(args, "docs_root", None)
     if cli_docs is not None:
-        docs_root = validate_docs_root(cli_docs)
-        if recorded_docs is not None and validate_docs_root(recorded_docs) != docs_root:
+        docs_root = validate_docs_root(cli_docs, language)
+        if recorded_docs is not None and validate_docs_root(recorded_docs, language) != docs_root:
             raise InstallerError(messages.t("install.err.docs_root_recorded_mismatch", lang,
                                          docs_root=docs_root, recorded=recorded_docs))
     elif recorded_docs is not None:
-        docs_root = validate_docs_root(recorded_docs)
+        docs_root = validate_docs_root(recorded_docs, language)
     else:
         # 首次安装：文档根跟随语言默认值（中文 docs/开发文档，英文 docs）。
         docs_root = validate_docs_root(doc_common.profile(language)["docs_root"])
@@ -2132,11 +2137,11 @@ def run_install(args) -> int:
     manifest_files = manifest.get("files", {}) if manifest else {}
     same_as_kit = os.path.realpath(target) == os.path.realpath(KIT_ROOT)
 
-    # 5. 没有清单、目标又不是套件自己，却已有安装痕迹：不能猜，直接中止。
+    # 4. 没有清单、目标又不是套件自己，却已有安装痕迹：不能猜，直接中止。
     if not is_upgrade and not same_as_kit and _has_foreign_install(target):
         raise InstallerError(messages.t("install.err.foreign_install", language))
 
-    # 6. 合成选项并校验文档根（resolve_options 内部已校验，这里取规范化结果）。
+    # 5. 合成选项并校验文档根（resolve_options 内部已校验，这里取规范化结果）。
     options = resolve_options(args, manifest)
     language = options["language"]
 
@@ -2146,7 +2151,7 @@ def run_install(args) -> int:
 
     option_docs_root = validate_docs_root(options["docs_root"], language)
 
-    # 3b. 套件自己必须完整：按最终语言检查，缺任何一个必备文件都没法装。
+    # 6. 套件自己必须完整：按最终语言检查，缺任何一个必备文件都没法装。
     missing = missing_kit_files(language=language)
     if missing:
         raise InstallerError(messages.t("install.err.kit_incomplete", language,
@@ -2186,14 +2191,14 @@ def run_install(args) -> int:
     # 现有配置里的文档根也要按同一口径校验：`../escape`、绝对路径、空段
     # 都不能让骨架写到目标之外。校验结果（去掉反斜杠与结尾斜杠）就是本次
     # 安装真正使用的值。
-    effective_docs_root = validate_docs_root(merged["docs_root"])
+    effective_docs_root = validate_docs_root(merged["docs_root"], language)
     merged["docs_root"] = effective_docs_root  # 配置落盘与清单、骨架保持同一个值
     # 显式给出的 --docs-root 必须与 existing config 决定的 effective 值一致：
     # 不一致时不能静默覆盖项目里漂移的配置，直接以「文档根」错误中止。
     cli_docs_root = getattr(args, "docs_root", None)
-    if cli_docs_root is not None and validate_docs_root(cli_docs_root) != effective_docs_root:
+    if cli_docs_root is not None and validate_docs_root(cli_docs_root, language) != effective_docs_root:
         raise InstallerError(messages.t("install.err.docs_root_config_mismatch", language,
-                                        cli=validate_docs_root(cli_docs_root),
+                                        cli=validate_docs_root(cli_docs_root, language),
                                         config=effective_docs_root))
     project_name = detect_project_name(target)
     presets = options["presets"]
