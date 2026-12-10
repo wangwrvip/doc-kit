@@ -43,6 +43,13 @@ class TestBootstrappedKit(unittest.TestCase):
                              [group["hooks"][0]["command"] for group in groups], event)
 
     def test_reinstall_would_change_nothing_and_lint_is_clean(self):
+        # 草稿本被 .gitignore 忽略，干净 clone 里不存在；它是安装器按骨架补的
+        # 文件，不属于「重装会改文件」的范畴。先补上再断言零动作。
+        scratch = os.path.join(KIT, *kitpath.DOCS.split("/"), "记忆", "草稿本.md")
+        if not os.path.exists(scratch):
+            os.makedirs(os.path.dirname(scratch), exist_ok=True)
+            with open(scratch, "w", encoding="utf-8"):
+                pass
         proc = subprocess.run([sys.executable, os.path.join(KIT, "install.py"), "--target", ".", "--dry-run"],
                               cwd=KIT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
         out = proc.stdout.decode("utf-8")
