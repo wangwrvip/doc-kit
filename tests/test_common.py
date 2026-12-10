@@ -374,3 +374,32 @@ class TestLanguageProfile(unittest.TestCase):
         first = doc_common.profile("zh")
         first["docs_root"] = "changed"
         self.assertEqual(doc_common.profile("zh")["docs_root"], "docs/开发文档")
+
+
+class TestLanguageConfig(unittest.TestCase):
+    """语言相关配置：排除项、模板前缀、默认配置底稿与非法语言校验。"""
+
+    def test_config_language_switches_excludes_and_prefix(self):
+        # 只给 language 的最小配置也必须能选出英文剖面：排除项与模板前缀随语言切换。
+        cfg = {"language": "en"}
+        self.assertTrue(doc_common.is_excluded("references/a.md", cfg))
+        self.assertTrue(doc_common.is_excluded("memory/scratchpad.md", cfg))
+        self.assertTrue(doc_common.is_excluded("detailed-design/_template_x.md", cfg))
+        self.assertFalse(doc_common.is_excluded("memory/progress.md", cfg))
+
+    def test_unknown_language_in_config_is_rejected(self):
+        root = kitpath.make_project({"index.md": "# 入口\n"},
+                                    {"language": "fr", "docs_root": "docs/开发文档"})
+        self.addCleanup(shutil.rmtree, root, True)
+        with self.assertRaises(doc_common.ConfigError):
+            doc_common.load_config(root)
+
+    def test_load_config_uses_language_default_base(self):
+        root = kitpath.make_project({"index.md": "# x\n"},
+                                    {"language": "en", "docs_root": "docs"})
+        self.addCleanup(shutil.rmtree, root, True)
+        cfg = doc_common.load_config(root)
+        self.assertEqual(cfg["memory_keywords"],
+                         list(doc_common.profile("en")["memory_keywords"]))
+        self.assertEqual(cfg["guard"]["temp_keywords"],
+                         list(doc_common.profile("en")["temp_keywords"]))

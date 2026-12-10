@@ -43,6 +43,7 @@ _KNOWN_LIMIT_KEYS = ("index_line_chars", "index_file_chars", "progress_entries",
 # 所以这里绝不能被原地修改。
 DEFAULT_CONFIG = {
     "version": 1,
+    "language": "zh",  # 语言剖面：zh / en；缺失时按 zh 处理
     "docs_root": "docs/开发文档",
     "rules": {},
     "limits": {
@@ -223,15 +224,63 @@ class ConfigError(Exception):
     """
 
 
-def default_config() -> dict:
-    """返回一份默认配置的深拷贝。
+def language_of(config: dict) -> str:
+    """从配置里取语言代码；缺失或非法时回落到中文（zh）。
+
+    兼容旧项目：0.4.0 及更早的配置里没有 language 键，必须按中文处理，
+    不能因为读不到就报错或改行为。这里的回落只用于「读配置」，不用于
+    校验用户输入——显式写在配置文件里的非法语言由 load_config 拒绝。
+
+    参数：config —— 配置字典（可以是 None，按空配置处理）
+    返回：str，LANGUAGES 之一；缺失或非法时恒为 DEFAULT_LANGUAGE（zh）
+    """
+    if not isinstance(config, dict):
+        return DEFAULT_LANGUAGE
+    language = config.get("language", DEFAULT_LANGUAGE)
+    return language if language in LANGUAGES else DEFAULT_LANGUAGE
+
+
+def skeleton_files(language: str = DEFAULT_LANGUAGE) -> tuple:
+    """返回指定语言的文档骨架清单（相对文档根，含 .gitkeep 占位）。
+
+    骨架清单属于语言剖面的一部分：中文是 0.4.0 的 24 条中文路径，英文是
+    设计附录 B 的 24 条英文路径。调用方（安装器、lint 的 S01、测试夹具）
+    统一从这里取，不再自己写死中文路径。
+
+    参数：language —— 语言代码，取 LANGUAGES 之一；默认 DEFAULT_LANGUAGE（zh）
+    返回：tuple[str, ...]，该语言的骨架相对路径
+    抛出：ValueError —— language 不在 LANGUAGES 里（由 profile 校验）
+    """
+    return profile(language)["skeleton_files"]
+
+
+def default_config(language: str = DEFAULT_LANGUAGE) -> dict:
+    """返回指定语言的默认配置深拷贝。
 
     每次调用都给新对象，调用方可以随意修改返回值而不影响后续调用，
-    也保证 DEFAULT_CONFIG 永远保持出厂状态。
+    也保证 DEFAULT_CONFIG 永远保持出厂状态。语言相关的默认值（文档根、
+    记忆关键词、钩子关键词、压缩提醒、守卫忽略范围）按剖面覆盖；中文的
+    结果与迁移前的 DEFAULT_CONFIG 逐字一致。
 
-    返回：dict，与设计 5.10 的默认值一致。
+    参数：language —— 语言代码，取 LANGUAGES 之一；默认 DEFAULT_LANGUAGE（zh）
+    返回：dict，包含 version、language、docs_root、rules、limits、
+          memory_keywords、exclude、guard、hooks、pre_compact_text
+    抛出：ValueError —— language 不在 LANGUAGES 里
     """
-    return copy.deepcopy(DEFAULT_CONFIG)
+    prof = profile(language)
+    config = copy.deepcopy(DEFAULT_CONFIG)
+    config["language"] = language
+    config["docs_root"] = prof["docs_root"]
+    config["memory_keywords"] = list(prof["memory_keywords"])
+    # 钩子按关键词识别临时任务与「上下文不足」；英文项目必须用英文关键词，
+    # 否则提示永远不触发。列表形态与 existing 配置的写法保持一致。
+    config["guard"]["temp_keywords"] = list(prof["temp_keywords"])
+    config["guard"]["context_keywords"] = list(prof["context_keywords"])
+    # 守卫默认忽略「文档根」下的改动；文档根随语言变化，这里同步推导，
+    # 中文结果仍是 "docs/开发文档/**"。
+    config["guard"]["ignore"] = [prof["docs_root"] + "/**", "tools/doc_kit/**", ".claude/**"]
+    config["pre_compact_text"] = prof["pre_compact_text"]
+    return config
 
 
 def deep_merge(base: dict, override: dict) -> dict:
@@ -305,6 +354,11 @@ def load_config(project_root: str, config_file: str = None) -> dict:
         raise ConfigError("配置文件顶层必须是 JSON 对象：%s" % path)
     # 类型不对的配置会在后续使用处炸成 TypeError，或在排除项里被逐字符拆开
     # 而悄悄失效（例如 exclude 写成字符串），所以在这里统一拦下并抛 ConfigError。
+    if "language" in data and data["language"] not in LANGUAGES:
+        # 显式写错的语言不能被 language_of 悄悄回落成中文：那会让英文项目
+        # 静默使用中文默认值（关键词、路径都不对）。这里必须报配置错误。
+        raise ConfigError("配置文件里的 language 必须是 %s 之一：%r（%s）"
+                          % (" / ".join(LANGUAGES), data["language"], path))
     if "docs_root" in data:
         docs_root_value = data["docs_root"]
         if not isinstance(docs_root_value, str) or not docs_root_value:
@@ -343,7 +397,9 @@ def load_config(project_root: str, config_file: str = None) -> dict:
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
             raise ConfigError("配置文件里 limits.%s 必须是正整数：%r（%s）"
                               % (key, value, path))
-    return deep_merge(default_config(), data)
+    # 底稿必须按配置文件里的语言选：英文项目要以英文默认值（关键词、路径、
+    # 压缩提醒）为底，再叠加项目自己的配置；否则 M02 误报、钩子提醒不触发。
+    return deep_merge(default_config(language_of(data)), data)
 
 
 def to_posix(path: str) -> str:
@@ -389,7 +445,10 @@ def docs_root(project_root: str, config: dict) -> str:
     参数：config       —— load_config 返回的配置
     返回：str，文档根的绝对路径
     """
-    configured = config.get("docs_root") or DEFAULT_DOCS_ROOT
+    # 配置里没有 docs_root 时按该语言的剖面回落：中文是 docs/开发文档，
+    # 英文是 docs。正常走 load_config 的配置总带 docs_root，这里的回落
+    # 服务于最小配置与手工构造的字典。
+    configured = config.get("docs_root") or profile(language_of(config))["docs_root"]
     return os.path.abspath(os.path.join(project_root, configured))
 
 
@@ -435,17 +494,19 @@ def fnmatch_path(path: str, pattern: str) -> bool:
     return re.fullmatch(_glob_regex(pattern), to_posix(path)) is not None
 
 
-def is_template(path: str) -> bool:
-    """路径的文件名是否以 TEMPLATE_PREFIX（`_模板`）开头。
+def is_template(path: str, template_prefix: str = TEMPLATE_PREFIX) -> bool:
+    """路径的文件名是否以给定的模板前缀开头（默认中文 `_模板`）。
 
     只认文件名，不认祖先目录：`详细设计/_模板_x/README.md` 不是模板，
-    `详细设计/_模板_x.md` 是。
+    `详细设计/_模板_x.md` 是。语言剖面里模板前缀不同（英文 `_template`），
+    调用方应按配置语言传入 `profile(...)["template_prefix"]`。
 
-    参数：path —— 文件路径（绝对或相对都可以）
+    参数：path            —— 文件路径（绝对或相对都可以）
+    参数：template_prefix —— 模板文件名前缀；默认 TEMPLATE_PREFIX（中文）
     返回：bool
     """
     name = to_posix(path).rsplit("/", 1)[-1]
-    return name.startswith(TEMPLATE_PREFIX)
+    return name.startswith(template_prefix)
 
 
 def _normalize_rel(rel: str) -> str:
@@ -457,19 +518,28 @@ def _normalize_rel(rel: str) -> str:
 
 
 def _exclude_patterns(config: dict) -> tuple:
-    """全部排除模式：内置的在前，配置里的 exclude 在后。"""
-    return tuple(BUILTIN_EXCLUDES) + tuple(config.get("exclude") or ())
+    """全部排除模式：按语言取的内置排除项在前，配置里的 exclude 在后。
+
+    内置排除项随语言变化（中文排除「资料/**」「**/草稿本.md」，英文排除
+    「references/**」「**/scratchpad.md」等），不能再用模块级的中文常量。
+    """
+    prof = profile(language_of(config))
+    return tuple(prof["builtin_excludes"]) + tuple(config.get("exclude") or ())
 
 
 def is_excluded(rel_to_docs: str, config: dict) -> bool:
     """相对文档根的路径是否是「不算文档」的文件：模板、内置排除项、配置追加项。
 
+    模板前缀与内置排除项都按 config 里的 language 取对应剖面；config 里没有
+    language（0.4.0 及更早的项目）时按中文处理，行为与迁移前一致。
+
     参数：rel_to_docs —— 相对文档根的路径（/ 或 \\ 分隔均可）
-    参数：config      —— load_config 返回的配置
+    参数：config      —— 配置字典（通常来自 load_config）
     返回：bool，命中任一排除条件时为 True
     """
+    prof = profile(language_of(config))
     rel = _normalize_rel(rel_to_docs)
-    if is_template(rel):
+    if is_template(rel, prof["template_prefix"]):
         return True
     for pattern in _exclude_patterns(config):
         if fnmatch_path(rel, pattern):
