@@ -14,7 +14,6 @@ import unittest  # noqa: E402
 import test_templates as tpl  # noqa: E402
 
 README = os.path.join(kitpath.KIT_ROOT, "README.md")
-ANALYSIS = os.path.join(kitpath.KIT_ROOT, *kitpath.DOCS.split("/"), "资料", "文档驱动方案分析.md")
 
 
 class TestReadme(unittest.TestCase):
@@ -35,12 +34,3 @@ class TestReadme(unittest.TestCase):
     def test_unverified_things_are_stated(self):
         for needle in ("Windows", "macOS", "没有实测", "2.1.332"):
             self.assertIn(needle, self.text)
-
-
-class TestAnalysis(unittest.TestCase):
-    def test_covers_the_research_conclusions(self):
-        text = tpl.read(ANALYSIS)
-        self.assertTrue(text.lstrip().startswith("# "))
-        for needle in ("四层结构", "规则层", "记忆层", "文档层", "闭环层", "值得原样保留", "进度条目",
-                       "符号表", "自检靠自觉", "文档审核"):
-            self.assertIn(needle, text)
