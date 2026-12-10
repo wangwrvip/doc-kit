@@ -1,5 +1,10 @@
 # doc-kit：可移植的「文档驱动开发」套件
 
+[![test](https://github.com/wangwrvip/doc-kit/actions/workflows/test.yml/badge.svg)](https://github.com/wangwrvip/doc-kit/actions/workflows/test.yml)
+[![release](https://img.shields.io/github/v/release/wangwrvip/doc-kit)](https://github.com/wangwrvip/doc-kit/releases)
+[![License-MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![python-3.8](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
+
 一套可以整体搬走的规则、文档骨架、记忆与检查闭环。把它装进任意项目，用 Claude Code 编码时的工作方式就与来源项目一致：文档优先、及时记忆、自检由脚本承担、检查闭环落到固定的文件。
 
 ## 是什么
@@ -151,14 +156,15 @@ python3 /path/to/doc-kit/install.py --target <项目>
 
 ## 已知限制与未验证
 
-- **Windows 和 macOS 没有实测**。开发机是 Linux；Windows 上钩子的行为按已知设计处理（Git Bash、`py` 启动器、系统自带的占位程序），留待真机验证。没装 Git Bash 时 shell form 的命令交给 PowerShell，跑不起来（失败是非阻断的），可用 `--python-cmd` 改走 exec form。
+- **Windows 的允许 skip**。CI 在 `windows-latest` 上跑全量；以下用例带原因跳过，而不是修绿：需要管理员权限创建符号链接的用例、依赖 `umask` / 可执行位的用例、依赖 POSIX shell 的钩子用例、未安装 Git Bash 时的 shell form 行为。其余平台差异必须修绿。
+- **Windows 和 macOS 的真机行为没有实测**，只由 CI 覆盖。macOS 在 `macos-13`（Intel，Python 3.8）与 `macos-latest`（Python 3.12）上跑全量；本地开发机仍是 Linux。Windows 上钩子的行为按已知设计处理（Git Bash、`py` 启动器、系统自带的占位程序）。没装 Git Bash 时 shell form 的命令交给 PowerShell，跑不起来（失败是非阻断的），可用 `--python-cmd` 改走 exec form。
 - 钩子的设计依据是本机 Claude Code **2.1.332** 的实现与官方文档（页面最后修改 2026-11-25）。版本变化后语义可能要跟着改；好在全部 fail-open，坏了也只是不生效。
 - 端到端的 `claude -p` 验证（设计里的 V10）**没有做**。钩子由 `tests/test_hooks.py` 等单元测试覆盖；skills 另有场景测试台 `tests/skill_scenarios.py`。
 - 套件只对 Claude Code 保证可用。`AGENTS.md` 本身是通用文件，别的工具能读规则，但 skills 与钩子没有做适配。
-- 只做中文，只依赖 Python 标准库，兼容 3.8+。
+- 中英双语资产（`kit/**/zh` 与 `kit/**/en`）；只依赖 Python 标准库，兼容 3.8+。
 
 ## 开发这套件
 
-- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 417 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
+- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 549 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
 - 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-sync`、`doc-sync-temp`、`doc-memory`、`doc-organize`、`doc-check`、`doc-audit`、`doc-task`、`doc-task-problem`、`doc-init`、`doc-init-filled`。
 - 自举：套件目录自己就是第一个被安装的项目。在套件根执行 `python3 install.py --target .`，安装器识别出「目标 == 源」后跳过复制，只写自举产物；套件在自己的开发中就用这套流程，同时也验证安装器。
