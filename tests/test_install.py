@@ -563,7 +563,13 @@ class TestSelftest(unittest.TestCase):
         os.mkdir(self.target)
         shutil.copytree(os.path.join(self.kit, "tools"), os.path.join(self.target, "tools"))   # 脚本放进「项目」
         self.script = os.path.join(self.target, "tools", "doc_kit", "doc_hooks.py")
-        self.env = {"PATH": os.pathsep.join([os.path.dirname(sys.executable), os.environ.get("PATH", "")])}
+        # 环境用完整副本而不是只留 PATH：Windows 的 Python 3.8 少了
+        # SYSTEMROOT 等系统变量时会直接退出且不输出，exec form 会被误判成
+        # 「解释器都跑不起来」。PATH 仍然把当前解释器目录放最前，shell form
+        # 才能稳定找到同一个 python。
+        self.env = dict(os.environ)
+        self.env["PATH"] = os.pathsep.join(
+            [os.path.dirname(sys.executable), os.environ.get("PATH", "")])
 
     def test_shell_form_passes(self):
         ok, line = install.run_hook_selftest(self.target, env=self.env)

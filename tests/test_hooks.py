@@ -756,6 +756,12 @@ class TestStopGuard(HookCase):
 class TestSkipAndGuardOn(HookCase):
     def test_skip_once_releases_a_blocked_turn(self):
         root = self.project(git=True)
+        # 进度记忆是 setUp 刚写的：Windows 的文件时间戳粒度约 15.6ms，它可能
+        # 与下面取的 turn_start 落在同一个刻度上，被当成「本轮已更新进度」而
+        # 放行。显式把 mtime 调旧，让这个用例只验证「有代码改动且没同步」。
+        progress = kitpath.doc_path(root, "记忆/进度记忆.md")
+        old = time.time() - 60
+        os.utime(progress, (old, old))
         now = time.time()
         self.at(now, "prompt-submit", payload_for(root, prompt="改点代码"))
         with open(os.path.join(root, "app.cpp"), "w", encoding="utf-8") as fh:
