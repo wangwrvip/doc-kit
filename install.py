@@ -31,6 +31,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 
 KIT_ROOT = os.path.dirname(os.path.abspath(__file__))  # 套件根 = install.py 所在目录
 _TOOLS_DIR = os.path.join(KIT_ROOT, "tools", "doc_kit")  # 套件脚本目录，供导入共用模块
@@ -62,7 +63,7 @@ CLAUDE_REF_BODY = (
 
 # 套件提供的 7 个 skills（目录名，按依赖顺序排列）。
 SKILLS = ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit",
-          "doc-task", "doc-i18n")
+          "doc-task", "doc-i18n", "doc-triage")
 
 # 内置预设名（kit/presets/ 下的目录名），顺序即组合时的拼接顺序。
 PRESETS = ("c-cpp-embedded", "windows-powershell")
@@ -1098,9 +1099,11 @@ def resolve_options(args, manifest) -> dict:
     cli_docs = getattr(args, "docs_root", None)
     if cli_docs is not None:
         docs_root = validate_docs_root(cli_docs, language)
-        if recorded_docs is not None and validate_docs_root(recorded_docs, language) != docs_root:
+        if (recorded_docs is not None
+                and validate_docs_root(recorded_docs, language) != docs_root
+                and not getattr(args, "migrate_docs_root", False)):
             raise InstallerError(messages.t("install.err.docs_root_recorded_mismatch", lang,
-                                         docs_root=docs_root, recorded=recorded_docs))
+                                            docs_root=docs_root, recorded=recorded_docs))
     elif recorded_docs is not None:
         docs_root = validate_docs_root(recorded_docs, language)
     else:
@@ -1228,6 +1231,12 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help=messages.t("install.cli.force_help", language))
     parser.add_argument("--dry-run", action="store_true",
                         help=messages.t("install.cli.dry_run_help", language))
+    parser.add_argument("--json", action="store_true",
+                        help=messages.t("install.cli.json_help", language))
+    parser.add_argument("--prune", action="store_true",
+                        help=messages.t("install.cli.prune_help", language))
+    parser.add_argument("--migrate-docs-root", action="store_true",
+                        help=messages.t("install.cli.migrate_help", language))
     parser.add_argument("--uninstall", action="store_true",
                         help=messages.t("install.cli.uninstall_help", language))
     parser.add_argument("--yes", action="store_true",
@@ -2103,6 +2112,75 @@ def _fill_preset_rules(text: str, presets,
     return "".join(result)
 
 
+def _remove_path(target: str, rel: str, language: str = doc_common.DEFAULT_LANGUAGE) -> None:
+    """删除目标项目里的一个文件，并清掉因此变空的父目录。"""
+    path = _safe_target_path(target, rel, language)
+    if os.path.isfile(path):
+        os.remove(path)
+        _delete_empty_parents(path, target)
+
+
+def _preset_sections(presets, project_name: str, docs_root: str,
+                     language: str) -> dict:
+    """收集这些预设里各二级标题的正文（已按项目名与文档根渲染）。
+
+    返回 {标题: 正文}；同一标题以先出现的预设为准，与 `merge_h2_sections`
+    的合并规则一致。
+    """
+    found = {}
+    for name in presets:
+        rel = kit_source_path("kit/presets/%s/conventions.md" % name, language)
+        path = os.path.join(KIT_ROOT, *rel.split("/"))
+        if not os.path.isfile(path):
+            continue
+        text = render_template(_read_text(path), project_name, docs_root)
+        _preamble, sections = _h2_sections(text)
+        for title, _title_line, body, _raw in sections:
+            found.setdefault(title, body)
+    return found
+
+
+def _drop_preset_sections(text: str, presets, project_name: str, docs_root: str,
+                          language: str) -> tuple:
+    """从 AGENTS.md 的约定块里移除仍是预设原文的章节。
+
+    只删正文与预设源（渲染后）逐字相同的章节；项目改过的章节保留。返回
+    `(新文本, 删除数, 保留的标题列表)`；约定块不存在时原样返回。
+
+    参数：text         —— AGENTS.md 全文
+    参数：presets      —— 要卸下的预设名
+    参数：project_name —— 渲染预设正文用的项目名
+    参数：docs_root    —— 渲染预设正文用的文档根
+    参数：language     —— 语言代码
+    返回：tuple(str, int, list[str])
+    """
+    body = split_block(text, CONV_BEGIN, CONV_END)[1]
+    if body is None:
+        return (text, 0, [])
+    known = _preset_sections(presets, project_name, docs_root, language)
+    preamble, sections = _h2_sections(body)
+    kept_raw = []
+    kept_titles = []
+    removed = 0
+    for title, _title_line, section_body, raw in sections:
+        if title in known and section_body.strip() == known[title].strip():
+            removed += 1
+            continue
+        kept_raw.append(raw)
+        if title in known:
+            kept_titles.append(title)          # 预设章节被项目改过：保留并提示
+    if not removed:
+        return (text, 0, kept_titles)
+    new_body = preamble + "".join(kept_raw)
+    return (upsert_block(text, CONV_BEGIN, CONV_END, new_body), removed, kept_titles)
+
+
+def _write_agents_with_removed_presets(target: str, text: str,
+                                       language: str) -> None:
+    """把移除预设章节后的 AGENTS.md 写回（备份 + 原子写）。"""
+    _write_with_backup(target, "AGENTS.md", text, language)
+
+
 def _update_action(existing, updated, begin: str, end: str,
                    created: str, replaced: str, appended: str,
                    skipped: str = None) -> tuple:
@@ -2219,6 +2297,15 @@ def run_install(args) -> int:
             if not isinstance(value, str) or not value:
                 raise InstallerError(messages.t("install.err.config_docs_root_invalid",
                                                 language, path=config_path, value=value))
+    old_manifest_docs = (manifest or {}).get("docs_root")
+    migrating = bool(getattr(args, "migrate_docs_root", False)
+                     and isinstance(old_manifest_docs, str)
+                     and validate_docs_root(old_manifest_docs, language) != option_docs_root)
+    if migrating:
+        # 显式迁移：让合并结果采纳新文档根，而不是被现配置里的旧值拽回去。
+        if existing_config is None:
+            existing_config = {}
+        existing_config["docs_root"] = option_docs_root
     merged = merged_config(existing_config, option_docs_root, language)
     # 现有配置里的文档根也要按同一口径校验：`../escape`、绝对路径、空段
     # 都不能让骨架写到目标之外。校验结果（去掉反斜杠与结尾斜杠）就是本次
@@ -2237,6 +2324,42 @@ def run_install(args) -> int:
 
     plan = Plan()          # 按顺序收集这次要做的全部动作
     files = {}             # 要写进清单的 {相对路径: 内容哈希}
+
+    # 文档根显式迁移：旧根整棵移动到新根；新根已存在就中止，绝不覆盖。
+    if migrating:
+        old_abs = os.path.join(target, *validate_docs_root(
+            old_manifest_docs, language).split("/"))
+        new_abs = os.path.join(target, *effective_docs_root.split("/"))
+        if os.path.exists(new_abs):
+            raise InstallerError(messages.t("install.err.migrate_target_exists", language,
+                                            target=effective_docs_root))
+        if os.path.isdir(old_abs):
+            plan.add(L("migrate"), "%s -> %s" % (old_manifest_docs, effective_docs_root),
+                     "move", lambda old_abs=old_abs, new_abs=new_abs: shutil.move(old_abs, new_abs))
+        elif not same_as_kit:
+            raise InstallerError(messages.t("install.err.migrate_no_source", language,
+                                            source=old_manifest_docs))
+
+    # 遗留文件：清单登记过、套件源里已经不存在。默认保留并继续登记；
+    # --prune 只删内容仍等于清单哈希的，被项目改过的一律保留并警告。
+    owned_now = set(kit_owned_files(language=language))
+    for rel in sorted(manifest_files):
+        if rel in owned_now:
+            continue
+        recorded = manifest_files.get(rel)
+        path = os.path.join(target, *rel.split("/"))
+        unchanged = (os.path.isfile(path) and isinstance(recorded, str)
+                     and sha256_file(path, language) == recorded)
+        if getattr(args, "prune", False) and unchanged:
+            plan.add(L("clean"), rel, "delete",
+                     lambda rel=rel: _remove_path(target, rel, language))
+            continue
+        if getattr(args, "prune", False) and os.path.isfile(path):
+            print(messages.t("install.msg.prune_modified", language, rel=rel),
+                  file=sys.stderr)
+        plan.add(L("keep"), rel, "keep")
+        if isinstance(recorded, str):
+            files[rel] = recorded
 
     # 套件文件（脚本与 skills）：按清单决定复制、跳过还是保留。技能源在
     # kit/skills/<语言>/ 下，目标路径仍是 .claude/skills/<名>/SKILL.md。
@@ -2357,8 +2480,31 @@ def run_install(args) -> int:
                                        project_name, effective_docs_root)
     agents_existing = read_raw(os.path.join(target, "AGENTS.md"), language)
     agents_updated = update_agents_md(agents_existing, core_body, conventions_body, is_upgrade, language)
+    removed_presets = []
+    if is_upgrade and getattr(args, "preset", None) is not None:
+        old_presets = manifest.get("presets") if isinstance(manifest.get("presets"), list) else []
+        removed_presets = [name for name in old_presets if name not in presets]
+    preset_removed = 0
+    kept_titles = []
+    if removed_presets and agents_existing is not None:
+        # 核心块没变时 update_agents_md 返回 None；预设章节仍要能卸下，
+        # 所以以现有全文为底做移除，而不是要求 agents_updated 非空。
+        base_text = agents_updated if agents_updated is not None else agents_existing
+        changed_text, preset_removed, kept_titles = _drop_preset_sections(
+            base_text, removed_presets, project_name, effective_docs_root, language)
+        if preset_removed:
+            agents_updated = changed_text
+        for name in removed_presets:
+            if preset_removed:
+                print(messages.t("install.msg.preset_removed", language,
+                                 name=name, count=preset_removed))
+        for title in kept_titles:
+            print(messages.t("install.msg.preset_kept", language,
+                             name=removed_presets[0], title=title), file=sys.stderr)
     label, category = _update_action(agents_existing, agents_updated, CORE_BEGIN, CORE_END,
                                      L("new"), L("replace_block"), L("append_block"), L("skip"))
+    if preset_removed:
+        label = L("remove")
     plan.add(label, "AGENTS.md", category,
              None if agents_updated is None
              else lambda: _write_with_backup(target, "AGENTS.md", agents_updated, language))
@@ -2413,17 +2559,36 @@ def run_install(args) -> int:
         _safe_target_path(target, rel)
     manifest_path = _safe_target_path(target, MANIFEST)
 
+    # --json 只服务于 --dry-run 的动作表；单独给 --json 是用法错误。
+    if getattr(args, "json", False) and not getattr(args, "dry_run", False):
+        raise InstallerError(messages.t("install.err.json_needs_dry_run", language))
+
     # --dry-run：计划已经在内存里算完，只打印，不执行、不写清单、不跑自检。
     if getattr(args, "dry_run", False):
-        print(messages.t("install.msg.dry_run", language))
-        print(plan.table())
+        if getattr(args, "json", False):
+            payload = {
+                "language": language,
+                "docs_root": effective_docs_root,
+                "actions": [{"action": action, "path": rel, "category": category}
+                            for action, rel, category, _apply in plan.items],
+                "summary": {category: plan.count(category)
+                            for category in ("add", "replace", "keep", "skip", "delete")},
+            }
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(messages.t("install.msg.dry_run", language))
+            print(plan.table())
         return 0
 
     plan.run()
 
     # 清单：内容与现有文件相同就不写（重复安装不会白白改文件）。
     manifest_data = {
-        "kit_version": kit_version(),
+        "kit_version": kit_version(language=language),
+        # 保留首次安装时间：重复安装若刷新时间戳，清单每次都变，
+        # 「第二次安装不改任何文件」的幂等性就被破坏了。
+        "installed_at": (manifest or {}).get("installed_at")
+        or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "language": language,
         "docs_root": effective_docs_root,
         "presets": list(presets),
@@ -2737,6 +2902,246 @@ def run_uninstall(args) -> int:
     return 1 if kept_rels else 0
 
 
+def _target_language_from_manifest(target: str) -> str:
+    """尽量从目标清单 / 配置取语言；读不到时用中文。"""
+    try:
+        manifest = load_manifest(target)
+    except InstallerError:
+        manifest = None
+    if isinstance(manifest, dict) and manifest.get("language") in doc_common.LANGUAGES:
+        return manifest["language"]
+    return _target_language(target)
+
+
+def _modified_files(target: str, manifest: dict, language: str) -> list:
+    """清单登记过、但内容与登记哈希不同（或已丢失）的文件。"""
+    changed = []
+    for rel, recorded in (manifest.get("files") or {}).items():
+        path = os.path.join(target, *rel.split("/"))
+        if not os.path.isfile(path):
+            changed.append(rel)
+            continue
+        if not isinstance(recorded, str) or sha256_file(path, language) != recorded:
+            changed.append(rel)
+    return sorted(changed)
+
+
+def _leftover_files(manifest: dict, language: str) -> list:
+    """清单登记过、套件源里已经不存在的文件（按语言资产范围）。"""
+    owned = set(kit_owned_files(language=language))
+    return sorted(rel for rel in (manifest.get("files") or {}) if rel not in owned)
+
+
+def _parse_target_only(argv, prog: str, description: str, language: str):
+    """解析 doctor / status 的公共参数：只有 --target。"""
+    parser = argparse.ArgumentParser(prog=prog, description=description)
+    parser.add_argument("--target", default=".", help=messages.t("install.cli.target_help", language))
+    return parser.parse_args(argv)
+
+
+def run_status(argv=None) -> int:
+    """`doc-kit status`：只读摘要，不改任何文件。
+
+    输出套件版本、文档根、语言、钩子开关与设置文件、清单记录的安装时间、
+    遗留文件数与「被项目改过」的文件数。目标没有清单时返回 2。
+
+    参数：argv —— 子命令之后的参数（只有 --target）
+    返回：int，0 正常 / 2 没有清单或读取失败
+    """
+    args = _parse_target_only(argv or [], "doc-kit status",
+                              messages.t("install.status.title_help", doc_common.DEFAULT_LANGUAGE),
+                              doc_common.DEFAULT_LANGUAGE)
+    target = os.path.abspath(args.target)
+    language = _target_language_from_manifest(target)
+    try:
+        manifest = load_manifest(target, language)
+    except InstallerError as exc:
+        print(messages.t("install.msg.error", language, error=exc), file=sys.stderr)
+        return 2
+    if manifest is None:
+        print(messages.t("install.status.no_manifest", language, target=target),
+              file=sys.stderr)
+        return 2
+    hooks = manifest.get("hooks") if isinstance(manifest.get("hooks"), dict) else {}
+    print(messages.t("install.status.title", language,
+                     version=manifest.get("kit_version") or kit_version(language=language)))
+    print(messages.t("install.status.docs_root", language,
+                     value=manifest.get("docs_root") or ""))
+    print(messages.t("install.status.language", language,
+                     value=manifest.get("language") or doc_common.DEFAULT_LANGUAGE))
+    print(messages.t("install.status.hooks", language,
+                     state=messages.t("install.status.on" if hooks.get("enabled", True)
+                                      else "install.status.off", language),
+                     settings=SETTINGS_FILES.get(hooks.get("settings"), "")))
+    print(messages.t("install.status.installed_at", language,
+                     value=manifest.get("installed_at") or messages.t(
+                         "install.version.unknown", language)))
+    print(messages.t("install.status.leftovers", language,
+                     count=len(_leftover_files(manifest, language))))
+    print(messages.t("install.status.modified", language,
+                     count=len(_modified_files(target, manifest, language))))
+    return 0
+
+
+def _doctor_add(results, level, key, language, **kwargs):
+    """追加一条 doctor 结果并返回这条文本，便于立即打印。"""
+    detail = messages.t(key, language, **kwargs)
+    results.append(level)
+    return messages.t("install.doctor.item", language,
+                      level=messages.t("install.level." + level, language), detail=detail)
+
+
+def run_doctor(argv=None) -> int:
+    """`doc-kit doctor`：只读诊断，逐项给正常 / 警告 / 错误与修复建议。
+
+    检查 Python 版本、套件源完整、清单可读与哈希格式、config 与清单一致、
+    钩子条目与 selftest、文档骨架缺失、版本一致。退出码 0 全正常、1 有警告、
+    2 有错误。
+
+    参数：argv —— 子命令之后的参数（只有 --target）
+    返回：int，退出码见上
+    """
+    args = _parse_target_only(argv or [], "doc-kit doctor",
+                              messages.t("install.doctor.title_help", doc_common.DEFAULT_LANGUAGE),
+                              doc_common.DEFAULT_LANGUAGE)
+    target = os.path.abspath(args.target)
+    language = _target_language_from_manifest(target)
+    results = []
+    lines = []
+
+    def add(level, key, **kwargs):
+        lines.append(_doctor_add(results, level, key, language, **kwargs))
+
+    # 1. Python 版本
+    problem = check_python(language=language)
+    version = "%d.%d" % (sys.version_info[0], sys.version_info[1])
+    if problem:
+        add("error", "install.python.too_old", major=sys.version_info[0],
+            minor=sys.version_info[1])
+    else:
+        add("ok", "install.doctor.python", version=version)
+
+    # 2. 套件源完整（只在有源时检查）
+    if os.path.isdir(os.path.join(KIT_ROOT, "kit")):
+        missing = missing_kit_files(language=language)
+        if missing:
+            add("error", "install.doctor.source_missing", files="、".join(missing[:5]))
+        else:
+            add("ok", "install.doctor.source_ok")
+    else:
+        add("warning", "install.doctor.source_absent")
+
+    try:
+        manifest = load_manifest(target, language)
+    except InstallerError as exc:
+        add("error", "install.doctor.manifest_failed", error=exc)
+        manifest = None
+    else:
+        if manifest is None:
+            add("error", "install.doctor.manifest_failed",
+                error=messages.t("install.status.no_manifest", language, target=target))
+        else:
+            add("ok", "install.doctor.manifest_ok")
+
+    if manifest is not None:
+        # 3. 哈希格式：清单里不合法的值已被规范成 None，统计这些键。
+        raw_path = os.path.join(target, *MANIFEST.split("/"))
+        bad_hashes = 0
+        try:
+            with open(raw_path, encoding="utf-8-sig") as handle:
+                raw = json.load(handle)
+            values = raw.get("files") if isinstance(raw, dict) else None
+            if isinstance(values, dict):
+                bad_hashes = sum(1 for value in values.values()
+                                 if not (isinstance(value, str)
+                                         and _HEX64_RE.fullmatch(value)))
+        except (OSError, ValueError):
+            pass
+        if bad_hashes:
+            add("warning", "install.doctor.hash_bad", count=bad_hashes)
+        changed = _modified_files(target, manifest, language)
+        missing_files = [rel for rel in changed
+                         if not os.path.isfile(os.path.join(target, *rel.split("/")))]
+        modified = [rel for rel in changed if rel not in missing_files]
+        if missing_files:
+            add("warning", "install.doctor.file_missing", count=len(missing_files),
+                example=missing_files[0])
+        elif modified:
+            add("ok", "install.doctor.modified_ok", count=len(modified))
+
+        # 4. config 与清单一致
+        try:
+            config = doc_common.load_config(target)
+        except doc_common.ConfigError as exc:
+            add("error", "install.doctor.config_failed", error=exc)
+        else:
+            config_problem = None
+            for key in ("docs_root", "language"):
+                if config.get(key) != manifest.get(key):
+                    config_problem = (key, config.get(key), manifest.get(key))
+                    break
+            if config_problem:
+                add("warning", "install.doctor.config_mismatch",
+                    key=config_problem[0], config=config_problem[1],
+                    manifest=config_problem[2])
+            else:
+                add("ok", "install.doctor.config_ok")
+
+        hooks = manifest.get("hooks") if isinstance(manifest.get("hooks"), dict) else {}
+        settings_rel = SETTINGS_FILES.get(hooks.get("settings"), SETTINGS_FILES["project"])
+        settings_path = _safe_target_path(target, settings_rel, language)
+        if hooks.get("enabled", True) and os.path.isfile(settings_path):
+            try:
+                settings_text = _read_text(settings_path)
+            except InstallerError:
+                settings_text = ""
+            present = [name for _event, _matcher, name, _timeout in doc_hooks.HOOK_EVENTS
+                       if name in settings_text]
+            missing = [name for _event, _matcher, name, _timeout in doc_hooks.HOOK_EVENTS
+                       if name not in present]
+            if missing:
+                add("warning", "install.doctor.hooks_missing", count=len(missing),
+                    example=missing[0])
+            else:
+                ok, message = run_hook_selftest(target, hooks.get("python_cmd"),
+                                                language=language)
+                if ok:
+                    add("ok", "install.doctor.hooks_ok")
+                else:
+                    add("warning", "install.doctor.hooks_selftest", reason=message)
+
+        # 6. 骨架缺失
+        profile = doc_common.profile(language)
+        docs_root = manifest.get("docs_root") or profile["docs_root"]
+        missing_skel = [rel for rel in doc_common.skeleton_files(language)
+                        if not os.path.exists(os.path.join(target, *docs_root.split("/"),
+                                                           *rel.split("/")))]
+        if missing_skel:
+            add("warning", "install.doctor.skeleton_missing", count=len(missing_skel),
+                example=missing_skel[0])
+        else:
+            add("ok", "install.doctor.skeleton_ok")
+
+        # 7. 版本一致
+        source_version = kit_version(language=language)
+        manifest_version = manifest.get("kit_version")
+        if manifest_version != source_version:
+            add("warning", "install.doctor.version_mismatch",
+                manifest=manifest_version, source=source_version)
+        else:
+            add("ok", "install.doctor.version_ok", version=source_version)
+
+    for line in lines:
+        print(line)
+    counts = {level: results.count(level) for level in ("ok", "warning", "error")}
+    print(messages.t("install.doctor.summary", language, **counts))
+    if counts["error"]:
+        return 2
+    if counts["warning"]:
+        return 1
+    return 0
+
+
 def _ask_language(args) -> None:
     """首次安装时问一次资产语言，把结果写回 `args.language`。
 
@@ -2786,7 +3191,12 @@ def main(argv=None) -> int:
             except (OSError, ValueError):
                 pass  # 不是真实的文本流（如被重定向到不可重配的对象）：保持原样
 
-    args = parse_args(_normalize_argv(list(sys.argv[1:] if argv is None else argv)))
+    argv = _normalize_argv(list(sys.argv[1:] if argv is None else argv))
+    if argv and argv[0] == "doctor":
+        return run_doctor(argv[1:])
+    if argv and argv[0] == "status":
+        return run_status(argv[1:])
+    args = parse_args(argv)
     language = args.language or doc_common.DEFAULT_LANGUAGE
     problem = check_python(language=language)
     if problem:

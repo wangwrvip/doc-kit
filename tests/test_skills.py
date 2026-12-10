@@ -28,6 +28,7 @@ TRIGGERS = {
     "doc-audit": ["审核一下文档", "文档审核", "设计文档和代码对不对得上"],
     "doc-task": ["建个任务文档", "把这个需求写成任务", "错误修正记录"],
     "doc-i18n": ["改一下英文资产", "同步英文", "双语同步", "检查英文骨架", "i18n"],
+    "doc-triage": ["分流 lint 发现", "哪些要修", "处理基线", "存量问题怎么办", "triage"],
 }
 
 # 正文必须指回的项目文档与脚本（规则与清单的唯一来源在项目文档里，skill 不抄）
@@ -40,6 +41,7 @@ POINTS_BACK = {
     "doc-audit": ["文档根", "规范/文档审核.md", "doc_symbols.py", "文档审核报告_"],
     "doc-task": ["文档根", "任务列表/index.md", "错误修正/index.md", "doc-sync"],
     "doc-i18n": ["kit/**/en", "messages.py", "allowlist", "doc_lint.py"],
+    "doc-triage": ["doc_lint.py", "--write-baseline", "基线"],
 }
 
 # 设计 5.5 给每个 skill 划的边界：正文里必须写明
@@ -52,6 +54,7 @@ BOUNDARIES = {
     "doc-audit": ["符号校验", "doc-sync"],
     "doc-task": ["复制", "现有最大序号"],
     "doc-i18n": ["不翻译", "只动套件源"],
+    "doc-triage": ["替用户决定", "不自动提交"],
 }
 
 
@@ -79,10 +82,10 @@ def split_skill(text):
 
 
 class TestSkillFiles(unittest.TestCase):
-    """8 个 skill 文件的存在性、frontmatter、触发词、指回、边界与精简度。"""
+    """9 个 skill 文件的存在性、frontmatter、触发词、指回、边界与精简度。"""
 
     def test_seven_skills_exist(self):
-        """skills 目录下恰好是 install.SKILLS 里的 8 个目录，每个都有 SKILL.md。"""
+        """skills 目录下恰好是 install.SKILLS 里的 9 个目录，每个都有 SKILL.md。"""
         self.assertEqual(sorted(os.listdir(SKILL_DIR)), sorted(install.SKILLS))
         for name in install.SKILLS:
             self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, name, "SKILL.md")), name)
@@ -163,6 +166,8 @@ EN_TRIGGERS = {
     "doc-task": ["create a task document", "turn this request into a task", "bug-fix record"],
     "doc-i18n": ["update the English assets", "sync English", "bilingual sync",
                  "check the English skeleton", "i18n"],
+    "doc-triage": ["triage lint findings", "which ones must we fix", "handle the baseline",
+                   "what about existing issues", "triage"],
 }
 EN_SKILL_DIR = os.path.join(kitpath.KIT_ROOT, "kit", "skills", "en")
 

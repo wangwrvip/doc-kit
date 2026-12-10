@@ -45,7 +45,8 @@ class TestConstants(unittest.TestCase):
         self.assertEqual((install.GIT_BEGIN, install.GIT_END), ("# >>> doc-kit begin >>>", "# <<< doc-kit end <<<"))
         self.assertEqual(install.PRESET_RULES_MARKER, "<!-- doc-kit:preset-check-rules -->")
         self.assertEqual(install.SKILLS, ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check",
-                                          "doc-audit", "doc-task", "doc-i18n"))
+                                          "doc-audit", "doc-task", "doc-i18n",
+                        "doc-triage"))
         self.assertEqual(install.PRESETS, ("c-cpp-embedded", "windows-powershell"))
         self.assertEqual(install.MANIFEST, "tools/doc_kit/kit_manifest.json")
         self.assertEqual(install.CLAUDE_REF_BODY,
@@ -1113,6 +1114,94 @@ class TestIdempotent(InstallCase):
 
 
 @unittest.skipIf(os.name == "nt", "Windows 创建符号链接需要额外权限")
+class TestDiagnostics(InstallCase):
+    """status / doctor / prune / 预设移除 / docs_root 迁移 / dry-run JSON。"""
+
+    def out(self, func, *args):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = func(*args)
+        return code, buffer.getvalue()
+
+    def test_status_summarizes_the_install(self):
+        self.assertEqual(self.install()[0], 0)
+        code, text = self.out(install.run_status, ["--target", self.target])
+        self.assertEqual(code, 0)
+        self.assertIn("doc-kit", text)
+        self.assertIn("docs/开发文档", text)
+        self.assertIn("安装时间", text)
+
+    def test_doctor_is_clean_on_a_fresh_install(self):
+        self.assertEqual(self.install()[0], 0)
+        code, text = self.out(install.run_doctor, ["--target", self.target])
+        self.assertEqual(code, 0, text)
+        self.assertIn("0 警告", text)
+
+    def test_doctor_warns_about_missing_skeletons(self):
+        self.assertEqual(self.install()[0], 0)
+        os.remove(self.path("docs/开发文档/概要设计.md"))
+        code, text = self.out(install.run_doctor, ["--target", self.target])
+        self.assertEqual(code, 1, text)
+        self.assertIn("文档骨架", text)
+
+    def test_doctor_errors_without_a_manifest(self):
+        code, text = self.out(install.run_doctor, ["--target", self.target])
+        self.assertEqual(code, 2, text)
+
+    def test_prune_removes_unmodified_leftovers_only(self):
+        self.assertEqual(self.install()[0], 0)
+        clean = self.path("tools/doc_kit/obsolete.py")
+        dirty = self.path("tools/doc_kit/obsolete_dirty.py")
+        for rel, text in (("tools/doc_kit/obsolete.py", "x\n"),
+                          ("tools/doc_kit/obsolete_dirty.py", "old\n")):
+            path = self.path(rel)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        manifest = self.json("tools/doc_kit/kit_manifest.json")
+        manifest["files"]["tools/doc_kit/obsolete.py"] = install.sha256_file(clean)
+        manifest["files"]["tools/doc_kit/obsolete_dirty.py"] = install.sha256_file(dirty)
+        with open(self.path("tools/doc_kit/kit_manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh, ensure_ascii=False)
+        with open(dirty, "w", encoding="utf-8") as fh:
+            fh.write("project changed\n")
+        code, _, err = self.install("--prune")
+        self.assertEqual(code, 1)                  # 保留了改过的遗留文件：退出码 1
+        self.assertFalse(os.path.exists(clean))
+        self.assertTrue(os.path.exists(dirty))
+        self.assertIn("obsolete_dirty.py", err)
+
+    def test_removing_a_preset_drops_its_unchanged_sections(self):
+        self.assertEqual(self.install("--preset", "c-cpp-embedded")[0], 0)
+        self.assertIn("## 注释模板", self.text("AGENTS.md"))
+        code, _, _ = self.install("--preset", "none")
+        self.assertEqual(code, 0)
+        self.assertNotIn("## 注释模板", self.text("AGENTS.md"))
+
+    def test_migrating_docs_root_moves_the_tree(self):
+        self.assertEqual(self.install("--docs-root", "docs/开发文档")[0], 0)
+        code, _, _ = self.install("--docs-root", "docs2", "--migrate-docs-root")
+        self.assertEqual(code, 0)
+        self.assertFalse(os.path.exists(self.path("docs/开发文档/概要设计.md")))
+        self.assertTrue(os.path.isfile(self.path("docs2/概要设计.md")))
+        self.assertEqual(self.json("tools/doc_kit/config.json")["docs_root"], "docs2")
+
+    def test_changing_docs_root_without_the_flag_aborts(self):
+        self.assertEqual(self.install()[0], 0)
+        code, _, _ = self.install("--docs-root", "docs2")
+        self.assertEqual(code, 2)
+
+    def test_dry_run_json_lists_actions(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = install.main(["init", "--dry-run", "--json", "--target", self.target])
+        self.assertEqual(code, 0)
+        data = json.loads(out.getvalue())
+        self.assertTrue(data["actions"])
+        self.assertEqual(data["language"], "zh")
+        for item in data["actions"]:
+            self.assertEqual(sorted(item), ["action", "category", "path"])
+
+
 class TestSymlinkDocsRoot(InstallCase):
     def test_symlinked_docs_root_cannot_escape_the_target(self):
         self.assertEqual(self.install("--docs-root", "docs2")[0], 0)
@@ -1531,6 +1620,7 @@ TARGET_SNAPSHOT = [
     ".claude/skills/doc-organize/SKILL.md",
     ".claude/skills/doc-sync/SKILL.md",
     ".claude/skills/doc-task/SKILL.md",
+    ".claude/skills/doc-triage/SKILL.md",
     "tools/doc_kit/config.json",
     "tools/doc_kit/doc_common.py",
     "tools/doc_kit/doc_hooks.py",

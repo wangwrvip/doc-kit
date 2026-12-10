@@ -1,5 +1,6 @@
 {
   "kit_version": "0.4.0",
+  "installed_at": "2026-12-10T03:25:15Z",
   "language": "zh",
   "docs_root": "docs/开发文档",
   "presets": [],
@@ -17,12 +18,13 @@
     ".claude/skills/doc-organize/SKILL.md": "c978ae48cbf1b5fe7b4797b744d62cae013035b95653bbb2b4b96b6638446729",
     ".claude/skills/doc-sync/SKILL.md": "15493f22b5b452dcb1ebc814b8bf3d8426bfc7fdb237cb54357247a7b3cb5cf6",
     ".claude/skills/doc-task/SKILL.md": "5e22244bcb6e83c7e928646902377a5d07aa825afb146fc2e003440b149bcbc5",
+    ".claude/skills/doc-triage/SKILL.md": "2bb023120dc2c88c14e938dbe9854387dcf6ccaf06c944768a9abc82394fdbd5",
     "tools/doc_kit/config.json": "aaab0855181ba5b8b1732bce4e46687670775c33f7a76398c31a0a141535d399",
     "tools/doc_kit/doc_common.py": "a9d87c5a9a8e014c70fd4f326af1ad9a34a827fe370b7a01ac4f61b9e55c2ddc",
     "tools/doc_kit/doc_hooks.py": "f86f30f182e7eb16b08c9706b15057a36f06dbc461abd911b06d1debdffe16f9",
     "tools/doc_kit/doc_lint.py": "1094643d362f9459a3b7cb2e39d4bc6bdb9df098580132aa9ce122ff8a5a53cc",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
     "tools/doc_kit/doc_symbols.py": "a55334f328278a5a3d7b63ad0cb2a27ddb15300c43d17c5595fba064ce3480a4",
-    "tools/doc_kit/messages.py": "7c98931a817fcb52f50df5e64222f02bcd9617baf9bbb74e22b77571ea5012a9"
+    "tools/doc_kit/messages.py": "72e755792ababbba9fe11696d751236886252f07cb5ac84c4fa8ca8fbc88e92d"
   }
 }

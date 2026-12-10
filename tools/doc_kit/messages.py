@@ -422,6 +422,13 @@ MESSAGES = {
     "install.cli.force_help": {
         "zh": "覆盖项目改过的套件文件；卸载时也删掉项目改过的文件",
         "en": "Overwrite kit files changed by the project; also delete them on uninstall"},
+    "install.cli.json_help": {"zh": "与 --dry-run 一起输出 JSON 动作表",
+                              "en": "With --dry-run, print the action table as JSON"},
+    "install.cli.prune_help": {"zh": "删除清单登记、套件源已不存在且未被项目改过的遗留文件",
+                               "en": "Delete leftover files recorded in the manifest, absent from "
+                                     "the kit source and unmodified by the project"},
+    "install.cli.migrate_help": {"zh": "显式允许 --docs-root 改变，并移动旧文档根",
+                                 "en": "Explicitly allow --docs-root to change and move the old root"},
     "install.cli.dry_run_help": {
         "zh": "只打印计划表，不写任何文件（不支持 --uninstall）",
         "en": "Print the plan only, write nothing (not supported with --uninstall)"},
@@ -450,6 +457,31 @@ MESSAGES = {
     "install.label.merge_hooks": {"zh": "合并钩子", "en": "merge hooks"},
     "install.label.remove_hooks": {"zh": "移除钩子", "en": "remove hooks"},
     "install.label.none": {"zh": "无", "en": "none"},
+    "install.label.clean": {"zh": "清理", "en": "clean"},
+    "install.label.remove": {"zh": "移除", "en": "remove"},
+    "install.label.migrate": {"zh": "迁移", "en": "migrate"},
+    "install.msg.prune_modified": {
+        "zh": "警告：遗留文件 %(rel)s 被项目改过，未清理；确认后再手工处理",
+        "en": "Warning: leftover file %(rel)s was modified by the project and is kept; "
+              "review it before removing"},
+    "install.msg.preset_removed": {
+        "zh": "已移除预设 %(name)s 中仍是原文的 %(count)d 个章节",
+        "en": "Removed %(count)d unchanged section(s) from preset %(name)s"},
+    "install.msg.preset_kept": {
+        "zh": "警告：预设 %(name)s 的章节 %(title)s 已被项目修改，保留；用 doc-init 收敛",
+        "en": "Warning: section %(title)s from preset %(name)s was modified by the project "
+              "and is kept; use doc-init to reconcile it"},
+    "install.msg.leftovers_kept": {
+        "zh": "遗留文件（套件源中已不存在，默认保留）：",
+        "en": "Leftover files (no longer in the kit source; kept by default):"},
+    "install.err.migrate_target_exists": {
+        "zh": "迁移目标已存在，拒绝覆盖：%(target)s",
+        "en": "The migration target already exists; refusing to overwrite: %(target)s"},
+    "install.err.migrate_no_source": {
+        "zh": "迁移源不存在，无法迁移：%(source)s",
+        "en": "The migration source does not exist: %(source)s"},
+    "install.msg.migrated": {"zh": "已迁移文档根：%(old)s → %(new)s",
+                             "en": "Migrated docs root: %(old)s -> %(new)s"},
     "install.version.unknown": {"zh": "未知", "en": "unknown"},
     "install.python.too_old": {
         "zh": "需要 Python 3.8 或更高版本（当前 %(major)d.%(minor)d）",
@@ -712,6 +744,80 @@ MESSAGES = {
     "install.err.no_manifest": {
         "zh": "目标目录里没有套件清单，无法卸载：%(target)s",
         "en": "No kit manifest in the target; cannot uninstall: %(target)s"},
+    "install.level.ok": {"zh": "正常", "en": "ok"},
+    "install.level.warning": {"zh": "警告", "en": "warning"},
+    "install.level.error": {"zh": "错误", "en": "error"},
+    "install.status.title_help": {"zh": "只读摘要：版本、文档根、语言、钩子与遗留文件",
+                                   "en": "Read-only summary: version, docs root, language, hooks and leftovers"},
+    "install.doctor.title_help": {"zh": "只读诊断：逐项检查安装是否健康",
+                                   "en": "Read-only diagnosis: check the installation item by item"},
+    "install.status.title": {"zh": "doc-kit %(version)s", "en": "doc-kit %(version)s"},
+    "install.status.docs_root": {"zh": "文档根：%(value)s", "en": "Documents root: %(value)s"},
+    "install.status.language": {"zh": "语言：%(value)s", "en": "Language: %(value)s"},
+    "install.status.hooks": {"zh": "钩子：%(state)s（%(settings)s）",
+                             "en": "Hooks: %(state)s (%(settings)s)"},
+    "install.status.on": {"zh": "开", "en": "on"},
+    "install.status.off": {"zh": "关", "en": "off"},
+    "install.status.installed_at": {"zh": "安装时间：%(value)s", "en": "Installed at: %(value)s"},
+    "install.status.leftovers": {"zh": "遗留文件：%(count)d", "en": "Leftover files: %(count)d"},
+    "install.status.modified": {"zh": "被项目改过：%(count)d", "en": "Modified by project: %(count)d"},
+    "install.status.no_manifest": {"zh": "目标目录里没有套件清单：%(target)s",
+                                   "en": "No kit manifest in the target: %(target)s"},
+    "install.doctor.item": {"zh": "[%(level)s] %(detail)s", "en": "[%(level)s] %(detail)s"},
+    "install.doctor.summary": {
+        "zh": "汇总：%(ok)d 正常 / %(warning)d 警告 / %(error)d 错误",
+        "en": "Summary: %(ok)d ok / %(warning)d warning / %(error)d error"},
+    "install.doctor.python": {"zh": "Python %(version)s", "en": "Python %(version)s"},
+    "install.doctor.source_missing": {
+        "zh": "套件源不完整，缺少：%(files)s",
+        "en": "Kit source is incomplete; missing: %(files)s"},
+    "install.doctor.source_absent": {
+        "zh": "没有可用的套件源；跳过源完整性检查",
+        "en": "No kit source available; skipping the source-completeness check"},
+    "install.doctor.source_ok": {"zh": "套件源完整", "en": "Kit source is complete"},
+    "install.doctor.modified_ok": {
+        "zh": "被项目改过的套件文件：%(count)d 个（正常，升级时保留）",
+        "en": "%(count)d kit file(s) modified by the project (normal; kept on upgrade)"},
+    "install.doctor.file_modified": {
+        "zh": "被项目改过的套件文件：%(count)d 个（正常，升级时保留）",
+        "en": "%(count)d kit file(s) modified by the project (normal; kept on upgrade)"},
+    "install.doctor.manifest_ok": {"zh": "套件清单可读", "en": "Kit manifest is readable"},
+    "install.doctor.manifest_failed": {"zh": "套件清单不可用：%(error)s",
+                                       "en": "Kit manifest is unusable: %(error)s"},
+    "install.doctor.hash_bad": {
+        "zh": "清单里有 %(count)d 个非法哈希（按未登记处理）",
+        "en": "The manifest has %(count)d invalid hash value(s) (treated as unregistered)"},
+    "install.doctor.file_missing": {
+        "zh": "清单登记的文件不存在：%(count)d 个（例如 %(example)s）",
+        "en": "%(count)d manifest file(s) are missing (e.g. %(example)s)"},
+    "install.doctor.config_ok": {"zh": "config.json 可读且与清单一致",
+                                 "en": "config.json is readable and matches the manifest"},
+    "install.doctor.config_failed": {"zh": "config.json 不可用：%(error)s",
+                                     "en": "config.json is unusable: %(error)s"},
+    "install.doctor.config_mismatch": {
+        "zh": "config.json 与清单不一致：%(key)s 为 %(config)r，清单为 %(manifest)r",
+        "en": "config.json disagrees with the manifest: %(key)s is %(config)r, "
+              "manifest has %(manifest)r"},
+    "install.doctor.hooks_ok": {"zh": "钩子条目齐全且 selftest 通过",
+                                "en": "Hook entries are present and selftest passes"},
+    "install.doctor.hooks_missing": {
+        "zh": "设置文件缺少 %(count)d 个钩子子命令（例如 %(example)s）",
+        "en": "The settings file is missing %(count)d hook subcommand(s) (e.g. %(example)s)"},
+    "install.doctor.hooks_selftest": {"zh": "钩子 selftest 未通过：%(reason)s",
+                                      "en": "Hook selftest failed: %(reason)s"},
+    "install.doctor.skeleton_ok": {"zh": "文档骨架完整", "en": "Document skeletons are complete"},
+    "install.doctor.skeleton_missing": {
+        "zh": "缺少 %(count)d 份文档骨架（例如 %(example)s）；重跑安装器可补齐",
+        "en": "%(count)d document skeleton(s) are missing (e.g. %(example)s); "
+              "rerun the installer to add them"},
+    "install.doctor.version_ok": {"zh": "版本一致：%(version)s", "en": "Versions agree: %(version)s"},
+    "install.doctor.version_mismatch": {
+        "zh": "版本不一致：清单 %(manifest)s，套件源 %(source)s；运行 doc-kit upgrade",
+        "en": "Version mismatch: manifest %(manifest)s, kit source %(source)s; "
+              "run doc-kit upgrade"},
+    "install.err.json_needs_dry_run": {
+        "zh": "--json 只能与 --dry-run 一起使用",
+        "en": "--json can only be used together with --dry-run"},
     "hooks.session_start.first": {
         "zh": "[doc-kit] 恢复工作时先读进度记忆的「正在执行」：%(path)s",
         "en": "[doc-kit] When resuming, read the progress memory's \"In progress\" first: %(path)s"},
