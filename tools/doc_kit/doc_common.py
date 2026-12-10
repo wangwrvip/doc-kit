@@ -439,7 +439,8 @@ def docs_root(project_root: str, config: dict) -> str:
     """文档根的绝对路径。
 
     config 里的 docs_root 为绝对路径时原样使用；否则相对项目根解释。
-    缺这个键或值为空时回落到 DEFAULT_DOCS_ROOT。
+    缺这个键或值为空时按 `language_of(config)` 的剖面回落到该语言默认文档根
+    （中文 `docs/开发文档`，英文 `docs`）。
 
     参数：project_root —— 项目根目录
     参数：config       —— load_config 返回的配置

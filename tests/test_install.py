@@ -1519,6 +1519,34 @@ TARGET_SNAPSHOT = [
 ]
 
 
+class TestMergedConfigLanguage(unittest.TestCase):
+    """安装器合并配置时按项目语言取默认值，不能把中文默认值写进英文项目。"""
+
+    def test_en_existing_config_gets_english_defaults(self):
+        cfg = install.merged_config({"language": "en", "docs_root": "docs"}, "docs")
+        zh = doc_common.profile("zh")
+        en = doc_common.profile("en")
+        self.assertEqual(cfg["language"], "en")
+        self.assertEqual(cfg["memory_keywords"], list(en["memory_keywords"]))
+        self.assertNotEqual(cfg["memory_keywords"], list(zh["memory_keywords"]))
+        self.assertEqual(cfg["guard"]["temp_keywords"], list(en["temp_keywords"]))
+        self.assertEqual(cfg["guard"]["context_keywords"], list(en["context_keywords"]))
+        self.assertEqual(cfg["pre_compact_text"], en["pre_compact_text"])
+        self.assertIn("docs/**", cfg["guard"]["ignore"])
+        self.assertNotIn("docs/开发文档/**", cfg["guard"]["ignore"])
+
+    def test_en_custom_docs_root_leaves_no_chinese_ignore(self):
+        cfg = install.merged_config({"language": "en", "docs_root": "docz"}, "docz")
+        self.assertEqual(cfg["guard"]["ignore"][0], "docz/**")
+        self.assertNotIn("docs/**", cfg["guard"]["ignore"])
+        self.assertNotIn("docs/开发文档/**", cfg["guard"]["ignore"])
+
+    def test_target_language_reads_the_project_config(self):
+        root = kitpath.make_project({}, {"language": "en", "docs_root": "docs"})
+        self.addCleanup(shutil.rmtree, root, True)
+        self.assertEqual(install._target_language(root), "en")
+
+
 class TestAssetLanguageLayout(unittest.TestCase):
     """资产按语言分目录：目标路径冻结、源码映射覆盖四类资产、自举副本一致。"""
 

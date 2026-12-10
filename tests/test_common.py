@@ -282,6 +282,24 @@ ZH_EXPECTED = {
     "experience_chapters": ("使用说明", "目录索引", "主题路由表", "用户设定"),
     "progress_chapters": ("正在执行", "计划执行", "已执行"),
 }
+# 中文骨架与默认值的冻结副本：逐字写死，不再从被测试的常量自引用，
+# 否则同时改常量和剖面时用例仍会通过，钉不住真实漂移。
+ZH_SKELETON = (
+    "index.md", "概要设计.md", "记忆/经验记忆.md", "记忆/进度记忆.md",
+    "记忆/草稿本.md", "详细设计/_模板_模块README.md", "详细设计/测试设计/README.md",
+    "代码检查/index.md", "代码检查/src/_模板_代码检查.md", "任务列表/index.md",
+    "任务列表/tasks/.gitkeep", "任务列表/res/.gitkeep", "错误修正/index.md",
+    "错误修正/list/.gitkeep", "错误修正/res/.gitkeep", "规范/文档审核.md",
+    "规范/代码规范.md", "测试记录/README.md", "测试记录/测试日志.md",
+    "测试记录/用例执行记录.md", "测试记录/缺陷与异常.md", "测试记录/测试报告.md",
+    "测试记录/证据/.gitkeep", "资料/.gitkeep",
+)
+ZH_EXCLUDES = ("**/res/**", "**/证据/**", "资料/**", "**/草稿本.md")
+ZH_PRE_COMPACT = (
+    "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；"
+    "已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；"
+    "用户在本会话里给出的设定与纠正。压缩后恢复工作时先读进度记忆的「正在执行」。")
+
 # 英文骨架的 24 条路径：设计附录 B 的逐字映射，顺序与中文骨架一一对应。
 EN_SKELETON = (
     "index.md", "overview-design.md", "memory/experience.md", "memory/progress.md",
@@ -301,8 +319,8 @@ class TestLanguageProfile(unittest.TestCase):
         zh = doc_common.profile("zh")
         for key, value in ZH_EXPECTED.items():
             self.assertEqual(zh[key], value, key)
-        self.assertEqual(zh["skeleton_files"], doc_common.SKELETON_FILES)
-        self.assertEqual(zh["builtin_excludes"], doc_common.BUILTIN_EXCLUDES)
+        self.assertEqual(zh["skeleton_files"], ZH_SKELETON)
+        self.assertEqual(zh["builtin_excludes"], ZH_EXCLUDES)
         self.assertEqual(zh["d01_globs"], ("概要设计.md", "详细设计/**", "规范/*.md",
                                            "代码检查/src/**", "任务列表/tasks/**", "错误修正/list/**"))
         self.assertEqual(zh["check_doc_glob"], "代码检查/src/**")
@@ -319,7 +337,7 @@ class TestLanguageProfile(unittest.TestCase):
         self.assertEqual(zh["temp_keywords"], ("临时任务", "不记进度"))
         self.assertEqual(zh["context_keywords"],
                          ("上下文不足", "上下文不够", "上下文快满", "上下文要溢出"))
-        self.assertEqual(zh["pre_compact_text"], doc_common.DEFAULT_CONFIG["pre_compact_text"])
+        self.assertEqual(zh["pre_compact_text"], ZH_PRE_COMPACT)
 
     def test_en_paths_and_chapters_are_pinned(self):
         en = doc_common.profile("en")
@@ -380,8 +398,9 @@ class TestKitpathLanguageFixtures(unittest.TestCase):
     """测试夹具按 config 的 docs_root / language 建骨架，而不是固定中文。"""
 
     def test_make_project_uses_config_docs_root_and_language(self):
+        # 只给 language，不给 docs_root：文档根也要按剖面回落到英文的 docs。
         root = kitpath.make_project({"index.md": "# Documentation\n"},
-                                    {"language": "en", "docs_root": "docs"})
+                                    {"language": "en"})
         self.addCleanup(shutil.rmtree, root, True)
         self.assertTrue(os.path.isfile(os.path.join(root, "docs", "index.md")))
         # 英文骨架的 .gitkeep 占位目录建在 docs/ 下，而不是 docs/开发文档/。

@@ -77,7 +77,7 @@ MANIFEST = "tools/doc_kit/kit_manifest.json"
 _REQUIRED_TOOL_FILES = ("doc_common.py", "doc_lint.py", "doc_symbols.py", "doc_hooks.py",
                         "config.json", "doc_symbols.json")
 
-# 套件必备的骨架模板源（放在 kit/agents/ 下）：core.md / conventions.md /
+# 套件必备的骨架模板源（放在 `kit/agents/<语言>/` 下）：core.md / conventions.md /
 # CLAUDE.md.tmpl 是渲染用的底稿；gitignore.txt 会被安装器渲染成 .gitignore
 # 受管块的正文，同样是活文件，不是死文件。
 _REQUIRED_AGENT_FILES = ("core.md", "conventions.md", "CLAUDE.md.tmpl", "gitignore.txt")
@@ -630,16 +630,35 @@ def install_superpowers() -> bool:
         ["claude", "plugin", "install", SUPERPOWERS_PLUGIN], "superpowers", 180)
 
 
-def _keeps_preview(target: str, language: str = doc_common.DEFAULT_LANGUAGE) -> list:
+def _target_language(target: str) -> str:
+    """读目标项目配置里的语言；读不到或配置损坏时按中文处理。
+
+    安装 / 卸载的草稿本路径、残留预览等都需要语言。配置坏了不能因此中止
+    这些只读判断：`load_config` 的 ConfigError 在这里吞掉，由真正的安装
+    预检去报错。
+
+    参数：target —— 目标项目根
+    返回：str，语言代码（zh / en）
+    """
+    try:
+        return doc_common.language_of(doc_common.load_config(target))
+    except doc_common.ConfigError:
+        return doc_common.DEFAULT_LANGUAGE
+
+
+def _keeps_preview(target: str, language: str = None) -> list:
     """按当前清单预览哪些套件文件会被「保留（项目改过）」。
 
     只读，不写任何文件；清单损坏时返回空表，让随后的安装流程自己报错。
-    源文件按语言映射取，目标路径仍是清单键。
+    源文件按语言映射取，目标路径仍是清单键。`language` 为 None 时从目标
+    项目配置读取，读不到按中文。
 
     参数：target   —— 目标项目根
-    参数：language —— 语言代码，默认中文
+    参数：language —— 语言代码；None 表示读配置
     返回：list，相对路径（用 / 分隔）
     """
+    if language is None:
+        language = _target_language(target)
     try:
         manifest = load_manifest(target)
     except InstallerError:
@@ -1156,39 +1175,45 @@ def merged_config(existing, docs_root: str) -> dict:
     参数：docs_root —— 没有现成配置时使用的文档根
     返回：dict，可直接写入 config.json 的完整配置
     """
+    # 默认值必须按项目语言取：英文项目若拿中文默认值，M02 会全量误报、
+    # 钩子关键词永不触发。语言缺失或非法时 language_of 回落中文。
+    language = doc_common.language_of(existing if isinstance(existing, dict) else {})
+    default_docs_root = doc_common.profile(language)["docs_root"]
     if isinstance(existing, dict):
         effective_docs_root = existing.get("docs_root", docs_root)
         old_docs_root = existing.get("docs_root")  # 现有配置记录的文档根，用来找漂移的忽略项
         if not isinstance(old_docs_root, str) or not old_docs_root:
-            old_docs_root = doc_common.DEFAULT_DOCS_ROOT
+            old_docs_root = default_docs_root
     else:
         effective_docs_root = docs_root
-        old_docs_root = doc_common.DEFAULT_DOCS_ROOT
-    cfg = doc_common.default_config()
+        old_docs_root = default_docs_root
+    cfg = doc_common.default_config(language)
     cfg["docs_root"] = effective_docs_root
-    default_pattern = doc_common.DEFAULT_DOCS_ROOT + "/**"
+    default_pattern = default_docs_root + "/**"
     cfg["guard"]["ignore"] = ([effective_docs_root + "/**"]
                               + [pattern for pattern in cfg["guard"]["ignore"]
                                  if pattern != default_pattern])
     if existing is not None:
         cfg = doc_common.deep_merge(cfg, existing)
-    _follow_effective_docs_root_in_ignore(cfg, effective_docs_root, old_docs_root)
+    _follow_effective_docs_root_in_ignore(cfg, effective_docs_root, old_docs_root, language)
     return cfg
 
 
 def _follow_effective_docs_root_in_ignore(cfg: dict, effective_docs_root: str,
-                                          old_docs_root: str) -> None:
+                                          old_docs_root: str,
+                                          language: str = doc_common.DEFAULT_LANGUAGE) -> None:
     """把 `guard.ignore` 里指向旧文档根的 `旧根/**` 改成实际文档根，其余条目保留。
 
     `docs_root` 与忽略列表可能来自两次不同的修改：项目把 `docs_root` 改了，
     列表里还留着安装时写下的旧模式。这里只替换与 `old_docs_root + "/**"`
-    或默认文档根 `/**` 完全相同的条目；替换后去重（保留首次出现的位置），
-    项目自己加的其它忽略模式一个都不动。`guard` / `ignore` 结构不符合预期时
-    原样跳过。
+    或该语言默认文档根 `/**` 完全相同的条目；替换后去重（保留首次出现的
+    位置），项目自己加的其它忽略模式一个都不动。`guard` / `ignore` 结构
+    不符合预期时原样跳过。
 
     参数：cfg                 —— 合并后的配置（原地修改 guard.ignore）
     参数：effective_docs_root —— 本次实际使用的文档根
     参数：old_docs_root       —— 现有配置记录的文档根（用来识别旧模式）
+    参数：language            —— 语言代码，决定「默认文档根」是哪一条
     返回：None
     """
     guard = cfg.get("guard")
@@ -1197,7 +1222,8 @@ def _follow_effective_docs_root_in_ignore(cfg: dict, effective_docs_root: str,
     ignore = guard.get("ignore")
     if not isinstance(ignore, list):
         return
-    stale = {old_docs_root + "/**", doc_common.DEFAULT_DOCS_ROOT + "/**"}
+    stale = {old_docs_root + "/**",
+             doc_common.profile(language)["docs_root"] + "/**"}
     new_pattern = effective_docs_root + "/**"
     updated = []
     for pattern in ignore:
@@ -2458,10 +2484,13 @@ def run_uninstall(args) -> int:
         _ensure_complete_block(gitignore_text, GIT_BEGIN, GIT_END)
     gitignore_updated = None
     if gitignore_text is not None:
+        language = _target_language(target)
+        profile = doc_common.profile(language)
         docs_root = manifest.get("docs_root")
         if not isinstance(docs_root, str) or not docs_root:
-            docs_root = doc_common.DEFAULT_DOCS_ROOT
-        draft_path = _manifest_path(target, docs_root + "/记忆/草稿本.md")
+            docs_root = profile["docs_root"]
+        draft_rel = docs_root + "/" + profile["memory_scratch"]
+        draft_path = _manifest_path(target, draft_rel)
         if not os.path.isfile(draft_path):
             gitignore_updated = remove_block(gitignore_text, GIT_BEGIN, GIT_END)
 

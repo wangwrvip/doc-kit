@@ -39,12 +39,14 @@ def make_project(files=None, config=None, git=False):
     """
     has_config = config is not None   # 传了 {} 也要写 config.json：钩子靠它定位项目根
     config = config or {}
-    docs_root = config.get("docs_root") or DOCS
     # 非法语言留给 load_config 报 ConfigError；建骨架时先按默认语言处理，
     # 免得夹具在待测函数之前就先炸掉。
     language = config.get("language")
     if language not in doc_common.LANGUAGES:
         language = doc_common.DEFAULT_LANGUAGE
+    # 没传 docs_root 时按语言剖面回落：英文是 docs，中文是 docs/开发文档。
+    # 先解析 language 再定文档根，否则英文骨架会被建到中文文档根下。
+    docs_root = config.get("docs_root") or doc_common.profile(language)["docs_root"]
     root = tempfile.mkdtemp(prefix="dockit-")
     if git:
         subprocess.run(["git", "init", "-q", root], check=True)

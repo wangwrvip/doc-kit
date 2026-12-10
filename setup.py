@@ -42,6 +42,13 @@ class BuildPyWithKit(build_py):
         super().run()
         target = Path(self.build_lib) / PACKAGE
         target.mkdir(parents=True, exist_ok=True)
+        # 增量构建时 build_lib 里可能残留上一次 staged 的目录（例如已从
+        # STAGED_DIRS 移除的 .claude）。它们不会被覆盖，却会被 get_outputs()
+        # 算作产物带进 wheel，所以先把不属于本次 staged 的顶层目录删掉。
+        allowed = {rel.split("/")[0] for rel in STAGED_DIRS}
+        for child in target.iterdir():
+            if child.is_dir() and child.name not in allowed:
+                shutil.rmtree(child)
         for rel in STAGED_FILES:
             source = ROOT / rel
             if source.is_file():

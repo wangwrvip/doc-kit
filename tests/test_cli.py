@@ -2,6 +2,8 @@
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -73,13 +75,33 @@ class TestPackagingMetadata(unittest.TestCase):
         self.assertIn('ROOT / "VERSION"', setup_text)
 
     def test_staged_sources_exist(self):
-        for rel in ("install.py", "VERSION", "kit", "tools/doc_kit", ".claude/skills"):
+        for rel in ("install.py", "VERSION", "kit", "tools/doc_kit", "kit/skills/zh"):
             self.assertTrue(os.path.exists(os.path.join(KIT, *rel.split("/"))), rel)
 
     def test_every_skill_source_is_staged(self):
         for name in install.SKILLS:
-            path = os.path.join(KIT, ".claude", "skills", name, "SKILL.md")
+            path = os.path.join(KIT, "kit", "skills", "zh", name, "SKILL.md")
             self.assertTrue(os.path.isfile(path), name)
+
+    def test_build_py_drops_stale_staged_dirs_and_includes_kit(self):
+        # 增量构建时，已从 STAGED_DIRS 移除的旧目录（.claude）不能残留在
+        # build_lib 里被 get_outputs() 当成产物带进 wheel。
+        build_lib = tempfile.mkdtemp(prefix="dockit-build-")
+        self.addCleanup(shutil.rmtree, build_lib, True)
+        stale = os.path.join(build_lib, "doc_kit", ".claude", "skills", "stale", "SKILL.md")
+        os.makedirs(os.path.dirname(stale))
+        with open(stale, "w", encoding="utf-8") as fh:
+            fh.write("stale\n")
+        proc = subprocess.run(
+            [sys.executable, "setup.py", "build_py", "--build-lib", build_lib],
+            cwd=KIT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertFalse(os.path.exists(os.path.join(build_lib, "doc_kit", ".claude")))
+        for rel in ("kit/skills/zh/doc-sync/SKILL.md", "kit/docs/zh/index.md",
+                    "kit/agents/zh/core.md"):
+            self.assertTrue(
+                os.path.isfile(os.path.join(build_lib, "doc_kit", *rel.split("/"))), rel)
 
 
 class TestSuperpowersGuidance(unittest.TestCase):
