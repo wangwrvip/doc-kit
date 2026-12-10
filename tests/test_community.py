@@ -61,6 +61,16 @@ class TestContributing(unittest.TestCase):
         self.assertGreater(len(text.splitlines()), 40)
 
 
+class TestSdistManifest(unittest.TestCase):
+    def test_community_files_are_shipped(self):
+        """sdist 要带上许可证、更新日志、贡献指南与英文 README。"""
+        text = tpl.read(os.path.join(KIT, "MANIFEST.in"))
+        for name in ("README.md", "README.en.md", "LICENSE", "CHANGELOG.md",
+                     "CONTRIBUTING.md", "VERSION"):
+            with self.subTest(name):
+                self.assertIn("include %s\n" % name, text)
+
+
 class TestEnglishReadme(unittest.TestCase):
     def setUp(self):
         self.text = tpl.read(README_EN)
