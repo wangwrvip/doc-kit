@@ -54,6 +54,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 import doc_common
+import messages
 
 # 一条检查规则：
 #   id            —— 规则号（如 "S01"），配置与基线都用它标识规则；
@@ -82,7 +83,7 @@ Finding = dict
 READ_RULE_ID = "READ"
 
 # `READ` 发现的说明文本。
-READ_MESSAGE = "文件无法按 UTF-8 解码，已跳过检查"
+READ_MESSAGE = "lint.read.message"  # 消息键；实际文案从 messages.py 按语言取
 
 # 配置里可以覆盖发现级别的两个值（"off" 表示不跑该规则）。
 _ACTIVE_LEVELS = ("error", "warning")
@@ -143,7 +144,7 @@ _PROGRESS_CHAPTERS = _ZH_PROFILE["progress_chapters"]
 PROGRESS_ENTRY_RES = _ZH_PROFILE["progress_entry_res"]
 
 # I01 的说明文本：全量模式逐文件报告与单文件模式的未链接提醒共用。
-_I01_MESSAGE = "没有从 index.md 链接到本文档"
+_I01_MESSAGE = "lint.i01.unreachable"  # 消息键；实际文案从 messages.py 按语言取
 
 # D01 检查的文档范围：相对文档根的通配模式，语义见 doc_common.fnmatch_path。
 # 概要设计、详细设计、规范、代码检查、任务文档、问题文档是「有成文头部」的类型；
@@ -720,16 +721,15 @@ def _l01(ctx, path=None):
         if _unbracketed_space_target(link.raw):
             # 含空格的目标没加尖括号：CommonMark 会在空格处截断，按截断后的路径
             # 报「不存在」会误导人，这里直接给出正确写法。
-            yield (link.line,
-                   "链接目标含空格且没有用尖括号包起来：请写成 `<路径 含空格>` "
-                   "或把空格写成 %20：" + link.raw.strip(), "error")
+            yield (link.line, ctx.t("lint.l01.unbracketed",
+                                    raw=link.raw.strip()), "error")
             continue
         path_part, _anchor = split_target(link.target)
         target_path = resolve_target(path, path_part)
         if target_path is None:   # 站点绝对路径（含解码后才成为绝对路径的）
             continue
         if not os.path.exists(target_path):
-            yield (link.line, "相对链接目标不存在：%s" % path_part, "error")
+            yield (link.line, ctx.t("lint.l01.missing", path=path_part), "error")
 
 
 def _l02(ctx, path=None):
@@ -775,7 +775,7 @@ def _l02(ctx, path=None):
             if slugs is None:
                 continue
         if urllib.parse.unquote(anchor) not in slugs:
-            yield (link.line, "锚点无法解析：%s" % anchor, "error")
+            yield (link.line, ctx.t("lint.l02.bad_anchor", anchor=anchor), "error")
 
 
 def _m01(ctx, path=None):
@@ -802,9 +802,7 @@ def _m01(ctx, path=None):
         for line_no in range(body[0], body[1] + 1):
             line = lines[line_no - 1]
             if line.startswith("- ") and entry_re.match(line) is None:
-                yield (line_no,
-                       "主题章节「%s」的条目必须以「- YYYY-MM-DD：」开头" % title,
-                       "error")
+                yield (line_no, ctx.t("lint.m01.bad_entry", title=title), "error")
 
 
 def _m02(ctx, path=None):
@@ -830,7 +828,7 @@ def _m02(ctx, path=None):
     for _title, start, end in memory_entries(text, ctx.profile):
         body = "\n".join(lines[start - 1:end])
         if not any(keyword in body for keyword in keywords):
-            yield (start, "经验条目缺少判据（含缩进续行在内都没有判据关键词）", "warning")
+            yield (start, ctx.t("lint.m02.missing_criteria"), "warning")
 
 
 def _m03(ctx, path=None):
@@ -864,7 +862,7 @@ def _m03(ctx, path=None):
     for title, no in memory_chapters(text, ctx.profile):
         slug = slugify(title)
         if slug not in anchors:
-            yield (no, "主题章节「%s」没有在目录索引里登记锚点链接 #%s" % (title, slug), "error")
+            yield (no, ctx.t("lint.m03.missing_index", title=title, slug=slug), "error")
 
 
 def _is_separator_row(cells):
@@ -943,7 +941,7 @@ def _m04(ctx, path=None):
         if _is_separator_row(cells):
             continue
         if not _row_matches_any_title(cells, titles):
-            yield (line_no, "路由表这一行没有任何单元格能匹配到现有二级章节", "warning")
+            yield (line_no, ctx.t("lint.m04.bad_route_row"), "warning")
 
 
 def _m05(ctx, path=None):
@@ -968,12 +966,12 @@ def _m05(ctx, path=None):
     for number, old_format, start, _end in progress_entries(
             text, ctx.profile, ctx.language):
         if number in seen:
-            yield (start, "进度条目编号 %d 重复" % number, "error")
+            yield (start, ctx.t("lint.m05.duplicate", number=number), "error")
         elif previous is not None and number > previous:
-            yield (start, "进度条目编号 %d 比上一条 %d 大，应按从大到小排列" % (number, previous),
-                   "warning")
+            yield (start, ctx.t("lint.m05.increasing", number=number,
+                                previous=previous), "warning")
         if old_format:
-            yield (start, "进度条目使用了旧写法，应写成「- 编号（日期）」", "warning")
+            yield (start, ctx.t("lint.m05.old_format"), "warning")
         seen.add(number)
         previous = number
 
@@ -1000,8 +998,7 @@ def _m06(ctx, path=None):
     count = len(progress_entries(text, ctx.profile, ctx.language))
     if count > limit:
         yield (target, None,
-               "「已执行」有 %d 条，超过 %d 条上限；请把较早的条目删除或归档" % (count, limit),
-               "warning")
+               ctx.t("lint.m06.too_many", count=count, limit=limit), "warning")
 
 
 def _m07(ctx, path=None):
@@ -1026,10 +1023,8 @@ def _m07(ctx, path=None):
             text, ctx.profile, ctx.language):
         count = end - start + 1
         if count > limit:
-            yield (start,
-                   "进度条目 %d 有 %d 行，超过单条 %d 行的上限；"
-                   "细节应下沉到检查文档 / 任务文档" % (number, count, limit),
-                   "warning")
+            yield (start, ctx.t("lint.m07.too_long", number=number,
+                                count=count, limit=limit), "warning")
 
 
 def _m08(ctx, path=None):
@@ -1054,7 +1049,7 @@ def _m08(ctx, path=None):
     chapter_max = limits.get("memory_chapter_lines", 400)
     total = len(text.splitlines())
     if total > total_max:
-        yield (None, "经验记忆全文 %d 行，超过 %d 行上限" % (total, total_max), "warning")
+        yield (None, ctx.t("lint.m08.total_too_long", total=total, limit=total_max), "warning")
     for level, title, no in headings(text):
         if level != 2:
             continue
@@ -1063,9 +1058,8 @@ def _m08(ctx, path=None):
             continue
         count = body[1] - body[0] + 1
         if count > chapter_max:
-            yield (no,
-                   "章节「%s」正文 %d 行，超过 %d 行上限" % (title, count, chapter_max),
-                   "warning")
+            yield (no, ctx.t("lint.m08.chapter_too_long",
+                             title=title, count=count, limit=chapter_max), "warning")
 
 
 def git_output(project_root, *args):
@@ -1120,15 +1114,11 @@ def _m09(ctx, path=None):
         return
     code, _out, _err = git_output(ctx.project_root, "ls-files", "--error-unmatch", "--", rel)
     if code == 0:
-        yield (target, None,
-               "草稿本已被 git 跟踪，草稿本不应入库（请 `git rm --cached` 后加入 .gitignore）",
-               "error")
+        yield (target, None, ctx.t("lint.m09.tracked"), "error")
         return
     code, _out, _err = git_output(ctx.project_root, "check-ignore", "-q", "--", rel)
     if code != 0:
-        yield (target, None,
-               "草稿本没有被 .gitignore 忽略，存在被误提交的风险",
-               "warning")
+        yield (target, None, ctx.t("lint.m09.not_ignored"), "warning")
 
 
 def check_issue_ids(text):
@@ -1186,8 +1176,8 @@ def _c01(ctx, path=None):
     first_line = {}   # 编号 -> 首次出现的行号
     for issue_id, no in check_issue_ids(text):
         if issue_id in first_line:
-            yield (no, "问题编号 %s 重复（首次出现在第 %d 行）"
-                       % (issue_id, first_line[issue_id]), "error")
+            yield (no, ctx.t("lint.c01.duplicate", **{"id": issue_id},
+                             line=first_line[issue_id]), "error")
         else:
             first_line[issue_id] = no
 
@@ -1251,9 +1241,8 @@ def _c02(ctx, path=None):
                 continue
         for candidate in _reference_candidates(line):
             if CHECK_ID_RE.match(candidate) and candidate not in known:
-                yield (line_no,
-                       "决策项引用了不存在的问题编号 %s（本文档没有对应的三级标题）"
-                       % candidate, "warning")
+                yield (line_no, ctx.t("lint.c02.missing_ref",
+                                      **{"id": candidate}), "warning")
 
 
 def _s01(ctx, path=None):
@@ -1275,9 +1264,9 @@ def _s01(ctx, path=None):
         if os.path.isfile(doc_path):
             continue
         if rel in required:
-            yield (doc_path, None, "缺少必需的骨架文档 %s，请重跑安装器补建" % rel, "error")
+            yield (doc_path, None, ctx.t("lint.s01.missing_required", path=rel), "error")
         else:
-            yield (doc_path, None, "缺少骨架文档 %s，建议重跑安装器补建" % rel, "warning")
+            yield (doc_path, None, ctx.t("lint.s01.missing", path=rel), "warning")
 
 
 def _s02(ctx, path=None):
@@ -1297,7 +1286,7 @@ def _s02(ctx, path=None):
     titles = [title for level, title, _no in headings(text) if level == 2]
     for chapter in ctx.profile["experience_chapters"]:
         if not any(title.startswith(chapter) for title in titles):
-            yield (None, "经验记忆缺少二级章节「%s」" % chapter, "error")
+            yield (None, ctx.t("lint.s02.missing_chapter", chapter=chapter), "error")
 
 
 def _s03(ctx, path=None):
@@ -1320,11 +1309,11 @@ def _s03(ctx, path=None):
     positions = []
     for chapter in chapters:
         if chapter not in titles:
-            yield (None, "进度记忆缺少二级章节「%s」" % chapter, "error")
+            yield (None, ctx.t("lint.s03.missing_chapter", chapter=chapter), "error")
             return
         positions.append(titles.index(chapter))
     if positions != sorted(positions):
-        yield (None, "进度记忆的三章顺序应为「%s」" % " → ".join(chapters), "error")
+        yield (None, ctx.t("lint.s03.bad_order", chapters=" → ".join(chapters)), "error")
 
 
 def _i01(ctx, path=None):
@@ -1345,7 +1334,7 @@ def _i01(ctx, path=None):
         return
     for doc in ctx.md_files():
         if _path_key(doc) not in linked:
-            yield (doc, None, _I01_MESSAGE, "error")
+            yield (doc, None, ctx.t(_I01_MESSAGE), "error")
 
 
 def _i02(ctx, path=None):
@@ -1372,15 +1361,12 @@ def _i02(ctx, path=None):
         lengths = [len(line) for line in text.split("\n")]
         over = [length for length in lengths if length > line_max]
         if over:
-            yield (doc, None,
-                   "索引有 %d 行超过 %d 字符（最长 %d 字符）"
-                   % (len(over), line_max, max(over)),
-                   "warning")
+            yield (doc, None, ctx.t("lint.i02.long_lines", count=len(over),
+                                    limit=line_max, longest=max(over)), "warning")
         total = sum(lengths)
         if total > file_max:
-            yield (doc, None,
-                   "索引全文 %d 字符，超过预算 %d 字符" % (total, file_max),
-                   "warning")
+            yield (doc, None, ctx.t("lint.i02.too_large",
+                                    total=total, limit=file_max), "warning")
 
 
 def match_any(rel, globs):
@@ -1425,9 +1411,9 @@ def _d01(ctx, path=None):
             first_line = (no, line)
             break
     if first_line is None or _D01_H1_RE.match(first_line[1]) is None:
-        yield (1, "文档头缺少一级标题（第一个非空行应为 `# 标题`）", "warning")
+        yield (1, ctx.t("lint.d01.missing_h1"), "warning")
     if _DATE_RE.search("\n".join(lines[:30])) is None:
-        yield (1, "文档头前 30 行缺少更新日期（YYYY-MM-DD）", "warning")
+        yield (1, ctx.t("lint.d01.missing_date"), "warning")
 
 
 def _t01(ctx, path=None):
@@ -1451,31 +1437,31 @@ def _t01(ctx, path=None):
     stripped = strip_code(text)
     for match in _PLACEHOLDER_RE.finditer(stripped):
         line = stripped.count("\n", 0, match.start()) + 1
-        yield (line, "模板占位符残留：%s" % match.group(0), "warning")
+        yield (line, ctx.t("lint.t01.placeholder", marker=match.group(0)), "warning")
 
 
 # 按编号排列的规则元组；任务 4~10 逐批把规则加进来。
 RULE_TABLE = (
-    Rule("D01", "文档头元信息", "warning", "file", _d01),
-    Rule("S01", "骨架完整性", "error", "project", _s01),
-    Rule("S02", "经验记忆必备四章", "error", "file", _s02),
-    Rule("S03", "进度记忆三章与顺序", "error", "file", _s03),
-    Rule("I01", "索引可达性", "error", "project", _i01),
-    Rule("I02", "索引体量预算", "warning", "project", _i02),
-    Rule("L01", "相对链接目标存在", "error", "file", _l01),
-    Rule("L02", "锚点可解析", "error", "file", _l02),
-    Rule("M01", "经验条目格式", "error", "file", _m01),
-    Rule("M02", "经验条目带判据", "warning", "file", _m02),
-    Rule("M03", "章节 ↔ 目录索引同步", "error", "file", _m03),
-    Rule("M04", "路由表可解析", "warning", "file", _m04),
-    Rule("M05", "进度条目与编号", "error", "file", _m05),
-    Rule("M06", "已执行条数", "warning", "project", _m06),
-    Rule("M07", "单条进度体量", "warning", "file", _m07),
-    Rule("M08", "经验记忆体量", "warning", "file", _m08),
-    Rule("M09", "草稿本不入库", "error", "project", _m09),
-    Rule("C01", "检查文档编号唯一", "error", "file", _c01),
-    Rule("C02", "决策项引用有效", "warning", "file", _c02),
-    Rule("T01", "模板占位符残留", "warning", "file", _t01),
+    Rule("D01", "lint.rule.D01", "warning", "file", _d01),
+    Rule("S01", "lint.rule.S01", "error", "project", _s01),
+    Rule("S02", "lint.rule.S02", "error", "file", _s02),
+    Rule("S03", "lint.rule.S03", "error", "file", _s03),
+    Rule("I01", "lint.rule.I01", "error", "project", _i01),
+    Rule("I02", "lint.rule.I02", "warning", "project", _i02),
+    Rule("L01", "lint.rule.L01", "error", "file", _l01),
+    Rule("L02", "lint.rule.L02", "error", "file", _l02),
+    Rule("M01", "lint.rule.M01", "error", "file", _m01),
+    Rule("M02", "lint.rule.M02", "warning", "file", _m02),
+    Rule("M03", "lint.rule.M03", "error", "file", _m03),
+    Rule("M04", "lint.rule.M04", "warning", "file", _m04),
+    Rule("M05", "lint.rule.M05", "error", "file", _m05),
+    Rule("M06", "lint.rule.M06", "warning", "project", _m06),
+    Rule("M07", "lint.rule.M07", "warning", "file", _m07),
+    Rule("M08", "lint.rule.M08", "warning", "file", _m08),
+    Rule("M09", "lint.rule.M09", "error", "project", _m09),
+    Rule("C01", "lint.rule.C01", "error", "file", _c01),
+    Rule("C02", "lint.rule.C02", "warning", "file", _c02),
+    Rule("T01", "lint.rule.T01", "warning", "file", _t01),
 )
 
 # 规则号 -> Rule。由 RULE_TABLE 生成；运行时顺序与 RULE_TABLE 一致。
@@ -1511,9 +1497,19 @@ class LintContext:
         self.language = doc_common.language_of(config)
         self.profile = doc_common.profile(self.language)
         self.levels = config.get("rules") or {}
+
         self.read_findings = []      # READ 伪规则发现：(绝对路径, None, 说明, "warning")
         self._texts = {}             # 绝对路径 -> str | None（None 表示解码失败）
         self._md_files = None        # 缓存：文档根下未排除的 .md 绝对路径清单
+
+    def t(self, key, **kwargs):
+        """按本项目语言取一条消息。
+
+        参数：key    —— messages.MESSAGES 的键
+        参数：kwargs —— 模板的命名参数
+        返回：str，该语言的渲染结果
+        """
+        return messages.t(key, self.language, **kwargs)
 
     def text(self, path):
         """读取并缓存一份文档的内容（去 BOM、CRLF→LF）。
@@ -1529,7 +1525,7 @@ class LintContext:
             return self._texts[key]
         text = doc_common.read_text(key)
         if text is None:
-            self.read_findings.append((key, None, READ_MESSAGE, "warning"))
+            self.read_findings.append((key, None, self.t(READ_MESSAGE), "warning"))
         self._texts[key] = text
         return text
 
@@ -1571,12 +1567,14 @@ def _validate_config(config):
     参数：config —— 完整配置字典
     抛出：doc_common.ConfigError —— 出现未知规则号，消息里带该规则号
     """
+    language = doc_common.language_of(config)
     for rule_id in (config.get("rules") or {}):
         if rule_id not in RULES:
-            raise doc_common.ConfigError("配置里出现未知的规则号：%s" % rule_id)
+            raise doc_common.ConfigError(
+                messages.t("lint.config.unknown_rule", language, id=rule_id))
 
 
-def _active_rules(only, levels):
+def _active_rules(only, levels, language=doc_common.DEFAULT_LANGUAGE):
     """选出本次实际要跑的规则。
 
     规则号不认识（`only` 里有、RULES 里没有）时抛 ConfigError；配置级别为
@@ -1584,13 +1582,15 @@ def _active_rules(only, levels):
 
     参数：only   —— 规则号集合，None 表示全部规则
     参数：levels —— 配置里的规则级别表
+    参数：language —— 消息语言，未知规则号的报错用它取词
     返回：list[Rule]
     抛出：doc_common.ConfigError —— only 里出现未知规则号
     """
     if only is not None:
         for rule_id in only:
             if rule_id not in RULES:
-                raise doc_common.ConfigError("未知的规则号：%s" % rule_id)
+                raise doc_common.ConfigError(
+                    messages.t("lint.config.unknown_only", language, id=rule_id))
     selected = []
     for rule in RULES.values():
         if only is not None and rule.id not in only:
@@ -1683,13 +1683,14 @@ def _baseline_path(project_root):
     return os.path.join(os.path.abspath(project_root), *doc_common.BASELINE_FILE.split("/"))
 
 
-def _load_baseline(project_root):
+def _load_baseline(project_root, language=doc_common.DEFAULT_LANGUAGE):
     """读取基线里的发现键集合。
 
     没有基线文件返回空集合；文件读不出、不是 JSON、或结构不对时，当作没有
     基线继续，并往 stderr 写一句含「基线」的提示。
 
     参数：project_root —— 项目根目录
+    参数：language     —— 消息语言，提示信息用它取词
     返回：set[str]，基线里记录的发现键。
     """
     path = _baseline_path(project_root)
@@ -1700,11 +1701,12 @@ def _load_baseline(project_root):
             raw = fh.read()
         data = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
-        print("基线文件无法读取，按没有基线继续：%s（%s）" % (path, exc), file=sys.stderr)
+        print(messages.t("lint.baseline.unreadable", language, path=path, error=exc),
+              file=sys.stderr)
         return set()
     keys = data.get("keys") if isinstance(data, dict) else None
     if not isinstance(keys, list):
-        print("基线文件格式不正确，按没有基线继续：%s" % path, file=sys.stderr)
+        print(messages.t("lint.baseline.bad_format", language, path=path), file=sys.stderr)
         return set()
     return {key for key in keys if isinstance(key, str)}
 
@@ -1724,7 +1726,7 @@ def _finish(ctx, findings, ignore_baseline):
     suppressed = 0
     kept = findings
     if not ignore_baseline:
-        baseline = _load_baseline(ctx.project_root)
+        baseline = _load_baseline(ctx.project_root, ctx.language)
         kept = []
         for finding in findings:
             if finding_key(finding) in baseline:
@@ -1753,7 +1755,7 @@ def lint_project(project_root, config=None, *, only=None, ignore_baseline=False)
         config = doc_common.load_config(project_root)
     _validate_config(config)
     ctx = LintContext(project_root, config)
-    rules = _active_rules(only, ctx.levels)
+    rules = _active_rules(only, ctx.levels, ctx.language)
     return _finish(ctx, _collect(ctx, rules), ignore_baseline)
 
 
@@ -1779,7 +1781,8 @@ def lint_files(project_root, files, config=None, *, only=None, ignore_baseline=F
         config = doc_common.load_config(project_root)
     _validate_config(config)
     ctx = LintContext(project_root, config)
-    rules = [rule for rule in _active_rules(only, ctx.levels) if rule.scope == "file"]
+    rules = [rule for rule in _active_rules(only, ctx.levels, ctx.language)
+             if rule.scope == "file"]
     index_path = os.path.normpath(os.path.join(ctx.docs_root, "index.md"))
     findings = []
     for given in files:
@@ -1795,7 +1798,7 @@ def lint_files(project_root, files, config=None, *, only=None, ignore_baseline=F
         elif ctx.rel(path) not in ("AGENTS.md", "CLAUDE.md"):
             # 显式 --file 给了文档根外的路径时不能静默跳过，否则用户会以为
             # 已经检查过。项目根的 AGENTS.md / CLAUDE.md 属于允许的例外。
-            print("跳过不在文档根下的文件：%s" % doc_common.to_posix(path), file=sys.stderr)
+            print(ctx.t("lint.cli.skip_outside", path=doc_common.to_posix(path)), file=sys.stderr)
             continue
         for rule in rules:
             for line, message, default_level in rule.run(ctx, path):
@@ -1805,7 +1808,7 @@ def lint_files(project_root, files, config=None, *, only=None, ignore_baseline=F
                 and _i01_enabled(only, ctx.levels)
                 and not is_linked_by_any(ctx, path)):
             rule = RULES["I01"]
-            findings.append(_make_finding(ctx, rule.id, None, _I01_MESSAGE,
+            findings.append(_make_finding(ctx, rule.id, None, ctx.t(_I01_MESSAGE),
                                           _level_for(rule, rule.default_level, ctx.levels), path))
     for path, line, message, level in ctx.read_findings:
         findings.append(_make_finding(ctx, READ_RULE_ID, line, message, level, path))
@@ -1846,7 +1849,7 @@ def write_baseline(project_root, config=None):
     return path
 
 
-def staged_docs(project_root, config=None):
+def staged_docs(project_root, config=None, language=doc_common.DEFAULT_LANGUAGE):
     """列出 git 已暂存的文档，返回绝对路径；项目不在 git 仓库里返回 None。
 
     先跑 `git rev-parse --is-inside-work-tree` 判断项目是否在 git 工作树里，
@@ -1861,6 +1864,7 @@ def staged_docs(project_root, config=None):
     参数：project_root —— 项目根目录
     参数：config       —— 完整配置；None 时用 `doc_common.load_config(project_root)`
                           （只用来定位文档根）
+    参数：language     —— 异常消息的语言
     返回：list[str] | None，已暂存文档的绝对路径（已 normpath、按 git 的输出
           顺序）；项目不在 git 仓库里时为 None
     抛出：GitCommandError —— git 不在 PATH 上，或 rev-parse / diff 命令失败
@@ -1870,25 +1874,25 @@ def staged_docs(project_root, config=None):
     project_root = os.path.abspath(project_root)
     code, out, err = git_output(project_root, "rev-parse", "--is-inside-work-tree")
     if code == 127:   # git 不在 PATH 上，与「不是仓库」区分开
-        raise GitCommandError("git 命令不可用（退出码 127）")
+        raise GitCommandError(messages.t("lint.git.unavailable", language))
     if code != 0:
         if "not a git repository" in err.lower():
             return None
-        raise GitCommandError("git rev-parse --is-inside-work-tree 执行失败"
-                              "（退出码 %d）：%s" % (code, err.strip()))
+        raise GitCommandError(messages.t("lint.git.inside_failed", language,
+                                         code=code, error=err.strip()))
     if out.strip() != "true":
         return None
     code, out, err = git_output(project_root, "rev-parse", "--show-toplevel")
     if code != 0:
-        raise GitCommandError("git rev-parse --show-toplevel 执行失败"
-                              "（退出码 %d）：%s" % (code, err.strip()))
+        raise GitCommandError(messages.t("lint.git.toplevel_failed", language,
+                                         code=code, error=err.strip()))
     if not out.strip():
-        raise GitCommandError("git rev-parse --show-toplevel 没有输出仓库根目录")
+        raise GitCommandError(messages.t("lint.git.toplevel_empty", language))
     repo_root = os.path.abspath(out.strip())
     code, out, err = git_output(project_root, "diff", "--cached", "--name-only", "-z")
     if code != 0:
-        raise GitCommandError("git diff --cached 执行失败（退出码 %d）：%s"
-                              % (code, err.strip()))
+        raise GitCommandError(messages.t("lint.git.diff_failed", language,
+                                         code=code, error=err.strip()))
     if config is None:
         config = doc_common.load_config(project_root)
     docs_root = doc_common.docs_root(project_root, config)
@@ -1938,7 +1942,7 @@ def init_config(project_root, config_file=None):
     return path
 
 
-def format_text(result, quiet_warnings=False):
+def format_text(result, quiet_warnings=False, language=doc_common.DEFAULT_LANGUAGE):
     """把检查结果排成人读的文本。
 
     每条发现一行：`文件:行: [规则号 级别] 说明`；没有行号的写成
@@ -1947,6 +1951,7 @@ def format_text(result, quiet_warnings=False):
 
     参数：result         —— `lint_project` / `lint_files` 的返回值
     参数：quiet_warnings —— True 时文本里不列 warning 行
+    参数：language       —— 汇总行的语言
     返回：str，多行文本（不含结尾换行）。
     """
     lines = []
@@ -1959,8 +1964,9 @@ def format_text(result, quiet_warnings=False):
             location = "%s:%d" % (finding["file"], finding["line"])
         lines.append("%s: [%s %s] %s"
                      % (location, finding["rule"], finding["level"], finding["message"]))
-    lines.append("汇总：%d error，%d warning，%d 条被基线抑制"
-                 % (result["errors"], result["warnings"], result["suppressed"]))
+    lines.append(messages.t("lint.report.summary", language,
+                            errors=result["errors"], warnings=result["warnings"],
+                            suppressed=result["suppressed"]))
     return "\n".join(lines)
 
 
@@ -1971,10 +1977,12 @@ def _run_init_config(argv):
     返回：int，退出码 0（写出成功）/ 1（写文件失败）/ 2（用法错误、文件已存在）
     """
     parser = argparse.ArgumentParser(
-        prog="doc_lint.py init-config", description="生成 doc-kit 的默认配置")
-    parser.add_argument("--root", default=".", help="项目根目录（默认当前目录）")
+        prog="doc_lint.py init-config",
+        description=messages.t("lint.cli.init_description", doc_common.DEFAULT_LANGUAGE))
+    parser.add_argument("--root", default=".",
+                        help=messages.t("lint.cli.root_help", doc_common.DEFAULT_LANGUAGE))
     parser.add_argument("--config", default=None,
-                        help="目标配置文件路径（默认 <项目根>/tools/doc_kit/config.json）")
+                        help=messages.t("lint.cli.target_config_help", doc_common.DEFAULT_LANGUAGE))
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:  # argparse 的用法错误与 --help 都走 SystemExit
@@ -1982,10 +1990,12 @@ def _run_init_config(argv):
     try:
         path = init_config(args.root, args.config)
     except FileExistsError as exc:
-        print("配置文件已存在，不覆盖：%s" % exc, file=sys.stderr)
+        print(messages.t("lint.cli.init_exists", doc_common.DEFAULT_LANGUAGE, path=exc),
+              file=sys.stderr)
         return 2
     except OSError as exc:
-        print("配置文件写入失败：%s" % exc, file=sys.stderr)
+        print(messages.t("lint.cli.init_failed", doc_common.DEFAULT_LANGUAGE, error=exc),
+              file=sys.stderr)
         return 1
     print(path)
     return 0
@@ -2008,24 +2018,31 @@ def main(argv=None):
     if argv and argv[0] == "init-config":
         return _run_init_config(argv[1:])
     parser = argparse.ArgumentParser(
-        prog="doc_lint.py", description="doc-kit 文档自检")
-    parser.add_argument("--root", default=".", help="项目根目录（默认当前目录）")
+        prog="doc_lint.py",
+        description=messages.t("lint.cli.description", doc_common.DEFAULT_LANGUAGE))
+    parser.add_argument("--root", default=".",
+                        help=messages.t("lint.cli.root_help", doc_common.DEFAULT_LANGUAGE))
     parser.add_argument("--config", default=None,
-                        help="配置文件路径（默认 <项目根>/tools/doc_kit/config.json）")
-    parser.add_argument("--json", action="store_true", dest="as_json", help="以 JSON 输出结果")
-    parser.add_argument("--only", default=None, help="只跑这些规则，规则号用逗号分隔")
-    parser.add_argument("--strict", action="store_true", help="有 warning 时也以退出码 1 结束")
+                        help=messages.t("lint.cli.config_help", doc_common.DEFAULT_LANGUAGE))
+    parser.add_argument("--json", action="store_true", dest="as_json",
+                        help=messages.t("lint.cli.json_help", doc_common.DEFAULT_LANGUAGE))
+    parser.add_argument("--only", default=None,
+                        help=messages.t("lint.cli.only_help", doc_common.DEFAULT_LANGUAGE))
+    parser.add_argument("--strict", action="store_true",
+                        help=messages.t("lint.cli.strict_help", doc_common.DEFAULT_LANGUAGE))
     parser.add_argument("--quiet-warnings", action="store_true",
-                        help="文本输出里不列出 warning 行（汇总照常计数）")
-    parser.add_argument("--ignore-baseline", action="store_true", help="忽略基线，全部照报")
+                        help=messages.t("lint.cli.quiet_help", doc_common.DEFAULT_LANGUAGE))
+    parser.add_argument("--ignore-baseline", action="store_true",
+                        help=messages.t("lint.cli.ignore_baseline_help",
+                                        doc_common.DEFAULT_LANGUAGE))
     parser.add_argument("--write-baseline", action="store_true",
-                        help="把当前发现写入基线，只打印基线路径后退出")
+                        help=messages.t("lint.cli.write_baseline_help",
+                                doc_common.DEFAULT_LANGUAGE))
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--file", action="append", nargs="+", dest="files", metavar="PATH",
-                        help="只检查给定文件（可重复，每次可给多个；相对路径按当前工作"
-                             "目录解析，建议给绝对路径）")
+                        help=messages.t("lint.cli.file_help", doc_common.DEFAULT_LANGUAGE))
     target.add_argument("--staged", action="store_true",
-                        help="只检查 git 已暂存的文档")
+                        help=messages.t("lint.cli.staged_help", doc_common.DEFAULT_LANGUAGE))
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:  # argparse 的用法错误与 --help 都走 SystemExit
@@ -2036,17 +2053,19 @@ def main(argv=None):
         only = {part.strip() for part in args.only.split(",") if part.strip()}
     try:
         config = doc_common.load_config(args.root, args.config)
+        language = doc_common.language_of(config)
         if args.write_baseline:
             try:
                 print(write_baseline(args.root, config))
             except OSError as exc:   # 目录不可写等：给出提示而不是 traceback
-                print("基线文件写入失败：%s" % exc, file=sys.stderr)
+                print(messages.t("lint.cli.baseline_failed", language, error=exc),
+                      file=sys.stderr)
                 return 2
             return 0
         if args.staged:
-            staged = staged_docs(args.root, config)
+            staged = staged_docs(args.root, config, language)
             if staged is None:
-                print("当前项目不在 git 仓库里，不能用 --staged", file=sys.stderr)
+                print(messages.t("lint.cli.not_git", language), file=sys.stderr)
                 return 2
             result = lint_files(args.root, staged, config, only=only,
                                 ignore_baseline=args.ignore_baseline)
@@ -2061,13 +2080,13 @@ def main(argv=None):
         print(str(exc), file=sys.stderr)
         return 2
     except GitCommandError as exc:
-        print("无法获取 git 暂存列表：%s" % exc, file=sys.stderr)
+        print(messages.t("lint.cli.git_list_failed", language, error=exc), file=sys.stderr)
         return 2
 
     if args.as_json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        print(format_text(result, quiet_warnings=args.quiet_warnings))
+        print(format_text(result, quiet_warnings=args.quiet_warnings, language=language))
     if result["errors"] > 0:
         return 1
     if args.strict and result["warnings"] > 0:

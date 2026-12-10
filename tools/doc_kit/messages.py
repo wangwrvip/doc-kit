@@ -207,6 +207,193 @@ MESSAGES = {
     "symbols.type.macro": {"zh": "宏", "en": "macro"},
     "symbols.type.enum": {"zh": "枚举", "en": "enum"},
     "symbols.type.regex": {"zh": "正则匹配", "en": "regex match"},
+
+    # ---- doc_lint：规则名称 ----
+    "lint.rule.D01": {"zh": "文档头元信息", "en": "Document header metadata"},
+    "lint.rule.S01": {"zh": "骨架完整性", "en": "Skeleton completeness"},
+    "lint.rule.S02": {"zh": "经验记忆必备四章", "en": "Experience memory required chapters"},
+    "lint.rule.S03": {"zh": "进度记忆三章与顺序", "en": "Progress memory chapters and order"},
+    "lint.rule.I01": {"zh": "索引可达性", "en": "Index reachability"},
+    "lint.rule.I02": {"zh": "索引体量预算", "en": "Index size budget"},
+    "lint.rule.L01": {"zh": "相对链接目标存在", "en": "Relative link target exists"},
+    "lint.rule.L02": {"zh": "锚点可解析", "en": "Anchor resolves"},
+    "lint.rule.M01": {"zh": "经验条目格式", "en": "Experience entry format"},
+    "lint.rule.M02": {"zh": "经验条目带判据", "en": "Experience entry has criteria"},
+    "lint.rule.M03": {"zh": "章节 ↔ 目录索引同步", "en": "Chapters synced with contents"},
+    "lint.rule.M04": {"zh": "路由表可解析", "en": "Routing table parses"},
+    "lint.rule.M05": {"zh": "进度条目与编号", "en": "Progress entries and numbers"},
+    "lint.rule.M06": {"zh": "已执行条数", "en": "Completed entry count"},
+    "lint.rule.M07": {"zh": "单条进度体量", "en": "Single progress entry size"},
+    "lint.rule.M08": {"zh": "经验记忆体量", "en": "Experience memory size"},
+    "lint.rule.M09": {"zh": "草稿本不入库", "en": "Scratchpad not tracked"},
+    "lint.rule.C01": {"zh": "检查文档编号唯一", "en": "Review issue ids unique"},
+    "lint.rule.C02": {"zh": "决策项引用有效", "en": "Decision references valid"},
+    "lint.rule.T01": {"zh": "模板占位符残留", "en": "Template placeholders left"},
+
+    # ---- doc_lint：规则消息 ----
+    "lint.read.message": {
+        "zh": "文件无法按 UTF-8 解码，已跳过检查",
+        "en": "File cannot be decoded as UTF-8; skipped"},
+    "lint.i01.unreachable": {
+        "zh": "没有从 index.md 链接到本文档",
+        "en": "This document is not linked from index.md"},
+    "lint.l01.unbracketed": {
+        "zh": "链接目标含空格且没有用尖括号包起来：请写成 `<路径 含空格>` 或把空格写成 %%20：%(raw)s",
+        "en": "Link target contains spaces but is not wrapped in angle brackets; write `<path with spaces>` or encode spaces as %%20: %(raw)s"},
+    "lint.l01.missing": {
+        "zh": "相对链接目标不存在：%(path)s",
+        "en": "Relative link target does not exist: %(path)s"},
+    "lint.l02.bad_anchor": {
+        "zh": "锚点无法解析：%(anchor)s",
+        "en": "Anchor cannot be resolved: %(anchor)s"},
+    "lint.m01.bad_entry": {
+        "zh": "主题章节「%(title)s」的条目必须以「- YYYY-MM-DD：」开头",
+        "en": "Entries under topic chapter \"%(title)s\" must start with \"- YYYY-MM-DD:\""},
+    "lint.m02.missing_criteria": {
+        "zh": "经验条目缺少判据（含缩进续行在内都没有判据关键词）",
+        "en": "Experience entry has no criteria (no criteria keyword in the entry or its continuation lines)"},
+    "lint.m03.missing_index": {
+        "zh": "主题章节「%(title)s」没有在目录索引里登记锚点链接 #%(slug)s",
+        "en": "Topic chapter \"%(title)s\" has no anchor link #%(slug)s in the contents section"},
+    "lint.m04.bad_route_row": {
+        "zh": "路由表这一行没有任何单元格能匹配到现有二级章节",
+        "en": "No cell in this routing row matches an existing level-2 chapter"},
+    "lint.m05.duplicate": {
+        "zh": "进度条目编号 %(number)d 重复",
+        "en": "Duplicate progress entry number %(number)d"},
+    "lint.m05.increasing": {
+        "zh": "进度条目编号 %(number)d 比上一条 %(previous)d 大，应按从大到小排列",
+        "en": "Progress entry number %(number)d is greater than the previous %(previous)d; order should be descending"},
+    "lint.m05.old_format": {
+        "zh": "进度条目使用了旧写法，应写成「- 编号（日期）」",
+        "en": "Progress entry uses the legacy format; write \"- number (date)\""},
+    "lint.m06.too_many": {
+        "zh": "「已执行」有 %(count)d 条，超过 %(limit)d 条上限；请把较早的条目删除或归档",
+        "en": "The completed section has %(count)d entries, over the limit of %(limit)d; delete or archive older entries"},
+    "lint.m07.too_long": {
+        "zh": "进度条目 %(number)d 有 %(count)d 行，超过单条 %(limit)d 行的上限；细节应下沉到检查文档 / 任务文档",
+        "en": "Progress entry %(number)d has %(count)d lines, over the limit of %(limit)d; move details to a review or task document"},
+    "lint.m08.total_too_long": {
+        "zh": "经验记忆全文 %(total)d 行，超过 %(limit)d 行上限",
+        "en": "Experience memory has %(total)d lines, over the limit of %(limit)d"},
+    "lint.m08.chapter_too_long": {
+        "zh": "章节「%(title)s」正文 %(count)d 行，超过 %(limit)d 行上限",
+        "en": "Chapter \"%(title)s\" has %(count)d lines, over the limit of %(limit)d"},
+    "lint.m09.tracked": {
+        "zh": "草稿本已被 git 跟踪，草稿本不应入库（请 `git rm --cached` 后加入 .gitignore）",
+        "en": "The scratchpad is tracked by git; run `git rm --cached` and add it to .gitignore"},
+    "lint.m09.not_ignored": {
+        "zh": "草稿本没有被 .gitignore 忽略，存在被误提交的风险",
+        "en": "The scratchpad is not ignored by .gitignore and may be committed by mistake"},
+    "lint.c01.duplicate": {
+        "zh": "问题编号 %(id)s 重复（首次出现在第 %(line)d 行）",
+        "en": "Issue id %(id)s is duplicated (first seen on line %(line)d)"},
+    "lint.c02.missing_ref": {
+        "zh": "决策项引用了不存在的问题编号 %(id)s（本文档没有对应的三级标题）",
+        "en": "Decision references missing issue id %(id)s (no matching level-3 heading in this document)"},
+    "lint.s01.missing_required": {
+        "zh": "缺少必需的骨架文档 %(path)s，请重跑安装器补建",
+        "en": "Required skeleton document is missing: %(path)s; rerun the installer to create it"},
+    "lint.s01.missing": {
+        "zh": "缺少骨架文档 %(path)s，建议重跑安装器补建",
+        "en": "Skeleton document is missing: %(path)s; rerun the installer to create it"},
+    "lint.s02.missing_chapter": {
+        "zh": "经验记忆缺少二级章节「%(chapter)s」",
+        "en": "Experience memory is missing the level-2 chapter \"%(chapter)s\""},
+    "lint.s03.missing_chapter": {
+        "zh": "进度记忆缺少二级章节「%(chapter)s」",
+        "en": "Progress memory is missing the level-2 chapter \"%(chapter)s\""},
+    "lint.s03.bad_order": {
+        "zh": "进度记忆的三章顺序应为「%(chapters)s」",
+        "en": "Progress memory chapters should be in this order: %(chapters)s"},
+    "lint.i02.long_lines": {
+        "zh": "索引有 %(count)d 行超过 %(limit)d 字符（最长 %(longest)d 字符）",
+        "en": "The index has %(count)d lines over %(limit)d characters (longest: %(longest)d)"},
+    "lint.i02.too_large": {
+        "zh": "索引全文 %(total)d 字符，超过预算 %(limit)d 字符",
+        "en": "The index has %(total)d characters, over the budget of %(limit)d"},
+    "lint.d01.missing_h1": {
+        "zh": "文档头缺少一级标题（第一个非空行应为 `# 标题`）",
+        "en": "Document header is missing a level-1 heading (the first non-empty line should be `# Title`)"},
+    "lint.d01.missing_date": {
+        "zh": "文档头前 30 行缺少更新日期（YYYY-MM-DD）",
+        "en": "Document header has no update date (YYYY-MM-DD) in the first 30 lines"},
+    "lint.t01.placeholder": {
+        "zh": "模板占位符残留：%(marker)s",
+        "en": "Template placeholder left: %(marker)s"},
+
+    # ---- doc_lint：命令行与报告 ----
+    "lint.cli.description": {"zh": "doc-kit 文档自检", "en": "doc-kit document self-check"},
+    "lint.cli.init_description": {"zh": "生成 doc-kit 的默认配置", "en": "Write the default doc-kit config"},
+    "lint.cli.root_help": {"zh": "项目根目录（默认当前目录）", "en": "Project root (default: current directory)"},
+    "lint.cli.config_help": {
+        "zh": "配置文件路径（默认 <项目根>/tools/doc_kit/config.json）",
+        "en": "Config file path (default: <project>/tools/doc_kit/config.json)"},
+    "lint.cli.json_help": {"zh": "以 JSON 输出结果", "en": "Print results as JSON"},
+    "lint.cli.only_help": {"zh": "只跑这些规则，规则号用逗号分隔", "en": "Run only these rules (comma-separated ids)"},
+    "lint.cli.strict_help": {"zh": "有 warning 时也以退出码 1 结束", "en": "Exit 1 on warnings too"},
+    "lint.cli.quiet_help": {
+        "zh": "文本输出里不列出 warning 行（汇总照常计数）",
+        "en": "Do not list warning lines in text output (still counted in the summary)"},
+    "lint.cli.ignore_baseline_help": {"zh": "忽略基线，全部照报", "en": "Ignore the baseline and report everything"},
+    "lint.cli.write_baseline_help": {
+        "zh": "把当前发现写入基线，只打印基线路径后退出",
+        "en": "Write current findings to the baseline, print its path, and exit"},
+    "lint.cli.file_help": {
+        "zh": "只检查给定文件（可重复，每次可给多个；相对路径按当前工作目录解释）",
+        "en": "Check only the given files (repeatable; relative paths use the current directory)"},
+    "lint.cli.staged_help": {"zh": "只检查 git 已暂存的文档", "en": "Check only staged documents"},
+    "lint.cli.target_config_help": {
+        "zh": "目标配置文件路径（默认 <项目根>/tools/doc_kit/config.json）",
+        "en": "Target config file path (default: <project>/tools/doc_kit/config.json)"},
+    "lint.cli.init_exists": {
+        "zh": "配置文件已存在，不覆盖：%(path)s",
+        "en": "Config file already exists; not overwritten: %(path)s"},
+    "lint.cli.init_failed": {
+        "zh": "配置文件写入失败：%(error)s",
+        "en": "Failed to write config file: %(error)s"},
+    "lint.cli.baseline_failed": {
+        "zh": "基线文件写入失败：%(error)s",
+        "en": "Failed to write baseline file: %(error)s"},
+    "lint.cli.not_git": {
+        "zh": "当前项目不在 git 仓库里，不能用 --staged",
+        "en": "This project is not inside a git repository; --staged cannot be used"},
+    "lint.cli.git_list_failed": {
+        "zh": "无法获取 git 暂存列表：%(error)s",
+        "en": "Failed to get the staged file list from git: %(error)s"},
+    "lint.git.unavailable": {
+        "zh": "git 命令不可用（退出码 127）",
+        "en": "git is unavailable (exit code 127)"},
+    "lint.git.inside_failed": {
+        "zh": "git rev-parse --is-inside-work-tree 执行失败（退出码 %(code)d）：%(error)s",
+        "en": "git rev-parse --is-inside-work-tree failed (exit code %(code)d): %(error)s"},
+    "lint.git.toplevel_failed": {
+        "zh": "git rev-parse --show-toplevel 执行失败（退出码 %(code)d）：%(error)s",
+        "en": "git rev-parse --show-toplevel failed (exit code %(code)d): %(error)s"},
+    "lint.git.toplevel_empty": {
+        "zh": "git rev-parse --show-toplevel 没有输出仓库根目录",
+        "en": "git rev-parse --show-toplevel printed no repository root"},
+    "lint.git.diff_failed": {
+        "zh": "git diff --cached 执行失败（退出码 %(code)d）：%(error)s",
+        "en": "git diff --cached failed (exit code %(code)d): %(error)s"},
+    "lint.cli.skip_outside": {
+        "zh": "跳过不在文档根下的文件：%(path)s",
+        "en": "Skipping file outside the documents root: %(path)s"},
+    "lint.config.unknown_rule": {
+        "zh": "配置里出现未知的规则号：%(id)s",
+        "en": "Unknown rule id in config: %(id)s"},
+    "lint.config.unknown_only": {
+        "zh": "未知的规则号：%(id)s",
+        "en": "Unknown rule id: %(id)s"},
+    "lint.baseline.unreadable": {
+        "zh": "基线文件无法读取，按没有基线继续：%(path)s（%(error)s）",
+        "en": "Baseline file cannot be read; continuing without it: %(path)s (%(error)s)"},
+    "lint.baseline.bad_format": {
+        "zh": "基线文件格式不正确，按没有基线继续：%(path)s",
+        "en": "Baseline file has an invalid format; continuing without it: %(path)s"},
+    "lint.report.summary": {
+        "zh": "汇总：%(errors)d error，%(warnings)d warning，%(suppressed)d 条被基线抑制",
+        "en": "Summary: %(errors)d error, %(warnings)d warning, %(suppressed)d suppressed by baseline"},
 }
 
 

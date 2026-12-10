@@ -1053,6 +1053,34 @@ class TestEnglishProfile(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
+class TestMessages(unittest.TestCase):
+    """规则、报告与 CLI 的消息都走双语目录：英文版本存在且不含 CJK。"""
+
+    def test_all_lint_messages_have_english(self):
+        import messages
+        for key in messages.MESSAGES:
+            if not key.startswith("lint."):
+                continue
+            with self.subTest(key):
+                zh = messages.t(key, "zh")
+                en = messages.t(key, "en")
+                self.assertTrue(zh)
+                self.assertTrue(en)
+                self.assertNotRegex(en, r"[\u4e00-\u9fff]")
+
+    def test_format_text_uses_language(self):
+        result = {"errors": 0, "warnings": 0, "suppressed": 0, "findings": []}
+        self.assertTrue(doc_lint.format_text(result, language="en").startswith("Summary:"))
+        self.assertTrue(doc_lint.format_text(result).startswith("汇总："))
+
+    def test_unknown_rule_error_is_english(self):
+        root = kitpath.make_project({}, config={"language": "en", "docs_root": "docs"})
+        self.addCleanup(shutil.rmtree, root, True)
+        with self.assertRaises(doc_common.ConfigError) as cm:
+            doc_lint.lint_project(root, only={"ZZ"})
+        self.assertIn("Unknown rule id", str(cm.exception))
+        self.assertNotRegex(str(cm.exception), r"[\u4e00-\u9fff]")
+
 class TestPerformance(unittest.TestCase):
     ROOT = os.environ.get("DOC_KIT_PERF_ROOT")     # 指向 IOTEG_HPM 根目录时才跑，见 Step 5
 
