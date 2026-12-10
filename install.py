@@ -1298,16 +1298,21 @@ def _refresh_language_defaults(existing: dict, old_language: str,
     """
     old = doc_common.default_config(old_language)
     new = doc_common.default_config(new_language)
-    protected = ("docs_root", "guard")
 
-    def walk(old_node, new_node, value):
+    def walk(old_node, new_node, value, path=()):
         if isinstance(value, dict) and isinstance(old_node, dict) and isinstance(new_node, dict):
             result = {}
             for key, item in value.items():
-                if key in protected or key not in old_node or key not in new_node:
+                # docs_root 由调用方保证不随语言改变；guard.ignore 里含文档根
+                # 与项目自定义模式，也不能按语言默认值刷新。其余键（包括
+                # guard.temp_keywords / context_keywords）按默认值三路合并。
+                if ((not path and key == "docs_root")
+                        or (path == ("guard",) and key == "ignore")
+                        or key not in old_node or key not in new_node):
                     result[key] = item
                 else:
-                    result[key] = walk(old_node[key], new_node[key], item)
+                    result[key] = walk(old_node[key], new_node[key], item,
+                                       path + (key,))
             return result
         # 列表/标量：只有与旧默认值完全一致才替换，项目改过就保留。
         if value == old_node:

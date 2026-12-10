@@ -1554,6 +1554,10 @@ class TestMergedConfigLanguage(unittest.TestCase):
         self.assertEqual(cfg["docs_root"], "docs/开发文档")          # 文档根不因语言切换改变
         self.assertEqual(cfg["memory_keywords"],
                          list(doc_common.profile("en")["memory_keywords"]))
+        self.assertEqual(cfg["guard"]["temp_keywords"],
+                         list(doc_common.profile("en")["temp_keywords"]))
+        self.assertEqual(cfg["guard"]["context_keywords"],
+                         list(doc_common.profile("en")["context_keywords"]))
         self.assertIn("custom/**", cfg["guard"]["ignore"])           # 项目自己加的忽略项保留
 
     def test_en_existing_config_gets_english_defaults(self):
