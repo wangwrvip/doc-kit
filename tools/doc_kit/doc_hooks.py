@@ -81,7 +81,8 @@ _SESSION_SAFE_RE = re.compile(r"[^A-Za-z0-9_-]")
 # 这里按段拼路径，避免再导出一个名字。
 _CONFIG_PARTS = ("tools", "doc_kit", "config.json")
 
-# 进度记忆里「正在执行」章节的二级标题；session-start 注入这一章的正文。
+# 进度记忆里「正在执行」章节的二级标题（中文剖面的兼容别名）。会话启动注入
+# 时一律从剖面取 `progress_chapters[0]`，英文项目是 "In progress"。
 ACTIVE_TITLE = "正在执行"
 
 # session-start 注入正文的三个上限（设计 5.8）：最多取 SESSION_MAX_LINES 行，
@@ -91,8 +92,8 @@ SESSION_MAX_LINES = 20
 SESSION_MAX_LINE_CHARS = 200
 SESSION_MAX_TOTAL_CHARS = 1200
 
-# 三个记忆文件相对文档根的路径（用 / 分隔），由 progress_path / memory_path /
-# draft_path 拼成绝对路径。
+# 三个记忆文件相对文档根的路径（中文剖面的兼容别名）。函数一律从剖面取实际
+# 路径：英文项目是 memory/progress.md、memory/experience.md、memory/scratchpad.md。
 _PROGRESS_REL = "记忆/进度记忆.md"
 _MEMORY_REL = "记忆/经验记忆.md"
 _DRAFT_REL = "记忆/草稿本.md"
@@ -395,6 +396,19 @@ def resolve_project(start: str, environ: dict = None) -> tuple | None:
     return (project_root, config)
 
 
+def _profile(config: dict) -> dict:
+    """配置对应的语言剖面。
+
+    语言取配置里的 `language`；缺失或非法时按中文处理（0.4.0 及更早的项目
+    没有这个键）。钩子读取记忆路径与进度章节名都从这里取，英文项目才能定位
+    `docs/memory/progress.md` 与 "In progress"。
+
+    参数：config —— 完整配置（可能是任意对象，language_of 会兜底）
+    返回：dict，该语言的剖面
+    """
+    return doc_common.profile(doc_common.language_of(config))
+
+
 def _memory_doc_path(project_root: str, config: dict, rel: str) -> str:
     """求文档根下某个记忆文件的绝对路径。
 
@@ -410,33 +424,39 @@ def _memory_doc_path(project_root: str, config: dict, rel: str) -> str:
 
 
 def progress_path(project_root: str, config: dict) -> str:
-    """进度记忆 `<文档根>/记忆/进度记忆.md` 的绝对路径。
+    """进度记忆的绝对路径（按配置语言取剖面）。
+
+    中文是 `<文档根>/记忆/进度记忆.md`，英文是 `<文档根>/memory/progress.md`。
 
     参数：project_root —— 项目根目录
     参数：config       —— 完整配置
     返回：str，进度记忆的绝对路径
     """
-    return _memory_doc_path(project_root, config, _PROGRESS_REL)
+    return _memory_doc_path(project_root, config, _profile(config)["memory_progress"])
 
 
 def memory_path(project_root: str, config: dict) -> str:
-    """经验记忆 `<文档根>/记忆/经验记忆.md` 的绝对路径。
+    """经验记忆的绝对路径（按配置语言取剖面）。
+
+    中文是 `<文档根>/记忆/经验记忆.md`，英文是 `<文档根>/memory/experience.md`。
 
     参数：project_root —— 项目根目录
     参数：config       —— 完整配置
     返回：str，经验记忆的绝对路径
     """
-    return _memory_doc_path(project_root, config, _MEMORY_REL)
+    return _memory_doc_path(project_root, config, _profile(config)["memory_experience"])
 
 
 def draft_path(project_root: str, config: dict) -> str:
-    """草稿本 `<文档根>/记忆/草稿本.md` 的绝对路径。
+    """草稿本的绝对路径（按配置语言取剖面）。
+
+    中文是 `<文档根>/记忆/草稿本.md`，英文是 `<文档根>/memory/scratchpad.md`。
 
     参数：project_root —— 项目根目录
     参数：config       —— 完整配置
     返回：str，草稿本的绝对路径
     """
-    return _memory_doc_path(project_root, config, _DRAFT_REL)
+    return _memory_doc_path(project_root, config, _profile(config)["memory_scratch"])
 
 
 def relative(project_root: str, path: str) -> str:
@@ -1009,10 +1029,12 @@ def _session_start(project_root: str, config: dict) -> tuple:
     返回：tuple，`(0, 输出文本, "")`
     """
     path = progress_path(project_root, config)
+    # 「正在执行」按剖面取第一个进度章节：中文「正在执行」、英文 "In progress"。
+    active_title = _profile(config)["progress_chapters"][0]
     lines = ["[doc-kit] 恢复工作时先读进度记忆的「正在执行」：" + relative(project_root, path)]
     text = doc_common.read_text(path)
     if text is not None:
-        body = doc_lint.section_body(text, ACTIVE_TITLE)
+        body = doc_lint.section_body(text, active_title)
         if body is not None:
             all_lines = text.split("\n")
             selected = []      # 已选中的正文行（已截断）

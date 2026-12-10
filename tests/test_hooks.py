@@ -954,6 +954,59 @@ class TestHookCommand(unittest.TestCase):
         self.check(fn)
 
 
+class TestEnglishProfileHooks(HookCase):
+    """英文语言剖面：记忆路径、会话启动摘要与进度守卫都按英文路径/章节工作。"""
+
+    PROGRESS_EN = ("# Progress\n\n## In progress\n\n- Current task: example\n\n"
+                   "## Planned\n\nNone.\n\n## Completed\n\n")
+
+    def english_project(self, files=None, git=False):
+        return self.project(files if files is not None else
+                            {"index.md": "# Documentation\n",
+                             "memory/progress.md": self.PROGRESS_EN},
+                            {"language": "en", "docs_root": "docs"}, git=git)
+
+    def test_memory_paths_use_english_profile(self):
+        root = self.english_project()
+        config = doc_common.load_config(root)
+        self.assertEqual(doc_hooks.progress_path(root, config),
+                         os.path.join(root, "docs", "memory", "progress.md"))
+        self.assertEqual(doc_hooks.memory_path(root, config),
+                         os.path.join(root, "docs", "memory", "experience.md"))
+        self.assertEqual(doc_hooks.draft_path(root, config),
+                         os.path.join(root, "docs", "memory", "scratchpad.md"))
+
+    def test_session_start_reads_english_active_section(self):
+        root = self.english_project()
+        code, out, err = doc_hooks.handle("session-start", payload_for(root))
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("docs/memory/progress.md", out.splitlines()[0])
+        self.assertIn("- Current task: example", out)
+
+    def test_stop_guard_tracks_the_english_progress_file(self):
+        root = self.english_project(git=True)
+        code_path = os.path.join(root, "app.cpp")
+        with open(code_path, "w", encoding="utf-8") as fh:
+            fh.write("int main(){}\n")
+        kitpath.git("add", "-A", cwd=root)
+        kitpath.git("commit", "-qm", "init", cwd=root)
+        t0 = time.time()
+        self.at(t0, "prompt-submit", payload_for(root, prompt="edit code", session_id="s1"))
+        with open(code_path, "w", encoding="utf-8") as fh:
+            fh.write("int main(){ return 1; }\n")
+        # 英文进度文件没更新 → 拦截
+        code, out, err = self.at(t0 + 5, "stop", {"session_id": "s1"})
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads(out)["decision"], "block")
+        # 更新英文进度文件后 → 放行
+        progress = os.path.join(root, "docs", "memory", "progress.md")
+        with open(progress, "a", encoding="utf-8") as fh:
+            fh.write("- 1 (2026-12-10) **edit**\n  **Conclusion**: done.\n")
+        stamp = t0 + 10
+        os.utime(progress, (stamp, stamp))
+        self.assertEqual(self.at(t0 + 11, "stop", {"session_id": "s1"}), (0, "", ""))
+
+
 class TestStdinReadDeadline(unittest.TestCase):
     """写端不关闭时，读事件不能把钩子拖到框架超时。"""
 
