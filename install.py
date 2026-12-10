@@ -61,7 +61,8 @@ CLAUDE_REF_BODY = (
 )
 
 # 套件提供的 7 个 skills（目录名，按依赖顺序排列）。
-SKILLS = ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit", "doc-task")
+SKILLS = ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit",
+          "doc-task", "doc-i18n")
 
 # 内置预设名（kit/presets/ 下的目录名），顺序即组合时的拼接顺序。
 PRESETS = ("c-cpp-embedded", "windows-powershell")

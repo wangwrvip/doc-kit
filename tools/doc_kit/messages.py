@@ -405,7 +405,7 @@ MESSAGES = {
         "en": "Asset language: zh (default) / en; switching on upgrade replaces kit files only"},
     "install.cli.docs_root_help": {
         "zh": "文档根的相对路径（默认：中文 docs/开发文档，英文 docs）",
-        "en": "Relative documents root (default: docs/开发文档 for zh, docs for en)"},
+        "en": "Relative documents root (default: docs for en; zh keeps its localized default)"},
     "install.cli.preset_help": {
         "zh": "预设名，逗号分隔；默认一个都不装（c-cpp-embedded / windows-powershell 可用，none 表示不装）",
         "en": "Preset names, comma-separated; none are installed by default "

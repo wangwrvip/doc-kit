@@ -8,7 +8,7 @@ Reading order: read "User settings" first, then "Topic routing", then only the m
 
 Entry format:
 
-`Format: `- YYYY-MM-DD: **conclusion**: background / criteria / counterexample / re-evaluate when ...``
+Format: `- YYYY-MM-DD: **conclusion**: background / criteria / counterexample / re-evaluate when ...`
 
 ## Contents
 

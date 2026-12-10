@@ -1,4 +1,4 @@
-"""7 个 SKILL.md 的结构测试。
+"""8 个 SKILL.md 的结构测试。
 
 钉住设计 5.5 的约定：frontmatter 只有 name / description、description
 原词包含用户的触发说法、正文指回项目文档而不抄写规则、写明各自的边界、
@@ -27,6 +27,7 @@ TRIGGERS = {
     "doc-check": ["检查一下", "代码检查", "按规则检查", "复检"],
     "doc-audit": ["审核一下文档", "文档审核", "设计文档和代码对不对得上"],
     "doc-task": ["建个任务文档", "把这个需求写成任务", "错误修正记录"],
+    "doc-i18n": ["改一下英文资产", "同步英文", "双语同步", "检查英文骨架", "i18n"],
 }
 
 # 正文必须指回的项目文档与脚本（规则与清单的唯一来源在项目文档里，skill 不抄）
@@ -38,6 +39,7 @@ POINTS_BACK = {
     "doc-check": ["文档根", "代码检查/index.md", "规范/代码规范.md", "决策项汇总"],
     "doc-audit": ["文档根", "规范/文档审核.md", "doc_symbols.py", "文档审核报告_"],
     "doc-task": ["文档根", "任务列表/index.md", "错误修正/index.md", "doc-sync"],
+    "doc-i18n": ["kit/**/en", "messages.py", "allowlist", "doc_lint.py"],
 }
 
 # 设计 5.5 给每个 skill 划的边界：正文里必须写明
@@ -49,6 +51,7 @@ BOUNDARIES = {
     "doc-check": ["只记录", "逐项", "反向验证"],
     "doc-audit": ["符号校验", "doc-sync"],
     "doc-task": ["复制", "现有最大序号"],
+    "doc-i18n": ["不翻译", "只动套件源"],
 }
 
 
@@ -76,10 +79,10 @@ def split_skill(text):
 
 
 class TestSkillFiles(unittest.TestCase):
-    """7 个 skill 文件的存在性、frontmatter、触发词、指回、边界与精简度。"""
+    """8 个 skill 文件的存在性、frontmatter、触发词、指回、边界与精简度。"""
 
     def test_seven_skills_exist(self):
-        """skills 目录下恰好是 install.SKILLS 里的 7 个目录，每个都有 SKILL.md。"""
+        """skills 目录下恰好是 install.SKILLS 里的 8 个目录，每个都有 SKILL.md。"""
         self.assertEqual(sorted(os.listdir(SKILL_DIR)), sorted(install.SKILLS))
         for name in install.SKILLS:
             self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, name, "SKILL.md")), name)
@@ -99,7 +102,7 @@ class TestSkillFiles(unittest.TestCase):
                 meta, body = split_skill(text)
                 self.assertEqual(list(meta), ["name", "description"])
                 self.assertEqual(meta["name"], name)
-                self.assertTrue(re.fullmatch(r"doc-[a-z]+", name))
+                self.assertTrue(re.fullmatch(r"doc-[a-z0-9]+", name))
                 self.assertTrue(meta["description"].startswith("用于"), meta["description"])
                 self.assertLessEqual(len(meta["description"]), 1024)
                 self.assertLessEqual(len(text.split("---", 2)[1]), 1024)   # 整个 frontmatter，不只是 description
@@ -147,3 +150,54 @@ class TestSkillFiles(unittest.TestCase):
                 for needle in tpl.SOURCE_ONLY:
                     self.assertNotIn(needle, text, "%s 里出现了来源项目的值：%s" % (name, needle))
                 self.assertIsNone(tpl.EMAIL_RE.search(text), name)
+
+
+EN_TRIGGERS = {
+    "doc-init": ["initialize the documentation kit", "fill in project conventions"],
+    "doc-sync": ["sync progress", "update progress memory", "record progress"],
+    "doc-memory": ["remember this lesson", "this is a user setting", "from now on",
+                   "note this pitfall"],
+    "doc-organize": ["organize memory", "tidy the memory"],
+    "doc-check": ["check this code", "code review", "check against the rules", "re-check"],
+    "doc-audit": ["audit the documentation", "docs audit", "design docs match the code"],
+    "doc-task": ["create a task document", "turn this request into a task", "bug-fix record"],
+    "doc-i18n": ["update the English assets", "sync English", "bilingual sync",
+                 "check the English skeleton", "i18n"],
+}
+EN_SKILL_DIR = os.path.join(kitpath.KIT_ROOT, "kit", "skills", "en")
+
+
+class TestEnglishSkills(unittest.TestCase):
+    """英文 skill 与中文一一对应：同名、Use when 描述、触发词、无 CJK、精简。"""
+
+    def text(self, name):
+        with open(os.path.join(EN_SKILL_DIR, name, "SKILL.md"), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_files_match_skill_names(self):
+        self.assertEqual(sorted(os.listdir(EN_SKILL_DIR)), sorted(install.SKILLS))
+
+    def test_frontmatter_and_triggers(self):
+        for name in install.SKILLS:
+            with self.subTest(name):
+                meta, body = split_skill(self.text(name))
+                self.assertEqual(list(meta), ["name", "description"])
+                self.assertEqual(meta["name"], name)
+                self.assertTrue(meta["description"].startswith("Use when "), name)
+                for phrase in EN_TRIGGERS[name]:
+                    self.assertIn(phrase, meta["description"], name)
+                self.assertTrue(body.strip())
+
+    def test_no_cjk_and_no_chinese_paths(self):
+        for name in install.SKILLS:
+            with self.subTest(name):
+                text = self.text(name)
+                self.assertIsNone(re.search(r"[\u4e00-\u9fff]", text), name)
+                self.assertNotIn("docs/开发文档", text)
+                self.assertNotIn("{{", text)
+
+    def test_body_is_lean(self):
+        for name in install.SKILLS:
+            with self.subTest(name):
+                body = split_skill(self.text(name))[1]
+                self.assertLessEqual(len(body.splitlines()), 150, name)

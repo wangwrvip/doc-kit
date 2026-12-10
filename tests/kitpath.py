@@ -175,7 +175,7 @@ def copy_kit(fake_skills=True, base=None):
 
     涉及套件文件的测试都在副本上跑：安装器改不到真套件。
 
-    参数：fake_skills —— True 时七个 skill 一律换成占位文件（安装器的场景测试
+    参数：fake_skills —— True 时八个 skill 一律换成占位文件（安装器的场景测试
                        不关心 skill 的内容）；False 时保留真 skill，只给还不存在
                        的放一个占位文件
     参数：base        —— 临时目录；给了就把套件复制到 <base>/kit，没给就自己 mkdtemp
@@ -184,7 +184,8 @@ def copy_kit(fake_skills=True, base=None):
     base = base or tempfile.mkdtemp(prefix="dockit-")
     kit = os.path.join(base, "kit")
     shutil.copytree(KIT_ROOT, kit, ignore=_kit_copy_ignore)
-    for name in ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit", "doc-task"):
+    for name in ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check",
+                 "doc-audit", "doc-task", "doc-i18n"):
         # 目标副本与套件源各写一份：安装器从 kit/skills/zh 取源、复制到
         # .claude/skills。两份内容必须一致，否则「目标 == 源」的自举用例
         # 会拿假 skill 的哈希去比真 skill。

@@ -1,5 +1,6 @@
 {
   "kit_version": "0.4.0",
+  "language": "zh",
   "docs_root": "docs/开发文档",
   "presets": [],
   "hooks": {
@@ -10,17 +11,18 @@
   "files": {
     ".claude/skills/doc-audit/SKILL.md": "cf5afb3bb260ee162a3e1f490ac3f6b0ad0c0dd3242c302b6642ff9408f2ec79",
     ".claude/skills/doc-check/SKILL.md": "93bdcf72aa356b644d0790f7ee14bbe2f14393c4b36d766d502acbaad3e5dfeb",
+    ".claude/skills/doc-i18n/SKILL.md": "423d9ef062a53a4a1725ed617c67ac9c7788c59734b61b0ddea370f19cbe7d44",
     ".claude/skills/doc-init/SKILL.md": "8a895e4fb85e70fa3f0f8b335b00abb61ab19a2540da58b8fb9cacfa372d185a",
     ".claude/skills/doc-memory/SKILL.md": "e96196286fdb0daf06dfff570a2440d68b4c9885658b72e1a2c6f9cf0d476227",
     ".claude/skills/doc-organize/SKILL.md": "c978ae48cbf1b5fe7b4797b744d62cae013035b95653bbb2b4b96b6638446729",
     ".claude/skills/doc-sync/SKILL.md": "15493f22b5b452dcb1ebc814b8bf3d8426bfc7fdb237cb54357247a7b3cb5cf6",
     ".claude/skills/doc-task/SKILL.md": "5e22244bcb6e83c7e928646902377a5d07aa825afb146fc2e003440b149bcbc5",
     "tools/doc_kit/config.json": "aaab0855181ba5b8b1732bce4e46687670775c33f7a76398c31a0a141535d399",
-    "tools/doc_kit/doc_common.py": "6fc86242a3bcbca467faacfea4d3fdefb0c46d285b0911339f8de9105ecd4731",
-    "tools/doc_kit/doc_hooks.py": "600740cc997893cb0c690973984a4b4c620fed5338d73d0ab95dd669a0d19d57",
-    "tools/doc_kit/doc_lint.py": "55a3b796b6bce619e773dec603eed47be1f4958e0011a3bb3f880a24f08f366f",
+    "tools/doc_kit/doc_common.py": "a9d87c5a9a8e014c70fd4f326af1ad9a34a827fe370b7a01ac4f61b9e55c2ddc",
+    "tools/doc_kit/doc_hooks.py": "f86f30f182e7eb16b08c9706b15057a36f06dbc461abd911b06d1debdffe16f9",
+    "tools/doc_kit/doc_lint.py": "1094643d362f9459a3b7cb2e39d4bc6bdb9df098580132aa9ce122ff8a5a53cc",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
-    "tools/doc_kit/doc_symbols.py": "4e1b543205028c189aefd325944a997694311b680f80341fec9947d7d50c9bb8",
-    "tools/doc_kit/messages.py": "54e8b00e8732c74e848f0d0aa8a0dbe7371d3c190497c71d3e8c41e80e3afab0"
+    "tools/doc_kit/doc_symbols.py": "a55334f328278a5a3d7b63ad0cb2a27ddb15300c43d17c5595fba064ce3480a4",
+    "tools/doc_kit/messages.py": "fa641e6a93b2fde379451fb41fd5e62aac6ea8626526492e5a52eacbac55ee1d"
   }
 }

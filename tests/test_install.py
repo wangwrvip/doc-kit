@@ -45,7 +45,7 @@ class TestConstants(unittest.TestCase):
         self.assertEqual((install.GIT_BEGIN, install.GIT_END), ("# >>> doc-kit begin >>>", "# <<< doc-kit end <<<"))
         self.assertEqual(install.PRESET_RULES_MARKER, "<!-- doc-kit:preset-check-rules -->")
         self.assertEqual(install.SKILLS, ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check",
-                                          "doc-audit", "doc-task"))
+                                          "doc-audit", "doc-task", "doc-i18n"))
         self.assertEqual(install.PRESETS, ("c-cpp-embedded", "windows-powershell"))
         self.assertEqual(install.MANIFEST, "tools/doc_kit/kit_manifest.json")
         self.assertEqual(install.CLAUDE_REF_BODY,
@@ -1525,6 +1525,7 @@ class TestUninstall(InstallCase):
 TARGET_SNAPSHOT = [
     ".claude/skills/doc-audit/SKILL.md",
     ".claude/skills/doc-check/SKILL.md",
+    ".claude/skills/doc-i18n/SKILL.md",
     ".claude/skills/doc-init/SKILL.md",
     ".claude/skills/doc-memory/SKILL.md",
     ".claude/skills/doc-organize/SKILL.md",

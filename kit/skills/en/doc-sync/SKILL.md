@@ -1,0 +1,55 @@
+---
+name: doc-sync
+description: Use when wrapping up a round of work: a stage is complete, the user says sync progress, update progress memory or record progress, or the progress guard has just reminded you.
+---
+
+# doc-sync
+
+Sync progress when wrapping up a round of work. Progress memory records every step, but entries keep only conclusions and pointers; the record format and editing discipline live in `AGENTS.md`, and this skill only handles the order.
+
+Documentation paths are relative to the docs root; project-root files (`AGENTS.md`, `CLAUDE.md`, `tools/doc_kit/...`) are written relative to the project root.
+
+## When to use / when not to use
+
+Use: a stage is complete; the user says "sync progress", "update progress memory" or "record progress"; after the progress guard (Stop hook) reminds you.
+
+Do not use:
+
+- To record a single lesson -> `doc-memory`.
+- To organize memory -> `doc-organize`.
+- On a round the user has declared a temporary task -> you may enter this skill, but stop after step 2.
+
+## Process
+
+1. **Collect this round's changes.** If the project uses git: `git status --porcelain` and `git diff --stat`, plus files edited in the conversation. If the project does not use git: only files edited in the conversation. No changes -> report only, do not write.
+2. **Check whether this is a temporary task.** If the user said this round or at the start that it is a temporary task -> do not write progress; report one line and stop.
+3. **Use the table below to decide which documents to sync**, row by row against this round's changes:
+
+   | This round's change | Documents to sync |
+   | --- | --- |
+   | Documentation added / deleted / renamed | `index.md` (and the index of the directory concerned) |
+   | Interface, data structure, flow or file location changes | `detailed-design/<module>/README.md` + `tools/doc_kit/doc_symbols.json` |
+   | Fix or review-type changes | Status in the matching `code-review/src/...` or `bug-fixes/list/...` |
+   | Tests added or baseline changed | `detailed-design/test-design/...`, `test-records/` |
+   | Convention changes such as comment template or build commands | `AGENTS.md` conventions section, `CLAUDE.md` project supplement section |
+   | Reusable conclusion | Experience memory (merge using the `doc-memory` format); information useful only this round goes into the scratchpad |
+
+4. **Rewrite "In progress"**: current task + files in focus; move it out when the task ends (write "(none)").
+5. **Add one entry at the top of "Completed"**: format in the "Progress status record" section of `AGENTS.md`; number = previous entry + 1, newest first, each entry at most 60 lines. If the task is not finished but a small stage is complete, still add an entry and update "In progress".
+6. **Self-check**: run `python3 tools/doc_kit/doc_lint.py` (full); when the `rules` in `tools/doc_kit/doc_symbols.json` are non-empty, also run `python3 tools/doc_kit/doc_symbols.py`. Fix errors you introduced.
+7. **Report**: which files were written, check results, and remaining decision items.
+
+## Common mistakes
+
+- Writing the entry as a running log: keep only conclusions and pointers; push details down into the code-review / task document.
+- Appending a new entry at the bottom of "Completed": the newest must be first.
+- Forgetting to rewrite "In progress", leaving stale tasks behind.
+- Not registering a new document in `index.md` (or the index of the directory concerned).
+- Recording a temporary task in mainline progress.
+- Running `git commit` along the way.
+
+## What not to do
+
+- Do not commit to git (a commit requires user permission).
+- Do not change documents unrelated to this round's changes.
+- Do not make decisions for the user: list anything uncertain under "remaining decision items".
