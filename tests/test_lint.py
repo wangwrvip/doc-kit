@@ -9,6 +9,7 @@ import inspect
 import io
 import json
 import shutil
+import subprocess
 import unittest
 from unittest import mock
 
@@ -986,6 +987,21 @@ INDEX_ZH = """# 入口
 - [经验](记忆/经验记忆.md)
 - [进度](记忆/进度记忆.md)
 """
+
+
+class TestConsoleEncoding(unittest.TestCase):
+    """命令行在非 UTF-8 控制台（Windows cp1252）上打印中文不能崩。"""
+
+    def test_cp1252_console_does_not_crash(self):
+        root = kitpath.make_project({"index.md": "# 入口\n\n[缺失](没有.md)\n"}, git=False)
+        self.addCleanup(shutil.rmtree, root, True)
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        proc = subprocess.run(
+            [sys.executable, os.path.join(kitpath.KIT_ROOT, "tools", "doc_kit", "doc_lint.py"),
+             "--root", root],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        self.assertEqual(proc.returncode, 1, proc.stderr.decode("utf-8", "replace"))
+        self.assertNotIn(b"UnicodeEncodeError", proc.stderr)
 
 
 class TestEnglishProfile(unittest.TestCase):
