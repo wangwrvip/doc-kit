@@ -28,9 +28,9 @@ The seven parts:
 2. document skeletons: `index.md` as the only entry point, overview and detailed
    design, three memory files, code checks, task list, bug-fix records,
    specifications, test design and records;
-3. 10 skills (`doc-kit-init / doc-kit-sync / doc-kit-memory / doc-kit-organize /
-   doc-kit-check / doc-kit-audit / doc-kit-task / doc-kit-i18n / doc-kit-triage /
-   doc-kit-release`) that hold the processes;
+3. 12 skills (`doc-kit-init / doc-kit-sync / doc-kit-memory / doc-kit-organize /
+   doc-kit-check / doc-kit-audit / doc-kit-task / doc-kit-plan / doc-kit-resume /
+   doc-kit-i18n / doc-kit-triage / doc-kit-release`) that hold the processes;
 4. `doc_lint.py`: 20 documentation rules, standard library only;
 5. `doc_symbols.py`: verify that symbols declared in documents exist in code,
    driven by an external JSON rule table;
@@ -137,7 +137,7 @@ The target project gains exactly these additions:
 ├── .gitignore                   managed block added: ignore the scratchpad
 ├── .claude/
 │   ├── settings.json            five hook entries merged; existing content and other hooks kept
-│   └── skills/doc-kit-*/        10 skills
+│   └── skills/doc-kit-*/        12 skills
 ├── tools/doc_kit/               scripts + config.json + doc_symbols.json + kit_manifest.json
 └── docs/开发文档/               missing skeleton files only
 ```
@@ -157,7 +157,7 @@ The target project gains exactly these additions:
   choices and a SHA-256 for every kit file; upgrade and uninstall use it to tell
   which files the project modified.
 
-The 10 skills, one job each:
+The 12 skills, one job each:
 
 | Skill | When to use | Output |
 | --- | --- | --- |
@@ -168,6 +168,8 @@ The 10 skills, one job each:
 | `doc-kit-check` | "Check this code / check against the rules / re-check" | Code-check document, fixes after confirmation, baseline update |
 | `doc-kit-audit` | "Audit the documentation / do design docs match the code" | Documentation audit report |
 | `doc-kit-task` | "Create a task document / record this bug" | Task or bug-fix document, index entry, evidence copies |
+| `doc-kit-plan` | "Write an implementation plan / turn this task into a plan / import a plan" | Two-way links between task and plan, plus the index entry |
+| `doc-kit-resume` | "Resume work / pick up where we left off / where did we leave off" | Resume summary: current task, progress, conflicts, next step |
 | `doc-kit-i18n` | "Update the English assets / sync English / bilingual sync" | Bilingual alignment report and the missing English assets or message keys |
 | `doc-kit-triage` | "Triage lint findings / which ones must we fix / handle the baseline" | Triage table (fix / accept / baseline) and a baseline update with re-check |
 | `doc-kit-release` | "Cut a release / bump the version / write release notes / tag it" | Version and CHANGELOG entry, release-gate results, the tag or release the user approved |

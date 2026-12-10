@@ -17,7 +17,7 @@
 
 1. `AGENTS.md` / `CLAUDE.md` 模板——通用核心（套件维护）+ 项目约定区（项目所有）；
 2. 文档骨架——`index.md` 唯一入口、概要/详细设计、三层记忆、代码检查、任务列表、错误修正、规范、测试设计/记录；
-3. 10 个 skills（`doc-kit-init / doc-kit-sync / doc-kit-memory / doc-kit-organize / doc-kit-check / doc-kit-audit / doc-kit-task / doc-kit-i18n / doc-kit-triage / doc-kit-release`）——把流程固化；
+3. 12 个 skills（`doc-kit-init / doc-kit-sync / doc-kit-memory / doc-kit-organize / doc-kit-check / doc-kit-audit / doc-kit-task / doc-kit-plan / doc-kit-resume / doc-kit-i18n / doc-kit-triage / doc-kit-release`）——把流程固化；
 4. `doc_lint.py`——20 条文档规则的自检（仅标准库）；
 5. `doc_symbols.py`——文档里声明的符号在代码里是否存在（规则表外置 JSON）；
 6. `doc_hooks.py` + 5 个 Claude Code 钩子——上下文注入、写完即检、进度守卫；
@@ -93,7 +93,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 ├── .gitignore                   追加受管块：忽略草稿本
 ├── .claude/
 │   ├── settings.json            合并 5 个钩子条目；已有内容与其他钩子保留
-│   └── skills/doc-kit-*/        10 个 skill
+│   └── skills/doc-kit-*/        12 个 skill
 ├── tools/doc_kit/               脚本 + config.json + doc_symbols.json + kit_manifest.json
 └── docs/开发文档/               只补缺失的骨架文件
 ```
@@ -103,7 +103,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 - 文档骨架包括：`index.md`、`概要设计.md`、`记忆/经验记忆.md`、`记忆/进度记忆.md`、`记忆/草稿本.md`、详细设计模板与测试设计、代码检查模板与索引、任务列表与错误修正、规范（文档审核、代码规范）、测试记录、`资料/`。已有文件一个字节都不动，只补缺失的。
 - `tools/doc_kit/kit_manifest.json` 记录套件版本、钩子的三个选择与每个套件文件的 SHA-256，升级和卸载靠它判断哪些文件被项目改过。
 
-10 个 skills 各管一件事：
+12 个 skills 各管一件事：
 
 | skill | 什么时候用 | 产出 |
 | --- | --- | --- |
@@ -114,6 +114,8 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | `doc-kit-check` | 「检查一下某某代码」「按规则检查」「复检」 | 代码检查文档 + 用户确认后的修复 + 基线写回 |
 | `doc-kit-audit` | 「审核一下文档」「设计文档和代码对不对得上」 | 文档审核报告 |
 | `doc-kit-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 |
+| `doc-kit-plan` | 「写实施计划」「把任务拆成计划」「导入计划」 | 任务 ↔ 实施计划的双向链接与索引登记 |
+| `doc-kit-resume` | 「恢复工作」「接着上次」「上次做到哪」 | 恢复摘要（当前任务、进度、冲突、建议下一步） |
 | `doc-kit-i18n` | 「改一下英文资产」「同步英文」「双语同步」 | 中英资产对齐报告 + 补齐的英文资产或消息键 |
 | `doc-kit-triage` | 「分流 lint 发现」「哪些要修」「处理基线」 | 分流表（修 / 接受 / 基线）+ 基线更新与复查 |
 | `doc-kit-release` | 「发版」「发布新版本」「升版本号」「写更新说明」「打 tag」 | 版本号与 CHANGELOG 条目 + 发布门禁结果 + 用户确认后的 tag / Release |

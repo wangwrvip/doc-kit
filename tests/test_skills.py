@@ -1,4 +1,4 @@
-"""10 个 SKILL.md 的结构测试。
+"""12 个 SKILL.md 的结构测试。
 
 钉住设计 5.5 的约定：frontmatter 只有 name / description、description
 原词包含用户的触发说法、正文指回项目文档而不抄写规则、写明各自的边界、
@@ -27,6 +27,8 @@ TRIGGERS = {
     "doc-kit-check": ["检查一下", "代码检查", "按规则检查", "复检"],
     "doc-kit-audit": ["审核一下文档", "文档审核", "设计文档和代码对不对得上"],
     "doc-kit-task": ["建个任务文档", "把这个需求写成任务", "错误修正记录"],
+    "doc-kit-plan": ["写实施计划", "把任务拆成计划", "导入计划", "计划关联任务"],
+    "doc-kit-resume": ["恢复工作", "接着上次", "上次做到哪", "恢复会话"],
     "doc-kit-i18n": ["改一下英文资产", "同步英文", "双语同步", "检查英文骨架", "i18n"],
     "doc-kit-triage": ["分流 lint 发现", "哪些要修", "处理基线", "存量问题怎么办", "triage"],
     "doc-kit-release": ["发版", "发布新版本", "升版本号", "写更新说明", "打 tag"],
@@ -41,6 +43,8 @@ POINTS_BACK = {
     "doc-kit-check": ["文档根", "代码检查/index.md", "规范/代码规范.md", "决策项汇总"],
     "doc-kit-audit": ["文档根", "规范/文档审核.md", "doc_symbols.py", "文档审核报告_"],
     "doc-kit-task": ["文档根", "任务列表/index.md", "错误修正/index.md", "doc-kit-sync"],
+    "doc-kit-plan": ["任务列表/index.md", "superpowers:writing-plans", "plans/", "双向链接"],
+    "doc-kit-resume": ["进度记忆", "经验记忆", "任务列表/index.md", "plans/"],
     "doc-kit-i18n": ["kit/**/en", "messages.py", "allowlist", "doc_lint.py"],
     "doc-kit-triage": ["doc_lint.py", "--write-baseline", "基线"],
     "doc-kit-release": ["VERSION", "CHANGELOG.md", "release.yml", "doc_lint.py"],
@@ -55,6 +59,8 @@ BOUNDARIES = {
     "doc-kit-check": ["只记录", "逐项", "反向验证"],
     "doc-kit-audit": ["符号校验", "doc-kit-sync"],
     "doc-kit-task": ["复制", "现有最大序号"],
+    "doc-kit-plan": ["不替代", "双向链接"],
+    "doc-kit-resume": ["只读", "不替用户"],
     "doc-kit-i18n": ["不翻译", "只动套件源"],
     "doc-kit-triage": ["替用户决定", "不自动提交"],
     "doc-kit-release": ["单独征得", "不自动提交"],
@@ -88,7 +94,7 @@ class TestSkillFiles(unittest.TestCase):
     """9 个 skill 文件的存在性、frontmatter、触发词、指回、边界与精简度。"""
 
     def test_all_skills_exist(self):
-        """skills 目录下恰好是 install.SKILLS 里的 10 个目录，每个都有 SKILL.md。"""
+        """skills 目录下恰好是 install.SKILLS 里的 12 个目录，每个都有 SKILL.md。"""
         self.assertEqual(sorted(os.listdir(SKILL_DIR)), sorted(install.SKILLS))
         for name in install.SKILLS:
             self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, name, "SKILL.md")), name)
@@ -167,6 +173,10 @@ EN_TRIGGERS = {
     "doc-kit-check": ["check this code", "code review", "check against the rules", "re-check"],
     "doc-kit-audit": ["audit the documentation", "docs audit", "design docs match the code"],
     "doc-kit-task": ["create a task document", "turn this request into a task", "bug-fix record"],
+    "doc-kit-plan": ["write an implementation plan", "turn this task into a plan",
+                      "import a plan", "link the plan to the task"],
+    "doc-kit-resume": ["resume work", "pick up where we left off",
+                        "where did we leave off", "resume the session"],
     "doc-kit-i18n": ["update the English assets", "sync English", "bilingual sync",
                  "check the English skeleton", "i18n"],
     "doc-kit-triage": ["triage lint findings", "which ones must we fix", "handle the baseline",

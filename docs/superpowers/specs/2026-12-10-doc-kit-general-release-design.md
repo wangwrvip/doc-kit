@@ -234,7 +234,7 @@ README（中英两份）顶部：测试矩阵徽章、最新 Release、许可徽
 3. **A3 CI 与发布**：测试矩阵、release 工作流、徽章；Windows 用例解除 skip 并修绿。**补充**：serial 场景冒烟层（构建 skill 夹具 + lint，不依赖真实 Claude 会话）。
 4. **A4 诊断与清理**：doctor、status、`--prune`、预设正文移除；对应用例。**补充**：`doc-kit-triage` skill（lint 发现分流 / 基线）；`--dry-run --json` 动作表；docs_root 迁移的显式开关与干跑；预设移除时列出仍是预设原文的章节并提示 `doc-kit-init`。
 5. **A5 许可与社区**：MIT LICENSE、CHANGELOG、CONTRIBUTING、双语 README、发布前人工 Windows 验证记录。**补充**：`doc-release` skill（版本号、CHANGELOG、tag 与发布清单）。
-6. **A6 流程与体验增强**：`doc-resume` skill（恢复时汇总进度、用户设定、当前任务与计划）；`doc-plan` skill（任务 → 实施计划，或从既有 spec/plan 导入任务并建立关联），把 superpowers 的计划与 doc-kit 任务列表连起来。
+6. **A6 流程与体验增强**：`doc-kit-resume` skill（恢复时汇总进度、用户设定、当前任务与计划）；`doc-kit-plan` skill（任务 → 实施计划，或从既有 spec/plan 导入任务并建立关联），把 superpowers 的计划与 doc-kit 任务列表连起来。
 
 每阶段结束跑全量测试与套件自身 lint；阶段之间可以独立发布预览版（0.5/0.6/0.7/0.8/0.9/1.0）。
 
@@ -244,9 +244,9 @@ README（中英两份）顶部：测试矩阵徽章、最新 Release、许可徽
 
 - **新增 skill 只固化流程，不复制规则清单**：与现有 7 个 skill 同一形态（触发 / 流程 / 产出 / 边界 / 常见错误 / 不做的事），规则仍以项目文档为唯一来源。
 - **`doc-kit-i18n` 只做结构与完整性同步**，不机器翻译项目已填写内容；翻译仍由维护者或模型起草后人工确认。
-- **session-start 只加指针，不注入全文**：避免每次会话注入过长；具体内容由 `doc-resume` 或人工按指针读取。
+- **session-start 只加指针，不注入全文**：避免每次会话注入过长；具体内容由 `doc-kit-resume` 或人工按指针读取。
 - **`doc-release` 涉及版本号、tag、push 时逐项征求用户确认**，不自动发布。
-- **`doc-plan` / `doc-import` 不替代 `superpowers:brainstorming` 与 `writing-plans`**：需要澄清时先走 brainstorming，写计划时调用 writing-plans；本 skill 负责与 doc-kit 任务列表的登记与关联。
+- **`doc-kit-plan` / `doc-kit-import` 不替代 `superpowers:brainstorming` 与 `writing-plans`**：需要澄清时先走 brainstorming，写计划时调用 writing-plans；本 skill 负责与 doc-kit 任务列表的登记与关联。
 - **安装器新增开关默认关闭**：`--dry-run --json` 只在显式给 `--json` 时输出；docs_root 迁移必须显式 `--migrate-docs-root`，并支持 dry-run。
 - **A6 可以独立于发布节奏推进**：它不改变套件装到项目里的资产结构，只增加流程 skill 与钩子指针。
 

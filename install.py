@@ -61,10 +61,10 @@ CLAUDE_REF_BODY = (
     "下面是这个项目自己的补充内容。\n"
 )
 
-# 套件提供的 10 个 skills（目录名，按依赖顺序排列）。
+# 套件提供的 12 个 skills（目录名，按依赖顺序排列）。
 SKILLS = ("doc-kit-init", "doc-kit-sync", "doc-kit-memory", "doc-kit-organize",
-          "doc-kit-check", "doc-kit-audit", "doc-kit-task", "doc-kit-i18n",
-          "doc-kit-triage", "doc-kit-release")
+          "doc-kit-check", "doc-kit-audit", "doc-kit-task", "doc-kit-plan",
+          "doc-kit-resume", "doc-kit-i18n", "doc-kit-triage", "doc-kit-release")
 
 # 内置预设名（kit/presets/ 下的目录名），顺序即组合时的拼接顺序。
 PRESETS = ("c-cpp-embedded", "windows-powershell")

@@ -142,7 +142,7 @@ Note: write to 'scratchpad.md' first, do not modify the file directly; verify th
 ## Tools
 ### skills
 
-**skill = process; the single source of rules and checklists is the project documentation.** Triggers and outputs of the ten skills:
+**skill = process; the single source of rules and checklists is the project documentation.** Triggers and outputs of the twelve skills:
 
 | skill | Trigger | Output |
 | --- | --- | --- |
@@ -153,6 +153,8 @@ Note: write to 'scratchpad.md' first, do not modify the file directly; verify th
 | `doc-kit-check` | "Check the xxx code / check against rules / re-check / code review" | Code-review document + fixes after user confirmation + baseline written back |
 | `doc-kit-audit` | "Review the documentation / documentation review / do the design docs and code match" | Documentation review report |
 | `doc-kit-task` | "Create a task document / turn this requirement into a task"; "Record this issue / bug-fix record" | Task document or issue document + index registration + evidence copy |
+| `doc-kit-plan` | "Write an implementation plan / turn this task into a plan / import a plan / link the plan to the task" | Two-way links between task and plan, plus the index entry |
+| `doc-kit-resume` | "Resume work / pick up where we left off / where did we leave off" | Resume summary (current task, progress, conflicts, next step) |
 | `doc-kit-i18n` | "Update the English assets / sync English / bilingual sync" | Bilingual alignment report + English assets or message keys added |
 | `doc-kit-triage` | "Triage lint findings / which ones must we fix / handle the baseline" | Triage table (fix / accept / baseline) + baseline update and re-check |
 | `doc-kit-release` | "Cut a release / publish a new version / bump the version / write release notes / tag it" | Version and CHANGELOG entry + release-gate results + the tag / release the user approved |
