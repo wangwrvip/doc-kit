@@ -38,6 +38,7 @@ if _TOOLS_DIR not in sys.path:
     sys.path.insert(0, _TOOLS_DIR)
 import doc_common  # noqa: E402  （安装器从这里取骨架清单与默认配置）
 import doc_hooks  # noqa: E402  （安装器用它的钩子配置生成 settings.json 片段）
+import messages  # noqa: E402  （安装器的输出与错误按语言取词）
 
 # 受管块的标记（逐字，设计 5.2 / 5.9）。安装器只认这套标记，项目正文一律不动。
 CORE_BEGIN = "<!-- doc-kit:core begin -->"  # AGENTS.md 通用核心块的起始标记
@@ -280,7 +281,8 @@ def build_claude_skeleton(presets, kit_root: str = KIT_ROOT,
     return "\n\n".join(pieces) + "\n"
 
 
-def _ensure_complete_block(text, begin: str, end: str) -> None:
+def _ensure_complete_block(text, begin: str, end: str,
+                           language: str = doc_common.DEFAULT_LANGUAGE) -> None:
     """检查受管块标记是否成对；首个 begin 后无 end、或块内又出现 begin 时抛错。
 
     `split_block` 对残缺标记的处理是「正文一直延伸到文末」，那会把项目的
@@ -308,11 +310,12 @@ def _ensure_complete_block(text, begin: str, end: str) -> None:
     body_start = start + len(begin)
     end_index = text.find(end, body_start)
     if end_index < 0 or begin in text[body_start:end_index]:
-        raise InstallerError("受管块标记不完整或重复（有开始标记没有结束标记，"
-                             "或块内重复出现开始标记），请手工修复或删除整块：%s" % begin)
+        raise InstallerError(messages.t("install.err.block_markers", language,
+                                        path=begin))
 
 
-def update_agents_md(existing, core_body: str, conventions_body: str, is_upgrade: bool):
+def update_agents_md(existing, core_body: str, conventions_body: str, is_upgrade: bool,
+                    language: str = doc_common.DEFAULT_LANGUAGE):
     """计算 AGENTS.md 的新内容；没有要写的变化时返回 None。
 
     文件不存在 → 核心块 + 空行 + 约定块。已有核心块 → 只替换核心块正文
@@ -348,7 +351,8 @@ def update_agents_md(existing, core_body: str, conventions_body: str, is_upgrade
     return None if updated == existing else updated
 
 
-def update_claude_md(existing, claude_body: str, skeleton_body, is_upgrade: bool):
+def update_claude_md(existing, claude_body: str, skeleton_body, is_upgrade: bool,
+                    language: str = doc_common.DEFAULT_LANGUAGE):
     """计算 CLAUDE.md 的新内容；没有要写的变化时返回 None。
 
     文件不存在 → 引用块 + 空行 + skeleton_body（升级时文件被项目删了也重建）。
@@ -381,7 +385,8 @@ def update_claude_md(existing, claude_body: str, skeleton_body, is_upgrade: bool
     return None if updated == existing else updated
 
 
-def update_gitignore(existing, body: str, already_ignored: bool):
+def update_gitignore(existing, body: str, already_ignored: bool,
+                     language: str = doc_common.DEFAULT_LANGUAGE):
     """计算 .gitignore 的新内容；没有要写的变化时返回 None。
 
     body 是渲染后的受管块正文。先取出「缺失行」：body 的非空行里、原文
@@ -437,14 +442,15 @@ def detect_project_name(target: str) -> str:
     return name or directory_name
 
 
-def sha256_file(path: str) -> str:
+def sha256_file(path: str, language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """计算文件内容的 SHA-256，返回十六进制小写摘要。
 
     按块读取（64 KiB），大文件也不会一次性读进内存。文件不存在、是目录、
     没有权限等读不出的情况抛 `InstallerError`，让命令行入口按退出码 2
     处理，而不是把裸 `OSError` 抛给用户。
 
-    参数：path —— 文件路径
+    参数：path     —— 文件路径
+    参数：language —— 错误消息的语言
     返回：str，64 个字符的十六进制摘要
     异常：InstallerError —— 文件读不出
     """
@@ -454,7 +460,8 @@ def sha256_file(path: str) -> str:
             for chunk in iter(lambda: handle.read(65536), b""):
                 digest.update(chunk)
     except OSError as exc:
-        raise InstallerError("无法读取文件 %s：%s" % (path, exc)) from exc
+        raise InstallerError(messages.t("install.err.read_file", language,
+                                        path=path, error=exc)) from exc
     return digest.hexdigest()
 
 
@@ -497,14 +504,13 @@ def superpowers_hint(home: str = None) -> str:
     参数：home —— 用于测试替换的家目录；None 表示当前用户
     返回：str，一行中文提示
     """
+    language = doc_common.DEFAULT_LANGUAGE
     installed, version = superpowers_status(home)
     if installed:
-        return ("可选插件：已检测到 superpowers %s；`/doc-init` 会问你是否沿用它"
-                "（brainstorming 等工作方式）。" % (version or ""))
-    return ("可选插件：未检测到 superpowers。需要 brainstorming 等工作方式时，"
-            "在 Claude Code 里执行 `/plugin install %s`"
-            "（命令行等价 `claude plugin install %s`）。"
-            % (SUPERPOWERS_PLUGIN, SUPERPOWERS_PLUGIN))
+        return messages.t("install.deps.superpowers_installed", language,
+                          version=version or "")
+    return messages.t("install.deps.superpowers_missing", language,
+                      plugin=SUPERPOWERS_PLUGIN)
 
 
 # 可选配合使用的代码语义索引工具（Comet 也会引导安装；本套件不依赖它）。
@@ -524,8 +530,8 @@ def codegraph_hint() -> str:
 
     返回：str，中文提示
     """
-    return ("可选工具：未检测到 CodeGraph CLI。需要语义代码索引时执行 "
-            "`npm install -g %s`，再在项目里运行 `codegraph init`。" % CODEGRAPH_PACKAGE)
+    return messages.t("install.deps.codegraph_missing", doc_common.DEFAULT_LANGUAGE,
+                      package=CODEGRAPH_PACKAGE)
 
 
 def _interactive() -> bool:
@@ -555,7 +561,7 @@ def _ask(question: str, default: bool) -> bool:
     answer = answer.strip().lower()
     if not answer:
         return default
-    return answer in ("y", "yes", "是")
+    return answer in ("y", "yes", messages.t("install.answer.yes", doc_common.DEFAULT_LANGUAGE))
 
 
 def _run_installer_command(argv: list, label: str, timeout: int = 300) -> bool:
@@ -568,21 +574,25 @@ def _run_installer_command(argv: list, label: str, timeout: int = 300) -> bool:
     """
     executable = shutil.which(argv[0])
     if not executable:
-        print("没有找到 %s 命令，无法自动安装；请手动安装。" % argv[0], file=sys.stderr)
+        print(messages.t("install.deps.command_missing", doc_common.DEFAULT_LANGUAGE,
+                         command=argv[0]), file=sys.stderr)
         return False
-    print("正在安装 %s……" % label)
+    print(messages.t("install.deps.installing", doc_common.DEFAULT_LANGUAGE, label=label))
     try:
         proc = subprocess.run([executable] + argv[1:],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               timeout=timeout)
     except (OSError, subprocess.SubprocessError) as exc:
-        print("自动安装失败：%s" % exc, file=sys.stderr)
+        print(messages.t("install.deps.install_failed", doc_common.DEFAULT_LANGUAGE,
+                         error=exc), file=sys.stderr)
         return False
     output = (proc.stdout or b"").decode("utf-8", "replace").strip()
     if proc.returncode != 0:
-        print("自动安装失败（退出码 %d）：%s" % (proc.returncode, output), file=sys.stderr)
+        print(messages.t("install.deps.install_failed_code", doc_common.DEFAULT_LANGUAGE,
+                         code=proc.returncode, output=output), file=sys.stderr)
         return False
-    print(output or "%s 已安装" % label)
+    print(output or messages.t("install.deps.installed", doc_common.DEFAULT_LANGUAGE,
+                               label=label))
     return True
 
 
@@ -599,22 +609,23 @@ def _offer_optional_deps(interactive: bool, assume_yes: bool) -> None:
     installed, _ = superpowers_status()
     if installed:
         print(superpowers_hint())
-    elif assume_yes or (interactive and _ask("未安装 superpowers。现在安装吗？", True)):
+    elif assume_yes or (interactive and _ask(
+            messages.t("install.deps.superpowers_prompt", doc_common.DEFAULT_LANGUAGE), True)):
         if install_superpowers():
-            print("重启 claude 后新插件才生效。")
+            print(messages.t("install.deps.restart", doc_common.DEFAULT_LANGUAGE))
         else:
             print(superpowers_hint())
     else:
         print(superpowers_hint())
 
     if codegraph_status():
-        print("可选工具：已检测到 CodeGraph CLI；需要索引时在项目里运行 `codegraph init`。")
+        print(messages.t("install.deps.codegraph_installed", doc_common.DEFAULT_LANGUAGE))
     elif interactive and not assume_yes and _ask(
-            "未检测到 CodeGraph CLI（可选的语义代码索引）。现在安装吗？", False):
+            messages.t("install.deps.codegraph_prompt", doc_common.DEFAULT_LANGUAGE), False):
         npm = shutil.which("npm")
         if npm and _run_installer_command(
                 [npm, "install", "-g", CODEGRAPH_PACKAGE], "CodeGraph CLI"):
-            print("装好后在项目里运行 `codegraph init` 建立索引。")
+            print(messages.t("install.deps.codegraph_ready", doc_common.DEFAULT_LANGUAGE))
         else:
             print(codegraph_hint())
     else:
@@ -681,13 +692,15 @@ def _keeps_preview(target: str, language: str = None) -> list:
     return keeps
 
 
-def kit_version(kit_root: str = KIT_ROOT) -> str:
+def kit_version(kit_root: str = KIT_ROOT,
+                language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """读取套件根下 `VERSION` 文件的内容（去掉首尾空白）。
 
     文件不存在、读不出或不是 UTF-8 时返回「未知」，由安装器照常继续；
     版本号只用于展示，不能因为缺个文件就中止安装。
 
     参数：kit_root —— 套件根，默认本文件所在目录
+    参数：language —— 「未知」的取词语言
     返回：str，版本号文本；读不到时为「未知」
     """
     path = os.path.join(kit_root, "VERSION")
@@ -695,7 +708,7 @@ def kit_version(kit_root: str = KIT_ROOT) -> str:
         with open(path, encoding="utf-8") as handle:
             return handle.read().strip()
     except (OSError, UnicodeError):
-        return "未知"
+        return messages.t("install.version.unknown", language)
 
 
 def kit_source_path(rel: str, language: str = doc_common.DEFAULT_LANGUAGE) -> str:
@@ -945,7 +958,7 @@ def _display_width(text: str) -> int:
     return sum(2 if ord(ch) > 0x2E7F else 1 for ch in text)
 
 
-def validate_docs_root(docs_root: str) -> str:
+def validate_docs_root(docs_root: str, language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """校验并规范化文档根的相对路径写法。
 
     先把反斜杠换成 `/`，再去掉结尾的一个 `/`；然后要求结果非空、不带
@@ -965,7 +978,8 @@ def validate_docs_root(docs_root: str) -> str:
     if (not normalized or ntpath.splitdrive(normalized)[0]
             or normalized.startswith("/")
             or any(part in ("", ".", "..") for part in parts)):
-        raise InstallerError("文档根不是合法的相对路径：%r" % (docs_root,))
+        raise InstallerError(messages.t("install.err.docs_root_invalid", language,
+                                       value=docs_root))
     return normalized
 
 
@@ -988,52 +1002,79 @@ def resolve_options(args, manifest) -> dict:
 
     参数：args     —— `parse_args` 返回的命名空间（选项没给时是 None）
     参数：manifest —— 目标项目现有的套件清单；None 表示首次安装
-    返回：dict，键为 docs_root / presets / hooks / settings / python_cmd
+    返回：dict，键为 language / docs_root / presets / hooks / settings / python_cmd
     异常：InstallerError —— 预设名未知、文档根不合法或升级时换了文档根、
                            显式给出的 python_cmd 是空串、清单字段类型不对
     """
     if manifest is None:
         manifest = {}
+    # 消息语言：清单/命令行里已有合法语言时先用它，后面 resolve 出最终值再统一。
+    recorded_language = manifest.get("language")
+    cli_language = getattr(args, "language", None)
+    msg_lang = (recorded_language if recorded_language in doc_common.LANGUAGES
+                else cli_language if cli_language in doc_common.LANGUAGES
+                else doc_common.DEFAULT_LANGUAGE)
     if not isinstance(manifest, dict):
-        raise InstallerError("套件清单格式不正确：顶层不是对象")
+        raise InstallerError(messages.t("install.err.manifest_not_object", msg_lang))
     recorded_hooks = manifest.get("hooks")  # 清单里的钩子三个选择；缺省当空对象
     if recorded_hooks is None:
         recorded_hooks = {}
     elif not isinstance(recorded_hooks, dict):
-        raise InstallerError("套件清单里的 hooks 不是对象")
+        raise InstallerError(messages.t("install.err.manifest_hooks_type", msg_lang))
     # 清单是用户可能手改过的文件：三个字段逐项校验，不能等取值时抛 KeyError
     # 或把类型不对的值写进设置文件。
     if "enabled" in recorded_hooks and not isinstance(recorded_hooks["enabled"], bool):
-        raise InstallerError("套件清单里的 hooks.enabled 不是布尔值：%r"
-                             % (recorded_hooks["enabled"],))
+        raise InstallerError(messages.t("install.err.manifest_hooks_enabled_type",
+                                        msg_lang, value=recorded_hooks["enabled"]))
     if "settings" in recorded_hooks:
         # 先判类型再查集合：[] / {} 是合法的 JSON，但不能当字典的键。
         settings_value = recorded_hooks["settings"]
         if not isinstance(settings_value, str) or settings_value not in SETTINGS_FILES:
-            raise InstallerError("套件清单里的 hooks.settings 不是 project / local：%r"
-                                 % (settings_value,))
+            raise InstallerError(messages.t("install.err.manifest_hooks_settings_type",
+                                            msg_lang, value=settings_value))
     recorded_python_cmd = recorded_hooks.get("python_cmd")
     if recorded_python_cmd is not None:
         if not isinstance(recorded_python_cmd, str):
-            raise InstallerError("套件清单里的 hooks.python_cmd 不是字符串：%r"
-                                 % (recorded_python_cmd,))
+            raise InstallerError(messages.t("install.err.manifest_hooks_python_cmd_type",
+                                            msg_lang, value=recorded_python_cmd))
         recorded_python_cmd = recorded_python_cmd.strip()
         if not recorded_python_cmd:
-            raise InstallerError("套件清单里的 hooks.python_cmd 不能为空")
+            raise InstallerError(messages.t(
+                "install.err.manifest_hooks_python_cmd_empty", msg_lang))
     recorded_docs = manifest.get("docs_root")  # 清单里的文档根；None 表示首次安装
     if recorded_docs is not None and not isinstance(recorded_docs, str):
-        raise InstallerError("套件清单里的 docs_root 不是字符串")
+        raise InstallerError(messages.t("install.err.manifest_docs_root_type", msg_lang))
+
+    # 语言：命令行 > 清单 > 默认（中文）。非法值一律中止，不能把未知语言
+    # 写进清单或配置——后面的资产映射与骨架清单都会因此错位。
+    if cli_language is not None:
+        if cli_language not in doc_common.LANGUAGES:
+            raise InstallerError(messages.t(
+                "install.err.unknown_language", msg_lang, value=cli_language,
+                names=messages.t("install.list_separator", msg_lang).join(
+                    doc_common.LANGUAGES)))
+        language = cli_language
+    elif recorded_language is None:
+        language = doc_common.DEFAULT_LANGUAGE
+    elif recorded_language in doc_common.LANGUAGES:
+        language = recorded_language
+    else:
+        raise InstallerError(messages.t("install.err.manifest_language",
+                                        doc_common.DEFAULT_LANGUAGE, value=recorded_language))
+    lang = language  # 本函数内的简写：错误消息都按最终语言取词
 
     # 文档根：命令行优先；升级时不允许换成别的文档根。
     cli_docs = getattr(args, "docs_root", None)
     if cli_docs is not None:
         docs_root = validate_docs_root(cli_docs)
         if recorded_docs is not None and validate_docs_root(recorded_docs) != docs_root:
-            raise InstallerError("文档根与上次安装记录的不一致：%s ≠ %s" % (docs_root, recorded_docs))
+            raise InstallerError(messages.t("install.err.docs_root_recorded_mismatch", lang,
+                                         docs_root=docs_root, recorded=recorded_docs))
     elif recorded_docs is not None:
         docs_root = validate_docs_root(recorded_docs)
     else:
-        docs_root = validate_docs_root(doc_common.DEFAULT_DOCS_ROOT)
+        # 首次安装：文档根跟随语言默认值（中文 docs/开发文档，英文 docs）。
+        docs_root = validate_docs_root(doc_common.profile(language)["docs_root"])
 
     # 预设：命令行优先；`none` 表示一个都不装。
     if getattr(args, "preset", None) is not None:
@@ -1043,17 +1084,19 @@ def resolve_options(args, manifest) -> dict:
         else:
             for name in names:
                 if name not in PRESETS:
-                    raise InstallerError("不认识的预设：%s（可选：%s 或 none）"
-                                         % (name, "、".join(PRESETS)))
+                    raise InstallerError(messages.t(
+                        "install.err.unknown_preset", lang, name=name,
+                        names=messages.t("install.list_separator", lang).join(PRESETS)))
             presets = tuple(names)
     elif "presets" in manifest:
         recorded_presets = manifest["presets"]
         if not isinstance(recorded_presets, (list, tuple)):
-            raise InstallerError("套件清单里的 presets 不是列表")
+            raise InstallerError(messages.t("install.err.manifest_presets_type", lang))
         for name in recorded_presets:
             if not isinstance(name, str) or name not in PRESETS:
-                raise InstallerError("预设不在支持范围内：%r（可选：%s）"
-                                     % (name, "、".join(PRESETS)))
+                raise InstallerError(messages.t(
+                    "install.err.bad_preset", lang, value=repr(name),
+                    names=messages.t("install.list_separator", lang).join(PRESETS)))
         presets = tuple(recorded_presets)
     else:
         # 首次安装默认不装预设：预设里的 C/C++ 注释模板、Windows/PowerShell
@@ -1080,21 +1123,22 @@ def resolve_options(args, manifest) -> dict:
         if python_cmd == "auto":
             python_cmd = None
         elif not python_cmd:
-            raise InstallerError("--python-cmd 不能为空；要用壳形式请给 auto")
-    return {"docs_root": docs_root, "presets": presets, "hooks": hooks,
-            "settings": settings, "python_cmd": python_cmd}
+            raise InstallerError(messages.t("install.err.python_cmd_empty", lang))
+    return {"language": language, "docs_root": docs_root, "presets": presets,
+            "hooks": hooks, "settings": settings, "python_cmd": python_cmd}
 
 
-def check_python(version_info=sys.version_info) -> str | None:
+def check_python(version_info=sys.version_info,
+                 language: str = doc_common.DEFAULT_LANGUAGE) -> str | None:
     """检查 Python 版本是否达到安装器要求（3.8）。
 
     参数：version_info —— 版本号序列（默认 `sys.version_info`，测试可传元组）
-    返回：str，低于 3.8 时是一句可以直接展示给用户的中文说明；
-          版本足够时是 None
+    参数：language     —— 说明文字的语言
+    返回：str，低于 3.8 时是一句可以直接展示给用户的说明；版本足够时是 None
     """
     major, minor = version_info[0], version_info[1]
     if (major, minor) < (3, 8):
-        return "需要 Python 3.8 或更高版本（当前 %d.%d）" % (major, minor)
+        return messages.t("install.python.too_old", language, major=major, minor=minor)
     return None
 
 
@@ -1131,36 +1175,36 @@ def parse_args(argv=None) -> argparse.Namespace:
     返回：argparse.Namespace，带 target / docs_root / preset / hooks /
           settings / python_cmd / force / dry_run / uninstall 属性
     """
+    language = doc_common.DEFAULT_LANGUAGE
     parser = argparse.ArgumentParser(
         prog="doc-kit",
-        description="doc-kit 安装器：把文档驱动开发套件装进一个项目；"
-                    "也可以 `doc-kit init`（原地安装）、`doc-kit upgrade`、"
-                    "`doc-kit uninstall`")
+        description=messages.t("install.cli.description", language))
     parser.add_argument("--target", default=".",
-                        help="目标项目根目录（默认：当前目录）")
+                        help=messages.t("install.cli.target_help", language))
+    parser.add_argument("--language", choices=doc_common.LANGUAGES,
+                        help=messages.t("install.cli.language_help", language))
     parser.add_argument("--docs-root",
-                        help="文档根的相对路径（默认：docs/开发文档）")
+                        help=messages.t("install.cli.docs_root_help", language))
     parser.add_argument("--preset",
-                        help="预设名，逗号分隔；默认一个都不装（c-cpp-embedded / windows-powershell 可用，none 表示不装）")
+                        help=messages.t("install.cli.preset_help", language))
     parser.add_argument("--hooks", choices=("on", "off"),
-                        help="是否安装钩子：on（默认）/ off（已装的删掉）")
+                        help=messages.t("install.cli.hooks_help", language))
     parser.add_argument("--settings", choices=("project", "local"),
-                        help="钩子写入的设置文件：project（默认，可提交）/ local（不入库）")
+                        help=messages.t("install.cli.settings_help", language))
     parser.add_argument("--python-cmd",
-                        help="固定钩子解释器（如 \"py -3\"，走 exec form）；auto 表示回到跨平台壳形式")
+                        help=messages.t("install.cli.python_cmd_help", language))
     parser.add_argument("--force", action="store_true",
-                        help="覆盖项目改过的套件文件；卸载时也删掉项目改过的文件")
+                        help=messages.t("install.cli.force_help", language))
     parser.add_argument("--dry-run", action="store_true",
-                        help="只打印计划表，不写任何文件（不支持 --uninstall）")
+                        help=messages.t("install.cli.dry_run_help", language))
     parser.add_argument("--uninstall", action="store_true",
-                        help="卸载：删掉本套件安装的文件，保留项目内容")
+                        help=messages.t("install.cli.uninstall_help", language))
     parser.add_argument("--yes", action="store_true",
-                        help="跳过交互：不问可选依赖与冲突，按默认值安装"
-                             "（缺失的 superpowers 会直接安装）")
+                        help=messages.t("install.cli.yes_help", language))
     return parser.parse_args(argv)
 
 
-def merged_config(existing, docs_root: str) -> dict:
+def merged_config(existing, docs_root: str, language: str = None) -> dict:
     """把项目现有配置合并到「按文档根调整后的默认配置」上，返回完整配置。
 
     先确定实际文档根：`existing` 是字典且带 `docs_root` 时以它为准（与最终
@@ -1173,11 +1217,16 @@ def merged_config(existing, docs_root: str) -> dict:
 
     参数：existing  —— 项目现有的配置字典；None 表示新项目
     参数：docs_root —— 没有现成配置时使用的文档根
+    参数：language  —— 本次安装的目标语言；配置里的 language 最终固定为它
     返回：dict，可直接写入 config.json 的完整配置
     """
-    # 默认值必须按项目语言取：英文项目若拿中文默认值，M02 会全量误报、
-    # 钩子关键词永不触发。语言缺失或非法时 language_of 回落中文。
-    language = doc_common.language_of(existing if isinstance(existing, dict) else {})
+    # 默认值必须按目标语言取：英文项目若拿中文默认值，M02 会全量误报、
+    # 钩子关键词永不触发。升级时如果语言变了，existing 里那些仍是旧语言
+    # 默认值的键要换成新语言的默认值；项目自己改过的键保持不动。
+    # 没显式给语言时沿用现有配置（直接调用本函数、不带安装选项的场景）；
+    # 显式给出（安装器 --language）时以它为准。
+    old_language = doc_common.language_of(existing if isinstance(existing, dict) else {})
+    language = language or old_language
     default_docs_root = doc_common.profile(language)["docs_root"]
     if isinstance(existing, dict):
         effective_docs_root = existing.get("docs_root", docs_root)
@@ -1194,9 +1243,47 @@ def merged_config(existing, docs_root: str) -> dict:
                               + [pattern for pattern in cfg["guard"]["ignore"]
                                  if pattern != default_pattern])
     if existing is not None:
+        if old_language != language:
+            existing = _refresh_language_defaults(existing, old_language, language)
         cfg = doc_common.deep_merge(cfg, existing)
+    cfg["language"] = language   # 语言是本次安装的选择，不能被旧配置覆盖
     _follow_effective_docs_root_in_ignore(cfg, effective_docs_root, old_docs_root, language)
     return cfg
+
+
+def _refresh_language_defaults(existing: dict, old_language: str,
+                               new_language: str) -> dict:
+    """把配置里仍等于旧语言默认值的键换成新语言的默认值。
+
+    升级并切换语言时，existing 里的关键词、章节名等多半就是上次安装写下的
+    旧语言默认值；直接 deep_merge 会让英文项目继续用中文关键词，M02 与钩子
+    关键词都会失效。这里只替换「值恰好等于旧默认值」的键，项目自己改过的
+    值原样保留；docs_root 与 guard.ignore 由调用方单独处理，不在这里动。
+
+    参数：existing     —— 项目现有配置（不会被修改，返回浅拷贝树）
+    参数：old_language —— existing 对应的语言
+    参数：new_language —— 目标语言
+    返回：dict，替换过语言默认值的配置
+    """
+    old = doc_common.default_config(old_language)
+    new = doc_common.default_config(new_language)
+    protected = ("docs_root", "guard")
+
+    def walk(old_node, new_node, value):
+        if isinstance(value, dict) and isinstance(old_node, dict) and isinstance(new_node, dict):
+            result = {}
+            for key, item in value.items():
+                if key in protected or key not in old_node or key not in new_node:
+                    result[key] = item
+                else:
+                    result[key] = walk(old_node[key], new_node[key], item)
+            return result
+        # 列表/标量：只有与旧默认值完全一致才替换，项目改过就保留。
+        if value == old_node:
+            return copy.deepcopy(new_node)
+        return value
+
+    return walk(old, new, existing)
 
 
 def _follow_effective_docs_root_in_ignore(cfg: dict, effective_docs_root: str,
@@ -1257,7 +1344,7 @@ def _normalize_manifest_files(files: dict) -> dict:
     return normalized
 
 
-def load_manifest(target: str):
+def load_manifest(target: str, language: str = doc_common.DEFAULT_LANGUAGE):
     """读取目标项目里的套件清单（`tools/doc_kit/kit_manifest.json`）。
 
     文件不存在 → None（首次安装）。文件存在时按 UTF-8 读（`utf-8-sig`
@@ -1268,7 +1355,8 @@ def load_manifest(target: str):
     逐个校验：不是 64 位十六进制哈希的视为未登记（None），合法哈希转小写，
     见 `_normalize_manifest_files`。
 
-    参数：target —— 目标项目根
+    参数：target   —— 目标项目根
+    参数：language —— 错误消息的语言
     返回：dict（清单对象，files 已规范化）或 None（还没有清单）
     异常：InstallerError —— 清单读不出或结构不对
     """
@@ -1279,16 +1367,18 @@ def load_manifest(target: str):
     except FileNotFoundError:
         return None
     except (OSError, UnicodeError) as exc:
-        raise InstallerError("套件清单 %s 读取失败：%s" % (path, exc)) from exc
+        raise InstallerError(messages.t("install.err.manifest_read_failed", language,
+                                        path=path, error=exc)) from exc
     try:
         data = json.loads(text)
     except ValueError as exc:
-        raise InstallerError("套件清单 %s 不是 JSON：%s" % (path, exc)) from exc
+        raise InstallerError(messages.t("install.err.manifest_bad_json", language,
+                                        path=path, error=exc)) from exc
     if not isinstance(data, dict):
-        raise InstallerError("套件清单 %s 的顶层不是 JSON 对象，而是 %s"
-                             % (path, type(data).__name__))
+        raise InstallerError(messages.t("install.err.manifest_not_object_at", language,
+                                        path=path, type=type(data).__name__))
     if not isinstance(data.get("files"), dict):
-        raise InstallerError("套件清单 %s 的 files 不是 JSON 对象" % path)
+        raise InstallerError(messages.t("install.err.manifest_files_type", language, path=path))
     data["files"] = _normalize_manifest_files(data["files"])
     return data
 
@@ -1345,18 +1435,18 @@ def _default_shell():
     return shutil.which("sh") or "/bin/sh"
 
 
-def _missing_shell_reason() -> str:
+def _missing_shell_reason(language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """构造「找不到 shell」时的失败原因，按平台给出对应的修复建议。
 
     返回：str，可直接展示给用户的说明
     """
     if os.name == "nt":
-        return ("没有找到 Git Bash：请安装 Git for Windows，把 CLAUDE_CODE_GIT_BASH_PATH "
-                "设成 bash.exe 的完整路径，或把它的目录加进 PATH")
-    return "没有找到 sh：请确认系统里有 /bin/sh，或把 sh 所在的目录加进 PATH"
+        return messages.t("install.shell.no_git_bash", language)
+    return messages.t("install.shell.no_sh", language)
 
 
-def run_hook_selftest(target: str, python_cmd=None, timeout: float = 15, env=None, shell=None) -> tuple:
+def run_hook_selftest(target: str, python_cmd=None, timeout: float = 15, env=None, shell=None,
+                      language: str = doc_common.DEFAULT_LANGUAGE) -> tuple:
     """按钩子将来真实的执行方式跑一次 `selftest` 子命令，返回是否跑通。
 
     两种执行方式：
@@ -1400,19 +1490,20 @@ def run_hook_selftest(target: str, python_cmd=None, timeout: float = 15, env=Non
     except subprocess.TimeoutExpired:
         # 超时后只结束并等待直接启动的子进程，不再读管道：脚本的孙子进程
         # 可能还握着管道，再读会一直阻塞。
-        return (False, "超过 %g 秒没有返回" % timeout)
+        return (False, messages.t("install.selftest.timeout", language, seconds=timeout))
     except OSError as exc:
-        return (False, "启动失败：%s" % exc)
+        return (False, messages.t("install.selftest.start_failed", language, error=exc))
     output = proc.stdout.decode("utf-8", errors="replace")
     first = output.splitlines()[0] if output.splitlines() else ""
     if proc.returncode == 0 and first.startswith(_SELFTEST_PREFIX):
         return (True, first)
     if not output.strip():
-        return (False, "没有任何输出（钩子命令没走到脚本：解释器都跑不起来？）")
-    return (False, "退出码 %d：%s" % (proc.returncode, first))
+        return (False, messages.t("install.selftest.no_output", language))
+    return (False, messages.t("install.selftest.exit_code", language,
+                              code=proc.returncode, output=first))
 
 
-def read_settings(path: str) -> dict:
+def read_settings(path: str, language: str = doc_common.DEFAULT_LANGUAGE) -> dict:
     """读取 Claude Code 的设置文件，返回解析后的顶层对象。
 
     文件不存在 → 空字典。文件存在时按 UTF-8 读（`utf-8-sig` 会自动吞掉
@@ -1424,7 +1515,8 @@ def read_settings(path: str) -> dict:
     `SettingsError`，不会把它们当成「不存在」而静默返回空字典，也不会
     去打开 FIFO 造成阻塞。
 
-    参数：path —— 设置文件路径
+    参数：path     —— 设置文件路径
+    参数：language —— 错误消息的语言
     返回：dict，解析出的顶层对象
     异常：SettingsError —— 文件读不出来、不是普通文件、不是严格 JSON，
                            或顶层不是对象
@@ -1434,25 +1526,29 @@ def read_settings(path: str) -> dict:
     except FileNotFoundError:
         return {}
     except OSError as exc:
-        raise SettingsError("设置文件 %s 读取失败：%s" % (path, exc)) from exc
+        raise SettingsError(messages.t("install.err.settings_read_failed", language,
+                                       path=path, error=exc)) from exc
     if not stat.S_ISREG(status.st_mode):
-        raise SettingsError("设置文件 %s 不是普通文件" % path)
+        raise SettingsError(messages.t("install.err.settings_not_file", language, path=path))
     try:
         with open(path, encoding="utf-8-sig") as handle:
             text = handle.read()
     except (OSError, UnicodeError) as exc:
-        raise SettingsError("设置文件 %s 读取失败：%s" % (path, exc)) from exc
+        raise SettingsError(messages.t("install.err.settings_read_failed", language,
+                                       path=path, error=exc)) from exc
     try:
         data = json.loads(text)
     except ValueError as exc:
-        raise SettingsError("设置文件 %s 不是严格 JSON：%s" % (path, exc)) from exc
+        raise SettingsError(messages.t("install.err.settings_bad_json", language,
+                                       path=path, error=exc)) from exc
     if not isinstance(data, dict):
-        raise SettingsError("设置文件 %s 的顶层不是 JSON 对象，而是 %s"
-                            % (path, type(data).__name__))
+        raise SettingsError(messages.t("install.err.settings_not_object", language,
+                                       path=path, type=type(data).__name__))
     return data
 
 
-def merge_hook_settings(settings: dict, kit_settings: dict) -> dict:
+def merge_hook_settings(settings: dict, kit_settings: dict,
+                        language: str = doc_common.DEFAULT_LANGUAGE) -> dict:
     """把本套件的钩子条目换成 kit_settings 里的，其余内容原样保留。
 
     先摘掉 settings 里本套件的全部处理器（见 `_without_kit_handlers`）：
@@ -1464,10 +1560,11 @@ def merge_hook_settings(settings: dict, kit_settings: dict) -> dict:
 
     参数：settings     —— 现有设置（通常来自 `read_settings`）
     参数：kit_settings —— `doc_hooks.hook_settings()` 生成的片段
+    参数：language     —— 错误消息的语言
     返回：dict，合并后的新设置
     异常：SettingsError —— settings 的 hooks 存在但不是 JSON 对象
     """
-    merged = _without_kit_handlers(settings)
+    merged = _without_kit_handlers(settings, language)
     kit_hooks = kit_settings.get("hooks") or {}
     hooks = merged.get("hooks")
     if hooks is None:
@@ -1484,7 +1581,8 @@ def merge_hook_settings(settings: dict, kit_settings: dict) -> dict:
     return merged
 
 
-def strip_hook_settings(settings: dict) -> dict:
+def strip_hook_settings(settings: dict,
+                        language: str = doc_common.DEFAULT_LANGUAGE) -> dict:
     """只摘掉本套件的钩子条目，不追加任何内容。
 
     合并（`merge_hook_settings`）与卸载共用同一套摘除规则：摘掉本套件的
@@ -1495,7 +1593,7 @@ def strip_hook_settings(settings: dict) -> dict:
     返回：dict，摘除后的新设置；没有本套件条目时内容与入参相同
     异常：SettingsError —— settings 的 hooks 存在但不是 JSON 对象
     """
-    return _without_kit_handlers(settings)
+    return _without_kit_handlers(settings, language)
 
 
 def dump_settings(settings: dict) -> str:
@@ -1592,7 +1690,8 @@ def backup_file(path: str) -> str:
     return backup_path
 
 
-def _without_kit_handlers(settings: dict) -> dict:
+def _without_kit_handlers(settings: dict,
+                          language: str = doc_common.DEFAULT_LANGUAGE) -> dict:
     """深拷贝设置并摘掉本套件安装的钩子处理器。
 
     逐个事件、逐个分组地过滤分组里的 `hooks` 列表：只删除
@@ -1612,7 +1711,7 @@ def _without_kit_handlers(settings: dict) -> dict:
     hooks = stripped["hooks"]
     if not isinstance(hooks, dict):
         # 键存在但值不是对象（含 null）就中止，不猜用户想表达什么
-        raise SettingsError("设置文件的 hooks 不是 JSON 对象，无法合并钩子")
+        raise SettingsError(messages.t("install.err.settings_hooks_type", language))
     for event in list(hooks):
         groups = hooks[event]
         if not isinstance(groups, list):
@@ -1780,7 +1879,7 @@ def _check_index_rel(language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     return doc_common.profile(language)["check_index"]
 
 
-def read_raw(path: str):
+def read_raw(path: str, language: str = doc_common.DEFAULT_LANGUAGE):
     """读项目里已有的文本文件，内容原样返回。
 
     用二进制方式读出后按 UTF-8 解码：BOM 与换行都保留，不做任何归一化，
@@ -1788,7 +1887,8 @@ def read_raw(path: str):
     None；读不出或不是 UTF-8 时抛 `InstallerError`（消息里带路径），由
     命令行入口按退出码 2 处理。
 
-    参数：path —— 文件路径
+    参数：path     —— 文件路径
+    参数：language —— 错误消息的语言
     返回：str（文件原文）或 None（文件不存在）
     异常：InstallerError —— 文件读不出或不是 UTF-8 编码
     """
@@ -1798,11 +1898,13 @@ def read_raw(path: str):
     except FileNotFoundError:
         return None
     except OSError as exc:
-        raise InstallerError("无法读取文件 %s：%s" % (path, exc)) from exc
+        raise InstallerError(messages.t("install.err.read_file", language,
+                                        path=path, error=exc)) from exc
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise InstallerError("文件不是 UTF-8 编码：%s（%s）" % (path, exc)) from exc
+        raise InstallerError(messages.t("install.err.not_utf8", language,
+                                        path=path, error=exc)) from exc
 
 
 def _sha256_text(text: str) -> str:
@@ -1818,7 +1920,8 @@ def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _safe_target_path(target: str, rel: str) -> str:
+def _safe_target_path(target: str, rel: str,
+                      language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """把相对路径变成目标目录内的绝对路径，拒绝祖先目录经符号链接逃出目标。
 
     安装与卸载所有要写的固定路径都先经过这里：`target` 的真实路径是根，
@@ -1827,7 +1930,8 @@ def _safe_target_path(target: str, rel: str) -> str:
     是符号链接时不拦——`os.replace` 替换的是链接本身，不会写穿。
 
     参数：target —— 目标项目根
-    参数：rel    —— 相对项目根的路径（用 / 分隔）
+    参数：rel      —— 相对项目根的路径（用 / 分隔）
+    参数：language —— 错误消息的语言
     返回：str，目标目录内的绝对路径
     异常：InstallerError —— 路径经祖先符号链接落在目标目录之外
     """
@@ -1835,11 +1939,12 @@ def _safe_target_path(target: str, rel: str) -> str:
     path = os.path.join(target_abs, *rel.split("/"))
     target_real = os.path.realpath(target_abs)
     if not _is_within(target_real, os.path.realpath(os.path.dirname(path))):
-        raise InstallerError("写入路径经符号链接落在目标目录之外：%s" % rel)
+        raise InstallerError(messages.t("install.err.symlink_outside", language, path=rel))
     return path
 
 
-def _write_with_backup(target: str, rel: str, text: str) -> None:
+def _write_with_backup(target: str, rel: str, text: str,
+                       language: str = doc_common.DEFAULT_LANGUAGE) -> None:
     """把文本写进目标项目里的一个文件；文件已存在时先备份并打印一行。
 
     目标路径由 `_safe_target_path` 算出（祖先目录不能经符号链接逃出目标）。
@@ -1849,17 +1954,19 @@ def _write_with_backup(target: str, rel: str, text: str) -> None:
 
     参数：target —— 目标项目根
     参数：rel    —— 文件相对项目根的路径（用 / 分隔）
-    参数：text   —— 要写入的文本
+    参数：text     —— 要写入的文本
+    参数：language —— 备份提示与错误消息的语言
     返回：None
     """
-    path = _safe_target_path(target, rel)
+    path = _safe_target_path(target, rel, language)
     backup = backup_file(path)
     if backup is not None:
-        print("已备份：%s（原文件：%s）" % (backup, rel))
+        print(messages.t("install.msg.backup", language, backup=backup, original=rel))
     write_text_atomic(path, text)
 
 
-def _copy_with_backup(target: str, rel: str, source: str) -> None:
+def _copy_with_backup(target: str, rel: str, source: str,
+                      language: str = doc_common.DEFAULT_LANGUAGE) -> None:
     """把套件里的一个文件复制进目标项目；目标已存在时先备份并打印一行。
 
     源文件在套件根下，按同样的相对路径落到目标项目里。目标路径经
@@ -1870,13 +1977,14 @@ def _copy_with_backup(target: str, rel: str, source: str) -> None:
 
     参数：target —— 目标项目根
     参数：rel    —— 文件相对项目根的路径（用 / 分隔）
-    参数：source —— 套件里的源文件绝对路径
+    参数：source   —— 套件里的源文件绝对路径
+    参数：language —— 备份提示与错误消息的语言
     返回：None
     """
-    path = _safe_target_path(target, rel)
+    path = _safe_target_path(target, rel, language)
     backup = backup_file(path)
     if backup is not None:
-        print("已备份：%s（原文件：%s）" % (backup, rel))
+        print(messages.t("install.msg.backup", language, backup=backup, original=rel))
     with open(source, "rb") as handle:
         data = handle.read()
     _replace_file_bytes(path, data)
@@ -1959,7 +2067,8 @@ def _fill_preset_rules(text: str, presets,
 
 
 def _update_action(existing, updated, begin: str, end: str,
-                   created: str, replaced: str, appended: str) -> tuple:
+                   created: str, replaced: str, appended: str,
+                   skipped: str = None) -> tuple:
     """根据文本更新函数的结果，给出计划表里的动作名与动作类别。
 
     `update_agents_md` / `update_claude_md` / `update_gitignore` 都返回
@@ -1978,7 +2087,7 @@ def _update_action(existing, updated, begin: str, end: str,
     返回：tuple(str, str)，(动作名, 动作类别)
     """
     if updated is None:
-        return ("跳过", "skip")
+        return (skipped or messages.t("install.label.skip", doc_common.DEFAULT_LANGUAGE), "skip")
     if existing is None:
         return (created, "add")
     if split_block(existing, begin, end)[1] is not None:
@@ -2003,24 +2112,21 @@ def run_install(args) -> int:
           时返回 1；预检不过抛 InstallerError
     异常：InstallerError —— 预检失败、设置文件不是严格 JSON、清单或配置损坏
     """
+    # 早期错误（目标不存在、清单损坏）也要有语言可展示：命令行 --language
+    # 已足够；解析出最终值后再覆盖。
+    language = getattr(args, "language", None) or doc_common.DEFAULT_LANGUAGE
+
     # 1. Python 版本：低于 3.8 直接抛出，由命令行入口打印并返回 2。
-    problem = check_python()
+    problem = check_python(language=language)
     if problem:
         raise InstallerError(problem)
 
     # 2. 目标目录必须已经存在。
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
-        raise InstallerError("目标目录不存在：%s" % target)
+        raise InstallerError(messages.t("install.err.target_missing", language, target=target))
 
-    # 3. 套件自己必须完整：缺任何一个必备文件都没法装。A1 阶段只装中文资产；
-    #    --language 在 A2 才暴露，这里先用默认语言，函数签名已支持切换。
-    language = doc_common.DEFAULT_LANGUAGE
-    missing = missing_kit_files(language=language)
-    if missing:
-        raise InstallerError("套件不完整，缺少：\n" + "\n".join(missing))
-
-    # 4. 读现有清单：有清单就是升级，没有就是首次安装。
+    # 3. 读现有清单：有清单就是升级，没有就是首次安装。
     manifest = load_manifest(target)
     is_upgrade = manifest is not None
     manifest_files = manifest.get("files", {}) if manifest else {}
@@ -2028,22 +2134,35 @@ def run_install(args) -> int:
 
     # 5. 没有清单、目标又不是套件自己，却已有安装痕迹：不能猜，直接中止。
     if not is_upgrade and not same_as_kit and _has_foreign_install(target):
-        raise InstallerError("目标里已经有 tools/doc_kit 或 doc-* skills，但不是本套件装的（没有清单）")
+        raise InstallerError(messages.t("install.err.foreign_install", language))
 
     # 6. 合成选项并校验文档根（resolve_options 内部已校验，这里取规范化结果）。
     options = resolve_options(args, manifest)
-    option_docs_root = validate_docs_root(options["docs_root"])
+    language = options["language"]
+
+    def L(key):
+        """按本次安装语言取一条动作标签（install.label.*）。"""
+        return messages.t("install.label." + key, language)
+
+    option_docs_root = validate_docs_root(options["docs_root"], language)
+
+    # 3b. 套件自己必须完整：按最终语言检查，缺任何一个必备文件都没法装。
+    missing = missing_kit_files(language=language)
+    if missing:
+        raise InstallerError(messages.t("install.err.kit_incomplete", language,
+                                        files="\n".join(missing)))
 
     # 7. 两个设置文件都要在预检阶段读一遍：注释之类的坏文件现在就中止，
     #    而不是等规划完、写了一半才发现。路径先过安全校验：祖先目录经
     #    符号链接指向目标外时，连读都不能读。
     settings_paths = {key: _safe_target_path(target, rel)
                       for key, rel in SETTINGS_FILES.items()}
-    settings_existing = {key: read_settings(path) for key, path in settings_paths.items()}
+    settings_existing = {key: read_settings(path, language)
+                         for key, path in settings_paths.items()}
 
     # 8. 读现有配置，并确定这次安装真正使用的文档根。
     config_path = os.path.join(target, *_CONFIG_REL.split("/"))
-    config_raw = read_raw(config_path)
+    config_raw = read_raw(config_path, language)
     existing_config = None
     if config_raw is not None:
         # 解析前去掉 UTF-8 BOM（项目里的编辑器可能自动加上）；落盘时仍由
@@ -2051,17 +2170,19 @@ def run_install(args) -> int:
         try:
             existing_config = json.loads(config_raw.lstrip(chr(0xFEFF)))
         except ValueError as exc:
-            raise InstallerError("配置文件 %s 不是 JSON：%s" % (config_path, exc)) from exc
+            raise InstallerError(messages.t("install.err.config_bad_json", language,
+                                            path=config_path, error=exc)) from exc
         if not isinstance(existing_config, dict):
-            raise InstallerError("配置文件 %s 的顶层不是 JSON 对象，而是 %s"
-                                 % (config_path, type(existing_config).__name__))
+            raise InstallerError(messages.t("install.err.config_not_object", language,
+                                            path=config_path,
+                                            type=type(existing_config).__name__))
         # 文档根必须是能直接使用的非空字符串；否则骨架会写到空路径或崩溃。
         if "docs_root" in existing_config:
             value = existing_config["docs_root"]
             if not isinstance(value, str) or not value:
-                raise InstallerError("文档根在现有配置 %s 里必须是非空字符串：%r"
-                                     % (config_path, value))
-    merged = merged_config(existing_config, option_docs_root)
+                raise InstallerError(messages.t("install.err.config_docs_root_invalid",
+                                                language, path=config_path, value=value))
+    merged = merged_config(existing_config, option_docs_root, language)
     # 现有配置里的文档根也要按同一口径校验：`../escape`、绝对路径、空段
     # 都不能让骨架写到目标之外。校验结果（去掉反斜杠与结尾斜杠）就是本次
     # 安装真正使用的值。
@@ -2071,8 +2192,9 @@ def run_install(args) -> int:
     # 不一致时不能静默覆盖项目里漂移的配置，直接以「文档根」错误中止。
     cli_docs_root = getattr(args, "docs_root", None)
     if cli_docs_root is not None and validate_docs_root(cli_docs_root) != effective_docs_root:
-        raise InstallerError("文档根与现有配置的不一致：命令行 %s，配置 %s"
-                             % (validate_docs_root(cli_docs_root), effective_docs_root))
+        raise InstallerError(messages.t("install.err.docs_root_config_mismatch", language,
+                                        cli=validate_docs_root(cli_docs_root),
+                                        config=effective_docs_root))
     project_name = detect_project_name(target)
     presets = options["presets"]
 
@@ -2089,7 +2211,7 @@ def run_install(args) -> int:
         new_hash = sha256_file(source)
         if same_as_kit:
             # 目标就是套件自己：一个字节都不重写，只登记当前哈希。
-            plan.add("跳过", rel, "skip")
+            plan.add(L("skip"), rel, "skip")
             files[rel] = new_hash
             continue
         target_path = os.path.join(target, *rel.split("/"))
@@ -2097,58 +2219,60 @@ def run_install(args) -> int:
         recorded = manifest_files.get(rel)
         action = decide_file_action(target_path, recorded, new_hash, getattr(args, "force", False))
         if action == "copy":
-            label = "替换" if existed else "新增"
+            label = L("replace") if existed else L("add")
             plan.add(label, rel, "replace" if existed else "add",
-                     lambda rel=rel, source=source: _copy_with_backup(target, rel, source))
+                     lambda rel=rel, source=source: _copy_with_backup(target, rel, source, language))
             files[rel] = new_hash
         elif action == "skip":
-            plan.add("跳过", rel, "skip")
+            plan.add(L("skip"), rel, "skip")
             files[rel] = new_hash
         else:
             # 保留项目改过的文件；清单里继续记旧哈希，下次才认得出「项目改过」。
-            plan.add("保留", rel, "keep")
+            plan.add(L("keep"), rel, "keep")
             if recorded is not None:
                 files[rel] = recorded
 
     # tools/doc_kit/config.json：不存在就写合并结果；存在就只在内容变化时重写。
     config_text = json.dumps(merged, ensure_ascii=False, indent=2) + "\n"
     if same_as_kit:
-        plan.add("跳过", _CONFIG_REL, "skip")
+        plan.add(L("skip"), _CONFIG_REL, "skip")
         files[_CONFIG_REL] = sha256_file(os.path.join(KIT_ROOT, *_CONFIG_REL.split("/")))
     elif config_raw is None:
-        plan.add("新增", _CONFIG_REL, "add",
-                 lambda: _write_with_backup(target, _CONFIG_REL, config_text))
+        plan.add(L("add"), _CONFIG_REL, "add",
+                 lambda: _write_with_backup(target, _CONFIG_REL, config_text, language))
         files[_CONFIG_REL] = _sha256_text(config_text)
     elif config_raw == config_text:
-        plan.add("跳过", _CONFIG_REL, "skip")
+        plan.add(L("skip"), _CONFIG_REL, "skip")
         files[_CONFIG_REL] = manifest_files.get(_CONFIG_REL) or sha256_file(config_path)
     else:
-        plan.add("合并配置", _CONFIG_REL, "replace",
-                 lambda: _write_with_backup(target, _CONFIG_REL, config_text))
+        plan.add(L("merge_config"), _CONFIG_REL, "replace",
+                 lambda: _write_with_backup(target, _CONFIG_REL, config_text, language))
         files[_CONFIG_REL] = _sha256_text(config_text)
 
     # tools/doc_kit/doc_symbols.json：只补缺失的顶层 rules 键，其余内容不动。
     symbols_path = os.path.join(target, *_SYMBOLS_REL.split("/"))
     if same_as_kit:
-        plan.add("跳过", _SYMBOLS_REL, "skip")
+        plan.add(L("skip"), _SYMBOLS_REL, "skip")
         files[_SYMBOLS_REL] = sha256_file(os.path.join(KIT_ROOT, *_SYMBOLS_REL.split("/")))
     else:
-        symbols_raw = read_raw(symbols_path)
+        symbols_raw = read_raw(symbols_path, language)
         if symbols_raw is None:
             symbols_text = json.dumps({"rules": []}, ensure_ascii=False, indent=2) + "\n"
-            plan.add("新增", _SYMBOLS_REL, "add",
-                     lambda: _write_with_backup(target, _SYMBOLS_REL, symbols_text))
+            plan.add(L("add"), _SYMBOLS_REL, "add",
+                     lambda: _write_with_backup(target, _SYMBOLS_REL, symbols_text, language))
             files[_SYMBOLS_REL] = _sha256_text(symbols_text)
         else:
             try:
                 symbols = json.loads(symbols_raw)
             except ValueError as exc:
-                raise InstallerError("符号表 %s 不是 JSON：%s" % (symbols_path, exc)) from exc
+                raise InstallerError(messages.t("install.err.symbols_bad_json", language,
+                                            path=symbols_path, error=exc)) from exc
             if not isinstance(symbols, dict):
-                raise InstallerError("符号表 %s 的顶层不是 JSON 对象，而是 %s"
-                                     % (symbols_path, type(symbols).__name__))
+                raise InstallerError(messages.t("install.err.symbols_not_object", language,
+                                                path=symbols_path,
+                                                type=type(symbols).__name__))
             if "rules" in symbols:
-                plan.add("跳过", _SYMBOLS_REL, "skip")
+                plan.add(L("skip"), _SYMBOLS_REL, "skip")
                 files[_SYMBOLS_REL] = manifest_files.get(_SYMBOLS_REL) or sha256_file(symbols_path)
             else:
                 # 语义不变：只补缺失的顶层 rules 键。写回时 json.dumps 会按
@@ -2156,8 +2280,8 @@ def run_install(args) -> int:
                 # 不同；各键的值与顺序保留（rules 追加在末尾）。
                 symbols["rules"] = []
                 symbols_text = json.dumps(symbols, ensure_ascii=False, indent=2) + "\n"
-                plan.add("合并", _SYMBOLS_REL, "replace",
-                         lambda: _write_with_backup(target, _SYMBOLS_REL, symbols_text))
+                plan.add(L("merge"), _SYMBOLS_REL, "replace",
+                         lambda: _write_with_backup(target, _SYMBOLS_REL, symbols_text, language))
                 files[_SYMBOLS_REL] = _sha256_text(symbols_text)
 
     # 文档骨架：只补缺失的文件，已有的一个字节都不动，也不登记进清单。
@@ -2172,10 +2296,10 @@ def run_install(args) -> int:
         except ValueError:  # Windows 跨盘符：commonpath 无法比较
             inside = False
         if not inside:
-            raise InstallerError("文档根 %s 会把骨架写到目标目录之外：%s"
-                                 % (effective_docs_root, dest_rel))
+            raise InstallerError(messages.t("install.err.skeleton_outside", language,
+                                            docs=effective_docs_root, rel=dest_rel))
         if os.path.exists(dest_path):
-            plan.add("跳过", dest_rel, "skip")
+            plan.add(L("skip"), dest_rel, "skip")
             continue
         if rel.endswith(".gitkeep"):
             content = ""  # 占位文件：内容为空
@@ -2185,8 +2309,8 @@ def run_install(args) -> int:
             content = render_template(template, project_name, effective_docs_root)
             if rel == _check_index_rel(language):
                 content = _fill_preset_rules(content, presets, language)
-        plan.add("新增", dest_rel, "add",
-                 lambda rel=dest_rel, content=content: _write_with_backup(target, rel, content))
+        plan.add(L("add"), dest_rel, "add",
+                 lambda rel=dest_rel, content=content: _write_with_backup(target, rel, content, language))
 
     # AGENTS.md：核心块升级时替换，约定块归项目、首次安装才写。
     core_rel = kit_source_path("kit/agents/core.md", language)
@@ -2194,24 +2318,24 @@ def run_install(args) -> int:
                                 project_name, effective_docs_root)
     conventions_body = render_template(build_conventions(presets, language=language),
                                        project_name, effective_docs_root)
-    agents_existing = read_raw(os.path.join(target, "AGENTS.md"))
-    agents_updated = update_agents_md(agents_existing, core_body, conventions_body, is_upgrade)
+    agents_existing = read_raw(os.path.join(target, "AGENTS.md"), language)
+    agents_updated = update_agents_md(agents_existing, core_body, conventions_body, is_upgrade, language)
     label, category = _update_action(agents_existing, agents_updated, CORE_BEGIN, CORE_END,
-                                     "新建", "替换受管块", "追加受管块")
+                                     L("new"), L("replace_block"), L("append_block"), L("skip"))
     plan.add(label, "AGENTS.md", category,
              None if agents_updated is None
-             else lambda: _write_with_backup(target, "AGENTS.md", agents_updated))
+             else lambda: _write_with_backup(target, "AGENTS.md", agents_updated, language))
 
     # CLAUDE.md：引用块升级时完全不动；文件被项目删掉时才重建。
     claude_skeleton = render_template(build_claude_skeleton(presets, language=language),
                                       project_name, effective_docs_root)
-    claude_existing = read_raw(os.path.join(target, "CLAUDE.md"))
-    claude_updated = update_claude_md(claude_existing, CLAUDE_REF_BODY, claude_skeleton, is_upgrade)
+    claude_existing = read_raw(os.path.join(target, "CLAUDE.md"), language)
+    claude_updated = update_claude_md(claude_existing, CLAUDE_REF_BODY, claude_skeleton, is_upgrade, language)
     label, category = _update_action(claude_existing, claude_updated, CLAUDE_BEGIN, CLAUDE_END,
-                                     "新建", "替换引用块", "插入引用块")
+                                     L("new"), L("replace_ref"), L("insert_ref"), L("skip"))
     plan.add(label, "CLAUDE.md", category,
              None if claude_updated is None
-             else lambda: _write_with_backup(target, "CLAUDE.md", claude_updated))
+             else lambda: _write_with_backup(target, "CLAUDE.md", claude_updated, language))
 
     # .gitignore：受管块正文来自套件模板，已有的忽略行不重复追加。
     gitignore_rel = kit_source_path("kit/agents/gitignore.txt", language)
@@ -2219,30 +2343,30 @@ def run_install(args) -> int:
         _read_text(os.path.join(KIT_ROOT, *gitignore_rel.split("/"))),
         project_name, effective_docs_root)
     already_ignored = draft_already_ignored(target, gitignore_body.strip())
-    gitignore_existing = read_raw(os.path.join(target, ".gitignore"))
-    gitignore_updated = update_gitignore(gitignore_existing, gitignore_body, already_ignored)
+    gitignore_existing = read_raw(os.path.join(target, ".gitignore"), language)
+    gitignore_updated = update_gitignore(gitignore_existing, gitignore_body, already_ignored, language)
     label, category = _update_action(gitignore_existing, gitignore_updated, GIT_BEGIN, GIT_END,
-                                     "新建", "替换受管块", "追加受管块")
+                                     L("new"), L("replace_block"), L("append_block"), L("skip"))
     plan.add(label, ".gitignore", category,
              None if gitignore_updated is None
-             else lambda: _write_with_backup(target, ".gitignore", gitignore_updated))
+             else lambda: _write_with_backup(target, ".gitignore", gitignore_updated, language))
 
     # 两个设置文件：选中的合并钩子，另一个摘掉本套件的钩子；内容变了才进计划。
     kit_hooks = doc_hooks.hook_settings(options["python_cmd"])
     for key, rel in SETTINGS_FILES.items():
         current = settings_existing[key]
         if options["hooks"] == "on" and key == options["settings"]:
-            updated = merge_hook_settings(current, kit_hooks)
-            action = "合并钩子"
+            updated = merge_hook_settings(current, kit_hooks, language)
+            action = L("merge_hooks")
         else:
             updated = strip_hook_settings(current)
-            action = "移除钩子"
+            action = L("remove_hooks")
         if updated == current:
             continue  # 不变：不写、也不占计划表的一行
         text = dump_settings(updated)
         existed = os.path.exists(settings_paths[key])
         plan.add(action, rel, "replace" if existed else "add",
-                 lambda rel=rel, text=text: _write_with_backup(target, rel, text))
+                 lambda rel=rel, text=text: _write_with_backup(target, rel, text, language))
 
     # 预检：计划里每个目标路径都不能经祖先符号链接逃出目标目录。放在
     # dry-run 之前、plan.run() 之前，保证越界时一个文件都还没写。清单路径
@@ -2253,7 +2377,7 @@ def run_install(args) -> int:
 
     # --dry-run：计划已经在内存里算完，只打印，不执行、不写清单、不跑自检。
     if getattr(args, "dry_run", False):
-        print("计划（没有写入任何文件）：")
+        print(messages.t("install.msg.dry_run", language))
         print(plan.table())
         return 0
 
@@ -2262,6 +2386,7 @@ def run_install(args) -> int:
     # 清单：内容与现有文件相同就不写（重复安装不会白白改文件）。
     manifest_data = {
         "kit_version": kit_version(),
+        "language": language,
         "docs_root": effective_docs_root,
         "presets": list(presets),
         "hooks": {"enabled": options["hooks"] == "on",
@@ -2270,35 +2395,40 @@ def run_install(args) -> int:
         "files": {rel: files[rel] for rel in sorted(files)},
     }
     manifest_text = json.dumps(manifest_data, ensure_ascii=False, indent=2) + "\n"
-    if read_raw(manifest_path) != manifest_text:
+    if read_raw(manifest_path, language) != manifest_text:
         write_text_atomic(manifest_path, manifest_text)
 
     # 钩子自检：按将来真实的执行方式跑一次 selftest；没跑通只警告、不中止。
     selftest_ok = True
     if options["hooks"] == "on":
-        selftest_ok, message = run_hook_selftest(target, options["python_cmd"])
+        selftest_ok, message = run_hook_selftest(target, options["python_cmd"], language=language)
         if selftest_ok:
             print(message)
         else:
             # 警告与修复建议只写标准错误；标准输出只保留正常结果。
-            print("警告：钩子在本机不会生效（%s）。" % message, file=sys.stderr)
+            print(messages.t("install.msg.hook_warning", language, message=message),
+                  file=sys.stderr)
             suggestion = "py -3" if os.name == "nt" else sys.executable
-            print('      可以固定解释器再装一次：python3 install.py --target %s --python-cmd "%s"'
-                  % (target, suggestion), file=sys.stderr)
+            print(messages.t("install.msg.hook_suggestion", language,
+                             target=target, python=suggestion), file=sys.stderr)
 
-    presets_text = "、".join(presets) if presets else "无"
+    presets_text = (messages.t("install.list_separator", language).join(presets)
+                    if presets else L("none"))
     hook_form = "shell form" if options["python_cmd"] is None else options["python_cmd"]
-    print("doc-kit %s 已安装到 %s" % (kit_version(), target))
-    print("新增 %d / 替换 %d / 保留（项目改过）%d / 跳过 %d"
-          % (plan.count("add"), plan.count("replace"), plan.count("keep"), plan.count("skip")))
+    print(messages.t("install.msg.installed", language,
+                     version=kit_version(language=language), target=target))
+    print(messages.t("install.msg.summary", language, add=plan.count("add"),
+                     replace=plan.count("replace"), keep=plan.count("keep"),
+                     skip=plan.count("skip")))
     print(plan.table())
-    print("文档根：%s；预设：%s；钩子：%s（%s，%s）"
-          % (effective_docs_root, presets_text, options["hooks"],
-             SETTINGS_FILES[options["settings"]], hook_form))
+    print(messages.t("install.msg.settings", language, docs=effective_docs_root,
+                     presets=presets_text, hooks=options["hooks"],
+                     settings=SETTINGS_FILES[options["settings"]], form=hook_form))
     return 1 if plan.count("keep") or not selftest_ok else 0
 
 
-def _uninstall_text_file(target: str, rel: str, existing: str, updated: str) -> None:
+def _uninstall_text_file(target: str, rel: str, existing: str, updated: str,
+                         language: str = doc_common.DEFAULT_LANGUAGE) -> None:
     """卸载时收口一个受管文本文件：没变化不动，变了先备份，只剩空白就删掉。
 
     文件必须已经存在（`existing` 是读到的原文）；内容没有变化时一个字节
@@ -2314,17 +2444,18 @@ def _uninstall_text_file(target: str, rel: str, existing: str, updated: str) -> 
     """
     if updated == existing:
         return
-    path = _safe_target_path(target, rel)
+    path = _safe_target_path(target, rel, language)
     backup = backup_file(path)
     if backup is not None:
-        print("已备份：%s（原文件：%s）" % (backup, rel))
+        print(messages.t("install.msg.backup", language, backup=backup, original=rel))
     if not updated.strip():
         os.remove(path)
         return
     write_text_atomic(path, updated)
 
 
-def _manifest_path(target: str, rel) -> str:
+def _manifest_path(target: str, rel,
+                   language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """把清单里的相对路径变成目标目录内的绝对路径，拒绝任何越界写法。
 
     允许的只有「普通相对路径」：非空字符串、不以 `/` 或 `\\` 开头、不带
@@ -2341,22 +2472,26 @@ def _manifest_path(target: str, rel) -> str:
                            含 `.` / `..` / 空段，或解析后落在目标目录外
     """
     if not isinstance(rel, str) or not rel:
-        raise InstallerError("套件清单里的路径不是非空字符串：%r" % (rel,))
+        raise InstallerError(messages.t("install.err.manifest_path_type", language, value=rel))
     normalized = rel.replace("\\", "/")
     drive, _rest = ntpath.splitdrive(normalized)  # 识别 C: 与 \\server\share
     if drive or normalized.startswith("/"):
-        raise InstallerError("套件清单里的路径不是目标目录内的相对路径：%r" % (rel,))
+        raise InstallerError(messages.t("install.err.manifest_path_not_relative", language,
+                                        value=rel))
     parts = normalized.split("/")
     if any(part in ("", ".", "..") for part in parts):
-        raise InstallerError("套件清单里的路径含空段或 ..：%r" % (rel,))
+        raise InstallerError(messages.t("install.err.manifest_path_segments", language,
+                                        value=rel))
     target_abs = os.path.abspath(target)
     path_abs = os.path.abspath(os.path.join(target_abs, *parts))
     if not _is_within(target_abs, path_abs):
-        raise InstallerError("套件清单里的路径落在目标目录之外：%r" % (rel,))
+        raise InstallerError(messages.t("install.err.manifest_path_outside", language,
+                                        value=rel))
     # 父目录再按真实路径检查一次：父目录是符号链接时 os.remove 会跟进去。
     parent_real = os.path.realpath(os.path.dirname(path_abs))
     if not _is_within(os.path.realpath(target_abs), parent_real):
-        raise InstallerError("套件清单里的路径经符号链接指向目标目录之外：%r" % (rel,))
+        raise InstallerError(messages.t("install.err.manifest_path_symlink", language,
+                                        value=rel))
     return path_abs
 
 
@@ -2443,13 +2578,14 @@ def run_uninstall(args) -> int:
     """
     # 1. 目标目录必须已经存在（与安装一致，避免对着一片空白动手）。
     target = os.path.abspath(args.target)
+    language = (getattr(args, "language", None) or _target_language(target))
     if not os.path.isdir(target):
-        raise InstallerError("目标目录不存在：%s" % target)
+        raise InstallerError(messages.t("install.err.target_missing", language, target=target))
 
     # 2. 没有清单就分不清哪些文件是套件装的，不猜，直接中止。
-    manifest = load_manifest(target)
+    manifest = load_manifest(target, language)
     if manifest is None:
-        raise InstallerError("目标目录里没有套件清单，无法卸载：%s" % target)
+        raise InstallerError(messages.t("install.err.no_manifest", language, target=target))
 
     force = getattr(args, "force", False)
     manifest_files = manifest.get("files", {})
@@ -2457,48 +2593,47 @@ def run_uninstall(args) -> int:
     # 3. 预检清单路径：全部通过才继续；有越界路径就中止，不会删到目标外。
     entries = []  # [(相对路径, 目标内的绝对路径, 登记的哈希)]
     for rel in sorted(manifest_files):
-        entries.append((rel, _manifest_path(target, rel), manifest_files[rel]))
-    manifest_path = _manifest_path(target, MANIFEST)
+        entries.append((rel, _manifest_path(target, rel, language), manifest_files[rel]))
+    manifest_path = _manifest_path(target, MANIFEST, language)
 
     # 4a. 预检 AGENTS.md：核心块整块删，约定块只摘首尾标记、正文留给项目。
     #     固定路径同样先过 `_safe_target_path`：祖先目录是指向目标外的符号
     #     链接时，连读带写都要拒绝。
-    agents_text = read_raw(_safe_target_path(target, "AGENTS.md"))
+    agents_text = read_raw(_safe_target_path(target, "AGENTS.md", language), language)
     agents_updated = None
     if agents_text is not None:
-        _ensure_complete_block(agents_text, CORE_BEGIN, CORE_END)
-        _ensure_complete_block(agents_text, CONV_BEGIN, CONV_END)
+        _ensure_complete_block(agents_text, CORE_BEGIN, CORE_END, language)
+        _ensure_complete_block(agents_text, CONV_BEGIN, CONV_END, language)
         agents_updated = remove_block(agents_text, CORE_BEGIN, CORE_END)
         agents_updated = remove_block(agents_updated, CONV_BEGIN, CONV_END, keep_body=True)
 
     # 4b. 预检 CLAUDE.md：只摘引用块，项目补充区原样不动。
-    claude_text = read_raw(_safe_target_path(target, "CLAUDE.md"))
+    claude_text = read_raw(_safe_target_path(target, "CLAUDE.md", language), language)
     claude_updated = None
     if claude_text is not None:
-        _ensure_complete_block(claude_text, CLAUDE_BEGIN, CLAUDE_END)
+        _ensure_complete_block(claude_text, CLAUDE_BEGIN, CLAUDE_END, language)
         claude_updated = remove_block(claude_text, CLAUDE_BEGIN, CLAUDE_END)
 
     # 4c. 预检 .gitignore：草稿本还在就保留受管块；草稿本没了才摘。
-    gitignore_text = read_raw(_safe_target_path(target, ".gitignore"))
+    gitignore_text = read_raw(_safe_target_path(target, ".gitignore", language), language)
     if gitignore_text is not None:
-        _ensure_complete_block(gitignore_text, GIT_BEGIN, GIT_END)
+        _ensure_complete_block(gitignore_text, GIT_BEGIN, GIT_END, language)
     gitignore_updated = None
     if gitignore_text is not None:
-        language = _target_language(target)
         profile = doc_common.profile(language)
         docs_root = manifest.get("docs_root")
         if not isinstance(docs_root, str) or not docs_root:
             docs_root = profile["docs_root"]
         draft_rel = docs_root + "/" + profile["memory_scratch"]
-        draft_path = _manifest_path(target, draft_rel)
+        draft_path = _manifest_path(target, draft_rel, language)
         if not os.path.isfile(draft_path):
             gitignore_updated = remove_block(gitignore_text, GIT_BEGIN, GIT_END)
 
     # 4d. 预检两个设置文件：读不出来（注释、非严格 JSON 等）就在这里中止。
     settings_plans = []  # [(相对路径, 要写回的文本)]
     for rel in SETTINGS_FILES.values():
-        path = _safe_target_path(target, rel)
-        current = read_settings(path)
+        path = _safe_target_path(target, rel, language)
+        current = read_settings(path, language)
         updated = strip_hook_settings(current)
         if updated != current:
             settings_plans.append((rel, dump_settings(updated)))
@@ -2517,7 +2652,8 @@ def run_uninstall(args) -> int:
         if not os.path.exists(path):
             skipped += 1
             continue
-        if not force and (not isinstance(recorded, str) or sha256_file(path) != recorded):
+        if not force and (not isinstance(recorded, str)
+                          or sha256_file(path, language) != recorded):
             kept_rels.append(rel)
             continue
         delete_paths.append(path)
@@ -2527,18 +2663,18 @@ def run_uninstall(args) -> int:
         os.remove(path)
 
     if agents_text is not None:
-        _uninstall_text_file(target, "AGENTS.md", agents_text, agents_updated)
+        _uninstall_text_file(target, "AGENTS.md", agents_text, agents_updated, language)
     if claude_text is not None:
-        _uninstall_text_file(target, "CLAUDE.md", claude_text, claude_updated)
+        _uninstall_text_file(target, "CLAUDE.md", claude_text, claude_updated, language)
     if gitignore_updated is not None:
-        _uninstall_text_file(target, ".gitignore", gitignore_text, gitignore_updated)
+        _uninstall_text_file(target, ".gitignore", gitignore_text, gitignore_updated, language)
 
     # 两个设置文件都摘掉本套件的钩子；外来的钩子与其它键原样保留。
     for rel, text in settings_plans:
-        path = _safe_target_path(target, rel)
+        path = _safe_target_path(target, rel, language)
         backup = backup_file(path)
         if backup is not None:
-            print("已备份：%s（原文件：%s）" % (backup, rel))
+            print(messages.t("install.msg.backup", language, backup=backup, original=rel))
         write_text_atomic(path, text)
 
     # 7. 清掉导入产生的字节码缓存；清单最后删，且只在没有保留的文件时删。
@@ -2553,14 +2689,42 @@ def run_uninstall(args) -> int:
     # 8. 打印计数与保留的文件；有保留时退出码 1。白名单外的清单条目单独
     #    写标准错误：它们是被拒绝删除的，不是「项目改过」。
     for rel in outside_whitelist:
-        print("警告：清单里的 %s 不在卸载范围（只删 tools/doc_kit/ 与 "
-              ".claude/skills/<名>/SKILL.md），已保留" % rel, file=sys.stderr)
-    print("删除 %d / 保留（项目改过）%d / 跳过 %d"
-          % (deleted, len(kept_rels), skipped))
+        print(messages.t("install.uninstall.warn_out_of_scope", language, rel=rel),
+              file=sys.stderr)
+    print(messages.t("install.uninstall.summary", language, delete=deleted,
+                     keep=len(kept_rels), skip=skipped))
     for rel in kept_rels:
-        print(_action_line("保留", rel))
-    print("已保留：文档骨架、AGENTS.md 的项目约定区正文、CLAUDE.md 的项目补充区、记忆文件")
+        print(_action_line(messages.t("install.label.keep", language), rel))
+    print(messages.t("install.uninstall.kept", language))
     return 1 if kept_rels else 0
+
+
+def _ask_language(args) -> None:
+    """首次安装时问一次资产语言，把结果写回 `args.language`。
+
+    只在「命令行没给 --language、目标还没有清单语言、且处于真实终端」时
+    询问；`--yes`、非交互、升级（清单已有语言）都不问，保持默认中文。
+    回车或任何不认识的值都按中文处理，避免把非法值写进清单。
+
+    参数：args —— `parse_args` 返回的命名空间（会就地写 `language`）
+    返回：None
+    """
+    if args.language is not None or getattr(args, "yes", False):
+        return
+    try:
+        manifest = load_manifest(os.path.abspath(args.target))
+    except InstallerError:
+        return                       # 清单坏了：让 run_install 去报明确错误
+    if isinstance(manifest, dict) and manifest.get("language"):
+        return                       # 升级：沿用清单记录，不再追问
+    try:
+        answer = input(messages.t("install.ask.language",
+                                  doc_common.DEFAULT_LANGUAGE) + " ")
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+    if answer.strip().lower() == "en":
+        args.language = "en"
 
 
 def main(argv=None) -> int:
@@ -2585,35 +2749,39 @@ def main(argv=None) -> int:
                 pass  # 不是真实的文本流（如被重定向到不可重配的对象）：保持原样
 
     args = parse_args(_normalize_argv(list(sys.argv[1:] if argv is None else argv)))
-    problem = check_python()
+    language = args.language or doc_common.DEFAULT_LANGUAGE
+    problem = check_python(language=language)
     if problem:
-        print("错误：%s" % problem, file=sys.stderr)
+        print(messages.t("install.msg.error", language, error=problem), file=sys.stderr)
         return 2
     try:
         if args.uninstall:
             if args.dry_run:
-                raise InstallerError("--uninstall 不支持 --dry-run")
+                raise InstallerError(messages.t("install.err.uninstall_dry_run", language))
             return run_uninstall(args)
         interactive = _interactive() and not args.yes
         if not args.dry_run:
-            print("正在设置 doc-kit：%s" % os.path.abspath(args.target))
+            print(messages.t("install.msg.setting_up", language,
+                             target=os.path.abspath(args.target)))
         if not args.dry_run and interactive:
-            keeps = _keeps_preview(args.target)
+            _ask_language(args)
+            language = args.language or doc_common.DEFAULT_LANGUAGE
+            keeps = _keeps_preview(args.target, language)
             if keeps:
-                print("检测到 %d 个套件文件被项目改过（默认保留）：" % len(keeps))
+                print(messages.t("install.msg.keeps_found", language, count=len(keeps)))
                 for rel in keeps[:10]:
                     print("  - " + rel)
                 if len(keeps) > 10:
-                    print("  - ……共 %d 个" % len(keeps))
-                if _ask("全部覆盖？", False):
+                    print(messages.t("install.msg.keeps_more", language, count=len(keeps)))
+                if _ask(messages.t("install.ask.overwrite_all", language), False):
                     args.force = True
         code = run_install(args)
         if not args.dry_run:
             _offer_optional_deps(interactive, args.yes)
-            print("下一步：在目标项目里启动 claude，执行 /doc-init")
+            print(messages.t("install.msg.next_step", language))
         return code
     except (InstallerError, OSError) as exc:
-        print("错误：%s" % exc, file=sys.stderr)
+        print(messages.t("install.msg.error", language, error=exc), file=sys.stderr)
         return 2
 
 

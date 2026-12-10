@@ -632,18 +632,20 @@ class TestPlan(unittest.TestCase):
 
 class TestOptions(unittest.TestCase):
     def args(self, **kwargs):
-        values = dict(docs_root=None, preset=None, hooks=None, settings=None, python_cmd=None)
+        values = dict(language=None, docs_root=None, preset=None, hooks=None,
+                      settings=None, python_cmd=None)
         values.update(kwargs)
         return argparse.Namespace(**values)
 
     def test_first_install_defaults_and_cli_wins(self):
         self.assertEqual(install.resolve_options(self.args(), None),
-                         {"docs_root": "docs/开发文档", "presets": (), "hooks": "on",
-                          "settings": "project", "python_cmd": None})
+                         {"language": "zh", "docs_root": "docs/开发文档", "presets": (),
+                          "hooks": "on", "settings": "project", "python_cmd": None})
         self.assertEqual(install.resolve_options(self.args(preset=" windows-powershell , c-cpp-embedded ", hooks="off",
                                                             settings="local", python_cmd="py -3", docs_root="文档"),
                                                  None),
-                         {"docs_root": "文档", "presets": ("windows-powershell", "c-cpp-embedded"), "hooks": "off",
+                         {"language": "zh", "docs_root": "文档",
+                          "presets": ("windows-powershell", "c-cpp-embedded"), "hooks": "off",
                           "settings": "local", "python_cmd": "py -3"})
         self.assertEqual(install.resolve_options(self.args(preset="none"), None)["presets"], ())
 
@@ -651,10 +653,26 @@ class TestOptions(unittest.TestCase):
         manifest = {"docs_root": "docs", "presets": ["windows-powershell"],
                     "hooks": {"enabled": False, "settings": "local", "python_cmd": "py -3"}}
         self.assertEqual(install.resolve_options(self.args(), manifest),
-                         {"docs_root": "docs", "presets": ("windows-powershell",), "hooks": "off",
+                         {"language": "zh", "docs_root": "docs",
+                          "presets": ("windows-powershell",), "hooks": "off",
                           "settings": "local", "python_cmd": "py -3"})
         opts = install.resolve_options(self.args(python_cmd="auto", hooks="on"), manifest)
         self.assertEqual((opts["hooks"], opts["python_cmd"]), ("on", None))
+
+    def test_resolve_options_language_precedence(self):
+        """语言：命令行 > 清单 > 默认（zh）；清单里的非法值中止。"""
+        manifest_en = {"language": "en"}
+        self.assertEqual(install.resolve_options(self.args(), manifest_en)["language"], "en")
+        self.assertEqual(install.resolve_options(self.args(language="zh"), manifest_en)["language"], "zh")
+        self.assertEqual(install.resolve_options(self.args(), None)["language"], "zh")
+        with self.assertRaises(install.InstallerError):
+            install.resolve_options(self.args(), {"language": "fr"})
+        with self.assertRaises(install.InstallerError):
+            install.resolve_options(self.args(language="fr"), None)
+
+    def test_first_install_language_changes_default_docs_root(self):
+        opts = install.resolve_options(self.args(language="en"), None)
+        self.assertEqual((opts["language"], opts["docs_root"]), ("en", "docs"))
 
     def test_bad_manifest_types_are_rejected(self):
         bad_manifests = [
@@ -979,6 +997,8 @@ class TestFreshInstall(InstallCase):
         manifest = self.json("tools/doc_kit/kit_manifest.json")
         self.assertEqual(manifest["kit_version"], tpl.read(os.path.join(KIT, "VERSION")).strip())
         self.assertEqual((manifest["docs_root"], manifest["presets"]), ("docs/开发文档", []))
+        self.assertEqual(manifest["language"], "zh")
+        self.assertEqual(self.json("tools/doc_kit/config.json")["language"], "zh")
         self.assertEqual(manifest["hooks"], {"enabled": True, "settings": "project", "python_cmd": None})
         self.assertEqual(manifest["docs_root"], self.json("tools/doc_kit/config.json")["docs_root"])  # 清单与实际配置一致
         self.assertEqual(sorted(manifest["files"]), install.kit_owned_files(self.kit))
@@ -1522,6 +1542,18 @@ TARGET_SNAPSHOT = [
 
 class TestMergedConfigLanguage(unittest.TestCase):
     """安装器合并配置时按项目语言取默认值，不能把中文默认值写进英文项目。"""
+
+    def test_language_switch_refreshes_language_defaults_but_keeps_docs_root(self):
+        """zh 配置切 en：关键词等旧默认值换英文，docs_root 与项目改动保留。"""
+        existing = doc_common.default_config("zh")
+        existing["docs_root"] = "docs/开发文档"
+        existing["guard"]["ignore"].append("custom/**")
+        cfg = install.merged_config(existing, "docs/开发文档", "en")
+        self.assertEqual(cfg["language"], "en")
+        self.assertEqual(cfg["docs_root"], "docs/开发文档")          # 文档根不因语言切换改变
+        self.assertEqual(cfg["memory_keywords"],
+                         list(doc_common.profile("en")["memory_keywords"]))
+        self.assertIn("custom/**", cfg["guard"]["ignore"])           # 项目自己加的忽略项保留
 
     def test_en_existing_config_gets_english_defaults(self):
         cfg = install.merged_config({"language": "en", "docs_root": "docs"}, "docs")

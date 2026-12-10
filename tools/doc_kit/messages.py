@@ -391,6 +391,327 @@ MESSAGES = {
     "lint.baseline.bad_format": {
         "zh": "基线文件格式不正确，按没有基线继续：%(path)s",
         "en": "Baseline file has an invalid format; continuing without it: %(path)s"},
+    "install.language.unknown": {
+        "zh": "不认识的语言：%(value)s（可选：%(names)s）",
+        "en": "Unknown language: %(value)s (available: %(names)s)"},
+    "install.list_separator": {"zh": "、", "en": ", "},
+    "install.cli.description": {
+        "zh": "doc-kit 安装器：把文档驱动开发套件装进一个项目；也可以 `doc-kit init`（原地安装）、"
+              "`doc-kit upgrade`、`doc-kit uninstall`",
+        "en": "doc-kit installer: install the document-driven development kit into a project; "
+              "also `doc-kit init`, `doc-kit upgrade`, `doc-kit uninstall`"},
+    "install.cli.target_help": {
+        "zh": "目标项目根目录（默认：当前目录）",
+        "en": "Target project root (default: current directory)"},
+    "install.cli.language_help": {
+        "zh": "资产语言：zh（中文，默认）/ en（English）；升级切换时只替换套件文件，不动项目文档",
+        "en": "Asset language: zh (default) / en; switching on upgrade replaces kit files only"},
+    "install.cli.docs_root_help": {
+        "zh": "文档根的相对路径（默认：中文 docs/开发文档，英文 docs）",
+        "en": "Relative documents root (default: docs/开发文档 for zh, docs for en)"},
+    "install.cli.preset_help": {
+        "zh": "预设名，逗号分隔；默认一个都不装（c-cpp-embedded / windows-powershell 可用，none 表示不装）",
+        "en": "Preset names, comma-separated; none are installed by default "
+              "(c-cpp-embedded / windows-powershell; none means no preset)"},
+    "install.cli.hooks_help": {
+        "zh": "是否安装钩子：on（默认）/ off（已装的删掉）",
+        "en": "Install hooks: on (default) / off (remove installed ones)"},
+    "install.cli.settings_help": {
+        "zh": "钩子写入的设置文件：project（默认，可提交）/ local（不入库）",
+        "en": "Settings file for hooks: project (default, committable) / local (not committed)"},
+    "install.cli.python_cmd_help": {
+        "zh": "固定钩子解释器（如 \"py -3\"，走 exec form）；auto 表示回到跨平台壳形式",
+        "en": "Fixed hook interpreter (e.g. \"py -3\", exec form); auto returns to the shell form"},
+    "install.cli.force_help": {
+        "zh": "覆盖项目改过的套件文件；卸载时也删掉项目改过的文件",
+        "en": "Overwrite kit files changed by the project; also delete them on uninstall"},
+    "install.cli.dry_run_help": {
+        "zh": "只打印计划表，不写任何文件（不支持 --uninstall）",
+        "en": "Print the plan only, write nothing (not supported with --uninstall)"},
+    "install.cli.uninstall_help": {
+        "zh": "卸载：删掉本套件安装的文件，保留项目内容",
+        "en": "Uninstall: remove kit-installed files and keep project content"},
+    "install.cli.yes_help": {
+        "zh": "跳过交互：不问可选依赖与冲突，按默认值安装（缺失的 superpowers 会直接安装）",
+        "en": "Skip prompts: use defaults for optional deps and conflicts "
+              "(install superpowers if missing)"},
+    "install.answer.yes": {"zh": "是", "en": "yes"},
+    "install.label.new": {"zh": "新建", "en": "create"},
+    "install.label.replace_block": {"zh": "替换受管块", "en": "replace managed block"},
+    "install.label.append_block": {"zh": "追加受管块", "en": "append managed block"},
+    "install.label.replace_ref": {"zh": "替换引用块", "en": "replace reference block"},
+    "install.label.insert_ref": {"zh": "插入引用块", "en": "insert reference block"},
+    "install.label.add": {"zh": "新增", "en": "add"},
+    "install.label.replace": {"zh": "替换", "en": "replace"},
+    "install.label.skip": {"zh": "跳过", "en": "skip"},
+    "install.label.keep": {"zh": "保留", "en": "keep"},
+    "install.label.merge_config": {"zh": "合并配置", "en": "merge config"},
+    "install.label.merge": {"zh": "合并", "en": "merge"},
+    "install.label.merge_hooks": {"zh": "合并钩子", "en": "merge hooks"},
+    "install.label.remove_hooks": {"zh": "移除钩子", "en": "remove hooks"},
+    "install.label.none": {"zh": "无", "en": "none"},
+    "install.version.unknown": {"zh": "未知", "en": "unknown"},
+    "install.python.too_old": {
+        "zh": "需要 Python 3.8 或更高版本（当前 %(major)d.%(minor)d）",
+        "en": "Python 3.8 or newer is required (current %(major)d.%(minor)d)"},
+    "install.err.manifest_not_object": {
+        "zh": "套件清单格式不正确：顶层不是对象",
+        "en": "Invalid kit manifest: the top level is not an object"},
+    "install.err.manifest_hooks_type": {
+        "zh": "套件清单里的 hooks 不是对象",
+        "en": "The kit manifest's hooks is not an object"},
+    "install.err.manifest_hooks_enabled_type": {
+        "zh": "套件清单里的 hooks.enabled 不是布尔值：%(value)r",
+        "en": "The kit manifest's hooks.enabled is not a boolean: %(value)r"},
+    "install.err.manifest_hooks_settings_type": {
+        "zh": "套件清单里的 hooks.settings 不是 project / local：%(value)r",
+        "en": "The kit manifest's hooks.settings is not project / local: %(value)r"},
+    "install.err.manifest_hooks_python_cmd_type": {
+        "zh": "套件清单里的 hooks.python_cmd 不是字符串：%(value)r",
+        "en": "The kit manifest's hooks.python_cmd is not a string: %(value)r"},
+    "install.err.manifest_hooks_python_cmd_empty": {
+        "zh": "套件清单里的 hooks.python_cmd 不能为空",
+        "en": "The kit manifest's hooks.python_cmd must not be empty"},
+    "install.err.manifest_docs_root_type": {
+        "zh": "套件清单里的 docs_root 不是字符串",
+        "en": "The kit manifest's docs_root is not a string"},
+    "install.err.manifest_language": {
+        "zh": "套件清单里的 language 不是支持的语言：%(value)r",
+        "en": "The kit manifest's language is not supported: %(value)r"},
+    "install.err.unknown_language": {
+        "zh": "不认识的语言：%(value)s（可选：%(names)s）",
+        "en": "Unknown language: %(value)s (available: %(names)s)"},
+    "install.err.docs_root_recorded_mismatch": {
+        "zh": "文档根与上次安装记录的不一致：%(docs_root)s ≠ %(recorded)s",
+        "en": "The documents root differs from the last install record: "
+              "%(docs_root)s != %(recorded)s"},
+    "install.err.manifest_presets_type": {
+        "zh": "套件清单里的 presets 不是列表",
+        "en": "The kit manifest's presets is not a list"},
+    "install.err.unknown_preset": {
+        "zh": "不认识的预设：%(name)s（可选：%(names)s 或 none）",
+        "en": "Unknown preset: %(name)s (available: %(names)s, or none)"},
+    "install.err.bad_preset": {
+        "zh": "预设不在支持范围内：%(value)s（可选：%(names)s）",
+        "en": "Preset is not supported: %(value)s (available: %(names)s)"},
+    "install.err.python_cmd_empty": {
+        "zh": "--python-cmd 不能为空；要用壳形式请给 auto",
+        "en": "--python-cmd must not be empty; pass auto to use the shell form"},
+    "install.err.docs_root_invalid": {
+        "zh": "文档根不是合法的相对路径：%(value)r",
+        "en": "The documents root is not a valid relative path: %(value)r"},
+    "install.err.block_markers": {
+        "zh": "受管块标记不完整或重复（有开始标记没有结束标记，或块内重复出现开始标记），"
+              "请手工修复或删除整块：%(path)s",
+        "en": "A managed block has incomplete or duplicated markers (a start without an end, "
+              "or a repeated start); fix or remove the whole block by hand: %(path)s"},
+    "install.err.read_file": {
+        "zh": "无法读取文件 %(path)s：%(error)s",
+        "en": "Cannot read file %(path)s: %(error)s"},
+    "install.err.not_utf8": {
+        "zh": "文件不是 UTF-8 编码：%(path)s（%(error)s）",
+        "en": "File is not UTF-8: %(path)s (%(error)s)"},
+    "install.err.symlink_outside": {
+        "zh": "写入路径经符号链接落在目标目录之外：%(path)s",
+        "en": "The write path escapes the target directory through a symlink: %(path)s"},
+    "install.err.target_missing": {
+        "zh": "目标目录不存在：%(target)s",
+        "en": "Target directory does not exist: %(target)s"},
+    "install.err.kit_incomplete": {
+        "zh": "套件不完整，缺少：\n%(files)s",
+        "en": "The kit is incomplete; missing:\n%(files)s"},
+    "install.err.foreign_install": {
+        "zh": "目标里已经有 tools/doc_kit 或 doc-* skills，但不是本套件装的（没有清单）",
+        "en": "The target already has tools/doc_kit or doc-* skills, but not from this kit "
+              "(no manifest)"},
+    "install.err.config_bad_json": {
+        "zh": "配置文件 %(path)s 不是 JSON：%(error)s",
+        "en": "Config file %(path)s is not JSON: %(error)s"},
+    "install.err.config_not_object": {
+        "zh": "配置文件 %(path)s 的顶层不是 JSON 对象，而是 %(type)s",
+        "en": "The top level of config file %(path)s is not a JSON object but %(type)s"},
+    "install.err.config_docs_root_invalid": {
+        "zh": "文档根在现有配置 %(path)s 里必须是非空字符串：%(value)r",
+        "en": "docs_root in the existing config %(path)s must be a non-empty string: %(value)r"},
+    "install.err.docs_root_config_mismatch": {
+        "zh": "文档根与现有配置的不一致：命令行 %(cli)s，配置 %(config)s",
+        "en": "The documents root differs from the existing config: command line %(cli)s, "
+              "config %(config)s"},
+    "install.err.skeleton_outside": {
+        "zh": "文档根 %(docs)s 会把骨架写到目标目录之外：%(rel)s",
+        "en": "Documents root %(docs)s would write a skeleton outside the target: %(rel)s"},
+    "install.err.symbols_bad_json": {
+        "zh": "符号表 %(path)s 不是 JSON：%(error)s",
+        "en": "Symbol table %(path)s is not JSON: %(error)s"},
+    "install.err.symbols_not_object": {
+        "zh": "符号表 %(path)s 的顶层不是 JSON 对象，而是 %(type)s",
+        "en": "The top level of symbol table %(path)s is not a JSON object but %(type)s"},
+    "install.err.manifest_read_failed": {
+        "zh": "套件清单 %(path)s 读取失败：%(error)s",
+        "en": "Cannot read kit manifest %(path)s: %(error)s"},
+    "install.err.manifest_bad_json": {
+        "zh": "套件清单 %(path)s 不是 JSON：%(error)s",
+        "en": "Kit manifest %(path)s is not JSON: %(error)s"},
+    "install.err.manifest_not_object_at": {
+        "zh": "套件清单 %(path)s 的顶层不是 JSON 对象，而是 %(type)s",
+        "en": "The top level of kit manifest %(path)s is not a JSON object but %(type)s"},
+    "install.err.manifest_files_type": {
+        "zh": "套件清单 %(path)s 的 files 不是 JSON 对象",
+        "en": "The kit manifest %(path)s's files is not a JSON object"},
+    "install.err.manifest_path_type": {
+        "zh": "套件清单里的路径不是非空字符串：%(value)r",
+        "en": "A kit manifest path is not a non-empty string: %(value)r"},
+    "install.err.manifest_path_not_relative": {
+        "zh": "套件清单里的路径不是目标目录内的相对路径：%(value)r",
+        "en": "A kit manifest path is not relative to the target: %(value)r"},
+    "install.err.manifest_path_segments": {
+        "zh": "套件清单里的路径含空段或 ..：%(value)r",
+        "en": "A kit manifest path contains an empty segment or ..: %(value)r"},
+    "install.err.manifest_path_outside": {
+        "zh": "套件清单里的路径落在目标目录之外：%(value)r",
+        "en": "A kit manifest path falls outside the target directory: %(value)r"},
+    "install.err.manifest_path_symlink": {
+        "zh": "套件清单里的路径经符号链接指向目标目录之外：%(value)r",
+        "en": "A kit manifest path points outside the target through a symlink: %(value)r"},
+    "install.err.settings_not_file": {
+        "zh": "设置文件 %(path)s 不是普通文件",
+        "en": "Settings file %(path)s is not a regular file"},
+    "install.err.settings_read_failed": {
+        "zh": "设置文件 %(path)s 读取失败：%(error)s",
+        "en": "Cannot read settings file %(path)s: %(error)s"},
+    "install.err.settings_not_object": {
+        "zh": "设置文件 %(path)s 的顶层不是 JSON 对象，而是 %(type)s",
+        "en": "The top level of settings file %(path)s is not a JSON object but %(type)s"},
+    "install.err.settings_bad_json": {
+        "zh": "设置文件 %(path)s 不是严格 JSON：%(error)s",
+        "en": "Settings file %(path)s is not strict JSON: %(error)s"},
+    "install.err.settings_hooks_type": {
+        "zh": "设置文件的 hooks 不是 JSON 对象，无法合并钩子",
+        "en": "The settings file's hooks is not a JSON object; cannot merge hooks"},
+    "install.msg.dry_run": {
+        "zh": "计划（没有写入任何文件）：",
+        "en": "Plan (nothing was written):"},
+    "install.msg.installed": {
+        "zh": "doc-kit %(version)s 已安装到 %(target)s",
+        "en": "doc-kit %(version)s installed into %(target)s"},
+    "install.msg.summary": {
+        "zh": "新增 %(add)d / 替换 %(replace)d / 保留（项目改过）%(keep)d / 跳过 %(skip)d",
+        "en": "%(add)d added / %(replace)d replaced / %(keep)d kept (project-modified) / "
+              "%(skip)d skipped"},
+    "install.msg.settings": {
+        "zh": "文档根：%(docs)s；预设：%(presets)s；钩子：%(hooks)s（%(settings)s，%(form)s）",
+        "en": "Documents root: %(docs)s; presets: %(presets)s; hooks: %(hooks)s "
+              "(%(settings)s, %(form)s)"},
+    "install.msg.hook_warning": {
+        "zh": "警告：钩子在本机不会生效（%(message)s）。",
+        "en": "Warning: the hooks will not work on this machine (%(message)s)."},
+    "install.msg.hook_suggestion": {
+        "zh": "      可以固定解释器再装一次：python3 install.py --target %(target)s "
+              "--python-cmd \"%(python)s\"",
+        "en": "      You can pin the interpreter and install again: python3 install.py "
+              "--target %(target)s --python-cmd \"%(python)s\""},
+    "install.msg.next_step": {
+        "zh": "下一步：在目标项目里启动 claude，执行 /doc-init",
+        "en": "Next: start claude in the target project and run /doc-init"},
+    "install.msg.error": {"zh": "错误：%(error)s", "en": "Error: %(error)s"},
+    "install.msg.setting_up": {
+        "zh": "正在设置 doc-kit：%(target)s",
+        "en": "Setting up doc-kit: %(target)s"},
+    "install.msg.keeps_found": {
+        "zh": "检测到 %(count)d 个套件文件被项目改过（默认保留）：",
+        "en": "Found %(count)d kit file(s) modified by the project (kept by default):"},
+    "install.msg.keeps_more": {"zh": "  - ……共 %(count)d 个", "en": "  - ... %(count)d total"},
+    "install.ask.overwrite_all": {"zh": "全部覆盖？", "en": "Overwrite all?"},
+    "install.ask.language": {
+        "zh": "语言 / Language（zh 中文 / en English，回车默认 zh）：",
+        "en": "Language (zh Chinese / en English, Enter for zh):"},
+    "install.msg.backup": {
+        "zh": "已备份：%(backup)s（原文件：%(original)s）",
+        "en": "Backed up: %(backup)s (original: %(original)s)"},
+    "install.deps.superpowers_installed": {
+        "zh": "可选插件：已检测到 superpowers %(version)s；`/doc-init` 会问你是否沿用它"
+              "（brainstorming 等工作方式）。",
+        "en": "Optional plugin: superpowers %(version)s detected; /doc-init will ask whether "
+              "to keep using it (e.g. brainstorming)"},
+    "install.deps.superpowers_missing": {
+        "zh": "可选插件：未检测到 superpowers。需要 brainstorming 等工作方式时，"
+              "在 Claude Code 里执行 `/plugin install %(plugin)s`"
+              "（命令行等价 `claude plugin install %(plugin)s`）。",
+        "en": "Optional plugin: superpowers not detected. For brainstorming and similar "
+              "workflows run `/plugin install %(plugin)s` in Claude Code "
+              "(or `claude plugin install %(plugin)s`)"},
+    "install.deps.codegraph_installed": {
+        "zh": "可选工具：已检测到 CodeGraph CLI；需要索引时在项目里运行 `codegraph init`。",
+        "en": "Optional tool: CodeGraph CLI detected; run `codegraph init` in the project "
+              "when you need an index"},
+    "install.deps.codegraph_missing": {
+        "zh": "可选工具：未检测到 CodeGraph CLI。需要语义代码索引时执行 "
+              "`npm install -g %(package)s`，再在项目里运行 `codegraph init`。",
+        "en": "Optional tool: CodeGraph CLI not detected. For a semantic code index run "
+              "`npm install -g %(package)s`, then `codegraph init` in the project"},
+    "install.deps.superpowers_prompt": {
+        "zh": "未安装 superpowers。现在安装吗？",
+        "en": "superpowers is not installed. Install it now?"},
+    "install.deps.codegraph_prompt": {
+        "zh": "未检测到 CodeGraph CLI（可选的语义代码索引）。现在安装吗？",
+        "en": "CodeGraph CLI was not detected (optional semantic index). Install it now?"},
+    "install.deps.restart": {
+        "zh": "重启 claude 后新插件才生效。",
+        "en": "Restart claude for the new plugin to take effect."},
+    "install.deps.codegraph_ready": {
+        "zh": "装好后在项目里运行 `codegraph init` 建立索引。",
+        "en": "Then run `codegraph init` in the project to build the index"},
+    "install.deps.installing": {
+        "zh": "正在安装 %(label)s……",
+        "en": "Installing %(label)s..."},
+    "install.deps.command_missing": {
+        "zh": "没有找到 %(command)s 命令，无法自动安装；请手动安装。",
+        "en": "Command %(command)s was not found; install it manually"},
+    "install.deps.install_failed": {
+        "zh": "自动安装失败：%(error)s",
+        "en": "Automatic install failed: %(error)s"},
+    "install.deps.install_failed_code": {
+        "zh": "自动安装失败（退出码 %(code)d）：%(output)s",
+        "en": "Automatic install failed (exit code %(code)d): %(output)s"},
+    "install.deps.installed": {"zh": "%(label)s 已安装", "en": "%(label)s installed"},
+    "install.shell.no_git_bash": {
+        "zh": "没有找到 Git Bash：请安装 Git for Windows，把 CLAUDE_CODE_GIT_BASH_PATH "
+              "设成 bash.exe 的完整路径，或把它的目录加进 PATH",
+        "en": "Git Bash was not found: install Git for Windows, set CLAUDE_CODE_GIT_BASH_PATH "
+              "to bash.exe, or add its directory to PATH"},
+    "install.shell.no_sh": {
+        "zh": "没有找到 sh：请确认系统里有 /bin/sh，或把 sh 所在的目录加进 PATH",
+        "en": "sh was not found: make sure /bin/sh exists or add its directory to PATH"},
+    "install.selftest.timeout": {
+        "zh": "超过 %(seconds)g 秒没有返回",
+        "en": "No response after %(seconds)g seconds"},
+    "install.selftest.start_failed": {
+        "zh": "启动失败：%(error)s",
+        "en": "Failed to start: %(error)s"},
+    "install.selftest.no_output": {
+        "zh": "没有任何输出（钩子命令没走到脚本：解释器都跑不起来？）",
+        "en": "No output (the hook command never reached the script: can any interpreter run?)"},
+    "install.selftest.exit_code": {
+        "zh": "退出码 %(code)d：%(output)s",
+        "en": "Exit code %(code)d: %(output)s"},
+    "install.uninstall.summary": {
+        "zh": "删除 %(delete)d / 保留（项目改过）%(keep)d / 跳过 %(skip)d",
+        "en": "%(delete)d deleted / %(keep)d kept (project-modified) / %(skip)d skipped"},
+    "install.uninstall.kept": {
+        "zh": "已保留：文档骨架、AGENTS.md 的项目约定区正文、CLAUDE.md 的项目补充区、记忆文件",
+        "en": "Kept: document skeletons, AGENTS.md conventions, the CLAUDE.md project section, "
+              "and memory files"},
+    "install.uninstall.warn_out_of_scope": {
+        "zh": "警告：清单里的 %(rel)s 不在卸载范围（只删 tools/doc_kit/ 与 "
+              ".claude/skills/<名>/SKILL.md），已保留",
+        "en": "Warning: %(rel)s from the manifest is out of uninstall scope (only "
+              "tools/doc_kit/ and .claude/skills/<name>/SKILL.md are removed); kept"},
+    "install.err.uninstall_dry_run": {
+        "zh": "--uninstall 不支持 --dry-run",
+        "en": "--uninstall does not support --dry-run"},
+    "install.err.no_manifest": {
+        "zh": "目标目录里没有套件清单，无法卸载：%(target)s",
+        "en": "No kit manifest in the target; cannot uninstall: %(target)s"},
     "hooks.session_start.first": {
         "zh": "[doc-kit] 恢复工作时先读进度记忆的「正在执行」：%(path)s",
         "en": "[doc-kit] When resuming, read the progress memory's \"In progress\" first: %(path)s"},
