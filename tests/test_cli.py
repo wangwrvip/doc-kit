@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -166,6 +166,18 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TestOptionalDeps(unittest.TestCase):
+    """可选依赖的安装命令缺失时要报出原因，而不是抛异常或静默。"""
+
+    def test_missing_command_is_reported(self):
+        err = StringIO()
+        with redirect_stderr(err):
+            ok = install._run_installer_command(["doc-kit-no-such-command"], "演示依赖")
+        self.assertFalse(ok)
+        self.assertIn("无法自动安装", err.getvalue())
+        self.assertIn("doc-kit-no-such-command", err.getvalue())
+
+
 class TestLanguageInstall(unittest.TestCase):
     """`--language` 的端到端行为：英文新装、zh->en 升级、非法值。"""
 
@@ -175,7 +187,10 @@ class TestLanguageInstall(unittest.TestCase):
 
     def main(self, *args):
         out = StringIO()
-        with redirect_stdout(out):
+        # 语言安装用例不关心可选依赖：CI 上没有 claude 命令，真实地走
+        # install_superpowers() 会在测试日志里打印「无法自动安装」，看起来像
+        # 失败。这里把依赖引导隔离掉，缺失命令的行为由 TestOptionalDeps 单独钉住。
+        with redirect_stdout(out), unittest.mock.patch.object(install, "_offer_optional_deps"):
             code = install.main(list(args) + ["--target", self.target, "--yes"])
         return code, out.getvalue()
 
