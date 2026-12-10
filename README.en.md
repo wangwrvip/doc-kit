@@ -39,10 +39,6 @@ The seven parts:
 7. `install.py`: install, upgrade and uninstall without overwriting project
    content.
 
-For why the kit looks like this and which problems it carried over from its
-source project, see the design analysis (Chinese):
-[design analysis](docs/开发文档/资料/文档驱动方案分析.md).
-
 ## Install
 
 Requirement: Python 3.8+ (standard library only). On Windows the hooks need Git

@@ -23,8 +23,6 @@
 6. `doc_hooks.py` + 5 个 Claude Code 钩子——上下文注入、写完即检、进度守卫；
 7. `install.py`——安装 / 升级 / 卸载，不覆盖项目已有内容。
 
-套件为什么长这样、从来源项目带走了哪些问题与对策，见 [文档驱动方案分析](docs/开发文档/资料/文档驱动方案分析.md)。
-
 ## 安装
 
 前提：Python 3.8+（只依赖标准库）。Windows 上需要 Git Bash（钩子命令默认交给 shell 解析）；Linux 与 macOS 直接用系统 shell。
