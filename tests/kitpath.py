@@ -31,22 +31,32 @@ def make_project(files=None, config=None, git=False):
     config：写进 tools/doc_kit/config.json 的字典；None 表示不写（脚本用默认值）
     git：True 时先 git init
 
-    骨架里的空目录（`SKELETON_FILES` 中以 `.gitkeep` 占位的六处）也要建出来：
-    安装器会写这些占位文件，装好的项目里它们真实存在；只写 `.md` 的话，
-    指向空目录的骨架文档（如 `index.md` 的「资料/」）会被 L01 误判为死链。
+    文档根与语言以 config 为准：config["docs_root"] 缺省为中文文档根，config 里的
+    language 决定骨架清单（中文 24 条中文路径 / 英文 24 条英文路径）。骨架里的
+    空目录（`SKELETON_FILES` 中以 `.gitkeep` 占位的六处）也要建出来：安装器会写
+    这些占位文件，装好的项目里它们真实存在；只写 `.md` 的话，指向空目录的骨架
+    文档（如 `index.md` 的「资料/」）会被 L01 误判为死链。
     """
+    has_config = config is not None   # 传了 {} 也要写 config.json：钩子靠它定位项目根
+    config = config or {}
+    docs_root = config.get("docs_root") or DOCS
+    # 非法语言留给 load_config 报 ConfigError；建骨架时先按默认语言处理，
+    # 免得夹具在待测函数之前就先炸掉。
+    language = config.get("language")
+    if language not in doc_common.LANGUAGES:
+        language = doc_common.DEFAULT_LANGUAGE
     root = tempfile.mkdtemp(prefix="dockit-")
     if git:
         subprocess.run(["git", "init", "-q", root], check=True)
     for rel, text in (files or {}).items():
-        path = doc_path(root, rel)
+        path = doc_path(root, rel, docs_root)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-    for rel in doc_common.SKELETON_FILES:
+    for rel in doc_common.skeleton_files(language):
         if rel.endswith(".gitkeep"):
-            os.makedirs(os.path.dirname(doc_path(root, rel)), exist_ok=True)
-    if config is not None:
+            os.makedirs(os.path.dirname(doc_path(root, rel, docs_root)), exist_ok=True)
+    if has_config:
         write_config(root, config)
     return root
 
@@ -60,9 +70,13 @@ def write_config(root, config):
     return path
 
 
-def doc_path(root, rel):
-    """项目里某个文档的绝对路径（rel 相对文档根，用 / 分隔）。"""
-    return os.path.join(root, DOCS, *rel.split("/"))
+def doc_path(root, rel, docs_root=DOCS):
+    """项目里某个文档的绝对路径（rel 相对文档根，用 / 分隔）。
+
+    docs_root 是该项目的文档根（相对项目根，用 / 分隔）；默认中文文档根，
+    英文项目传配置里的 `"docs"`。老调用方只给两个参数时行为不变。
+    """
+    return os.path.join(root, *(docs_root or DOCS).split("/"), *rel.split("/"))
 
 
 def hits(result):

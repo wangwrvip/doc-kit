@@ -114,6 +114,10 @@ _LINK_RE = re.compile(r"!?\[[^\]\n]*\]\(((?:[^()\n]|\([^()\n]*\))*)\)")
 # 视为外部链接、L01/L02 都不检查的 URL 前缀（比较时先转小写）。
 _EXTERNAL_PREFIXES = ("http://", "https://", "mailto:")
 
+# 以下是中文剖面的兼容别名：保留给外部调用者与老测试按名字引用，值必须与
+# doc_common.profile("zh") 的对应项一致。规则函数不得直接引用它们——规则一律
+# 通过 LintContext.profile 取值，否则英文项目会退回中文路径与章节名。
+
 # 骨架文档里缺了就算 error 的三份：文档入口与两份记忆文件；其余骨架文档缺失只报 warning。
 _REQUIRED_SKELETON = ("index.md", "记忆/经验记忆.md", "记忆/进度记忆.md")
 
@@ -292,13 +296,32 @@ def section_body(text, title, level=2):
     return (start, end)
 
 
-def _is_required_chapter(title):
-    """判断一个二级标题是否属于四个必备章（按标题前缀识别）。
+def _prof(prof=None):
+    """取语言剖面；None 时回落到默认语言（中文）的剖面。
+
+    模块级辅助函数（`memory_chapters` / `memory_entries` / `progress_entries`
+    等）保留「只传 text」的老调用方式，默认按中文工作；规则函数总是显式传入
+    `LintContext.profile`，英文项目才能按英文章节名、路径与正则识别。剖面是
+    浅拷贝的普通字典，这里只读，不修改。
+
+    参数：prof —— 语言剖面字典；None 表示使用 `doc_common.profile()`（zh）
+    返回：dict，可直接读取的剖面
+    """
+    return prof if prof is not None else doc_common.profile()
+
+
+def _is_required_chapter(title, prof=None):
+    """判断一个二级标题是否属于经验记忆的必备章（按标题前缀识别）。
+
+    必备章由语言剖面给出：中文是使用说明 / 目录索引 / 主题路由表 / 用户设定，
+    英文是 How to use / Contents / Topic routing / User settings。
 
     参数：title —— 标题文字（不含 #）
-    返回：bool，以 REQUIRED_MEMORY_CHAPTERS 里任一项开头时为 True
+    参数：prof  —— 语言剖面；None 时用中文剖面
+    返回：bool，以剖面里任一必备章前缀开头时为 True
     """
-    return any(title.startswith(prefix) for prefix in REQUIRED_MEMORY_CHAPTERS)
+    prof = _prof(prof)
+    return any(title.startswith(prefix) for prefix in prof["experience_chapters"])
 
 
 def _find_chapter(text, prefix):
@@ -319,39 +342,47 @@ def _find_chapter(text, prefix):
     return None
 
 
-def memory_chapters(text):
-    """列出经验记忆的主题章节：四个必备章之外的二级标题。
+def memory_chapters(text, prof=None):
+    """列出经验记忆的主题章节：必备章之外的二级标题。
+
+    必备章按语言剖面识别：中文四章 / 英文四章，其余 H2 都是主题章节。
 
     参数：text —— 文档全文
+    参数：prof —— 语言剖面；None 时用中文剖面
     返回：list[tuple]，每项是 (章节标题, 章节标题行号)，顺序与原文一致
     """
+    prof = _prof(prof)
     chapters = []
     for level, title, no in headings(text):
-        if level != 2 or _is_required_chapter(title):
+        if level != 2 or _is_required_chapter(title, prof):
             continue
         chapters.append((title, no))
     return chapters
 
 
-def memory_entries(text):
+def memory_entries(text, prof=None):
     """列出经验记忆各主题章节里的条目及其行号范围。
 
-    条目从以 `ENTRY_RE` 开头的行起，到下一个条目或章节正文末尾为止；
-    章节正文本身止于下一个二级及更高级标题的上一行，因此这里只按条目起点
-    切分。代码块里形似条目的行先被 `strip_code` 挖掉，不参与识别。
+    条目从匹配剖面 `memory_entry_re` 的行起（中文全角冒号 / 英文 ASCII 冒号），
+    到下一个条目或章节正文末尾为止；章节正文本身止于下一个二级及更高级标题
+    的上一行，因此这里只按条目起点切分。代码块里形似条目的行先被
+    `strip_code` 挖掉，不参与识别。
 
     参数：text —— 文档全文
+    参数：prof —— 语言剖面；None 时用中文剖面
     返回：list[tuple]，每项是 (章节标题, 条目首行行号, 条目末行行号)；
           行号从 1 起且都含，按原文顺序排列
     """
+    prof = _prof(prof)
     lines = strip_code(text).split("\n")
     entries = []
-    for title, _no in memory_chapters(text):
+    entry_re = prof["memory_entry_re"]
+    for title, _no in memory_chapters(text, prof):
         body = section_body(text, title, level=2)
         if body is None:
             continue
         starts = [line_no for line_no in range(body[0], body[1] + 1)
-                  if ENTRY_RE.match(lines[line_no - 1])]
+                  if entry_re.match(lines[line_no - 1])]
         for index, entry_start in enumerate(starts):
             if index + 1 < len(starts):
                 entry_end = starts[index + 1] - 1
@@ -361,42 +392,55 @@ def memory_entries(text):
     return entries
 
 
-def _match_progress_entry(line):
+def _match_progress_entry(line, prof=None, language=None):
     """识别一行进度条目，返回编号与是否为旧写法。
 
-    按 `PROGRESS_ENTRY_RES` 的顺序匹配：前两条正则（全角 / 半角括号）是统一
-    写法，第三条（全角冒号）是旧写法。只匹配行首，缩进续行不会被当成条目。
+    按剖面 `progress_entry_res` 的顺序匹配：中文剖面是「全角括号 → 半角括号
+    → 旧冒号」三条，前两条是统一写法；英文剖面只有半角括号一条。旧写法只在
+    中文剖面里存在，英文剖面绝不能把正常条目误判成旧格式——否则英文项目
+    每条进度都会收到一条假 warning。
 
-    参数：line —— 一行原文（不含换行）
+    参数：line     —— 一行原文（不含换行）
+    参数：prof     —— 语言剖面；None 时用中文剖面
+    参数：language —— 语言代码；None 时按默认语言（zh）判断旧写法
     返回：tuple | None，(编号, 是否旧写法)；不是条目行时为 None
     """
-    for index, pattern in enumerate(PROGRESS_ENTRY_RES):
+    prof = _prof(prof)
+    if language is None:
+        language = doc_common.DEFAULT_LANGUAGE
+    patterns = prof["progress_entry_res"]
+    for index, pattern in enumerate(patterns):
         match = pattern.match(line)
         if match is not None:
-            return (int(match.group(1)), index == len(PROGRESS_ENTRY_RES) - 1)
+            old_format = language == "zh" and index == len(patterns) - 1
+            return (int(match.group(1)), old_format)
     return None
 
 
-def progress_entries(text):
+def progress_entries(text, prof=None, language=None):
     """列出进度记忆「已执行」一章里的条目及其行号范围。
 
-    章节按二级标题前缀「已执行」定位（真实标题可能带说明后缀）。条目从匹配
-    `PROGRESS_ENTRY_RES` 的行起，到下一个条目或「已执行」正文末尾为止；正文
-    本身止于下一个二级及更高级标题的上一行，所以最后一个条目一直算到正文末尾。
-    代码块里形似条目的行先被 `strip_code` 挖掉，不参与识别。
+    章节按剖面 `completed_title` 定位（中文「已执行」、英文 Completed；真实
+    标题可能带说明后缀）。条目从匹配剖面 `progress_entry_res` 的行起，到下一个
+    条目或该章正文末尾为止；正文本身止于下一个二级及更高级标题的上一行，所以
+    最后一个条目一直算到正文末尾。代码块里形似条目的行先被 `strip_code` 挖掉，
+    不参与识别。
 
-    参数：text —— 进度记忆全文
+    参数：text     —— 进度记忆全文
+    参数：prof     —— 语言剖面；None 时用中文剖面
+    参数：language —— 语言代码，用于区分旧冒号写法；None 时按默认语言（zh）
     返回：list[tuple]，每项是 (编号, 是否旧写法, 首行行号, 末行行号)；行号从
-          1 起且都含，按原文顺序排列；找不到「已执行」一章时返回空列表
+          1 起且都含，按原文顺序排列；找不到已执行章时返回空列表
     """
-    chapter = _find_chapter(text, "已执行")
+    prof = _prof(prof)
+    chapter = _find_chapter(text, prof["completed_title"])
     if chapter is None or chapter[2] is None:
         return []
     body_start, body_end = chapter[2]
     lines = strip_code(text).split("\n")
     starts = []
     for line_no in range(body_start, body_end + 1):
-        matched = _match_progress_entry(lines[line_no - 1])
+        matched = _match_progress_entry(lines[line_no - 1], prof, language)
         if matched is not None:
             starts.append((line_no,) + matched)
     entries = []
@@ -739,26 +783,27 @@ def _l02(ctx, path=None):
 def _m01(ctx, path=None):
     """M01 经验条目格式：主题章节里顶格的 `- ` 行必须以日期开头。
 
-    只对 `MEMORY_DOC` 生效。四个必备章不算主题章节，里面的列表不受约束。
+    只对剖面的 `memory_experience` 生效。四个必备章不算主题章节，里面的列表不受约束。
     判断基于 `strip_code` 的结果，代码块与行内代码里的 `- ` 行不会被误报。
 
     参数：ctx  —— 检查上下文
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：每个格式不对的顶格列表项一条 (所在行, 说明, "error")
     """
-    if path is None or ctx.rel_docs(path) != MEMORY_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_experience"]:
         return
     text = ctx.text(path)
     if text is None:
         return
     lines = strip_code(text).split("\n")
-    for title, _no in memory_chapters(text):
+    entry_re = ctx.profile["memory_entry_re"]
+    for title, _no in memory_chapters(text, ctx.profile):
         body = section_body(text, title, level=2)
         if body is None:
             continue
         for line_no in range(body[0], body[1] + 1):
             line = lines[line_no - 1]
-            if line.startswith("- ") and ENTRY_RE.match(line) is None:
+            if line.startswith("- ") and entry_re.match(line) is None:
                 yield (line_no,
                        "主题章节「%s」的条目必须以「- YYYY-MM-DD：」开头" % title,
                        "error")
@@ -767,7 +812,7 @@ def _m01(ctx, path=None):
 def _m02(ctx, path=None):
     """M02 经验条目带判据：每个条目（含缩进续行）里至少有一个判据关键词。
 
-    只对 `MEMORY_DOC` 生效。关键词取 `config["memory_keywords"]`（默认八个
+    只对剖面的 `memory_experience` 生效。关键词取 `config["memory_keywords"]`（默认八个
     词，可在配置里替换）；条目范围由 `memory_entries` 给出，范围里的续行、
     子列表都算在条目内。`memory_keywords` 配成空列表时任何关键词都命中不了，
     因此所有条目都会被报「缺少判据」——这是配置的意图（等于要求每条都写判据），
@@ -777,14 +822,14 @@ def _m02(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：每个缺判据的条目一条 (条目首行, 说明, "warning")
     """
-    if path is None or ctx.rel_docs(path) != MEMORY_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_experience"]:
         return
     text = ctx.text(path)
     if text is None:
         return
     keywords = ctx.config.get("memory_keywords") or []
     lines = text.split("\n")
-    for _title, start, end in memory_entries(text):
+    for _title, start, end in memory_entries(text, ctx.profile):
         body = "\n".join(lines[start - 1:end])
         if not any(keyword in body for keyword in keywords):
             yield (start, "经验条目缺少判据（含缩进续行在内都没有判据关键词）", "warning")
@@ -793,7 +838,7 @@ def _m02(ctx, path=None):
 def _m03(ctx, path=None):
     """M03 章节 ↔ 目录索引同步：每个主题章节都在目录索引里有锚点链接。
 
-    只对 `MEMORY_DOC` 生效。「目录索引」按二级标题前缀定位（真实标题可能
+    只对剖面的 `memory_experience` 生效。「目录索引」按二级标题前缀定位（真实标题可能
     带说明后缀）；其正文里一条纯锚点链接 `#<章节 slug>` 就满足要求。锚点先
     做 URL 解码再与 `slugify(章节标题)` 比较，与 L02 的口径一致。
 
@@ -801,12 +846,12 @@ def _m03(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：每个没有登记的主题章节一条 (章节标题行, 说明, "error")
     """
-    if path is None or ctx.rel_docs(path) != MEMORY_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_experience"]:
         return
     text = ctx.text(path)
     if text is None:
         return
-    index = _find_chapter(text, "目录索引")
+    index = _find_chapter(text, ctx.profile["index_title"])
     if index is None or index[2] is None:
         return
     start, end = index[2]
@@ -818,7 +863,7 @@ def _m03(ctx, path=None):
         if path_part or not anchor:   # 只认纯锚点链接
             continue
         anchors.add(urllib.parse.unquote(anchor))
-    for title, no in memory_chapters(text):
+    for title, no in memory_chapters(text, ctx.profile):
         slug = slugify(title)
         if slug not in anchors:
             yield (no, "主题章节「%s」没有在目录索引里登记锚点链接 #%s" % (title, slug), "error")
@@ -865,7 +910,7 @@ def _row_matches_any_title(cells, titles):
 def _m04(ctx, path=None):
     """M04 路由表可解析：路由表的每一行都能对应到现有二级章节。
 
-    只对 `MEMORY_DOC` 生效。「主题路由表」按二级标题前缀定位，正文范围由
+    只对剖面的 `memory_experience` 生效。「主题路由表」按二级标题前缀定位，正文范围由
     `section_body` 给出。逐行看以 `|` 开头的行：第一行当表头跳过，分隔行
     （单元格去掉对齐冒号后全由 `-` 组成）跳过；其余行只要有一个单元格（按
     `、` `，` `,` 拆开）是某个二级标题的前缀就算通过。
@@ -877,12 +922,12 @@ def _m04(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：每个对不上的表格行一条 (所在行, 说明, "warning")
     """
-    if path is None or ctx.rel_docs(path) != MEMORY_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_experience"]:
         return
     text = ctx.text(path)
     if text is None:
         return
-    route = _find_chapter(text, "主题路由表")
+    route = _find_chapter(text, ctx.profile["routing_title"])
     if route is None or route[2] is None:
         return
     start, end = route[2]
@@ -906,7 +951,7 @@ def _m04(ctx, path=None):
 def _m05(ctx, path=None):
     """M05 进度条目与编号：编号重复、编号变大、旧写法三类问题。
 
-    只对 `PROGRESS_DOC` 的「已执行」一章生效。按出现顺序过一遍
+    只对剖面的 `memory_progress` 的 `completed_title` 一章生效。按出现顺序过一遍
     `progress_entries`：编号与前面出现过的重复 → 在该条首行报 error（优先于
     其他判断）；编号比上一条大 → 在该条首行报 warning；旧写法 → 在该条首行
     报 warning。编号与旧写法两类问题可以同时命中同一条。
@@ -915,14 +960,15 @@ def _m05(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：每条问题一行 (条目首行, 说明, 级别)
     """
-    if path is None or ctx.rel_docs(path) != PROGRESS_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_progress"]:
         return
     text = ctx.text(path)
     if text is None:
         return
     seen = set()      # 已经出现过的编号
     previous = None   # 上一条的编号，用来判断是否变大
-    for number, old_format, start, _end in progress_entries(text):
+    for number, old_format, start, _end in progress_entries(
+            text, ctx.profile, ctx.language):
         if number in seen:
             yield (start, "进度条目编号 %d 重复" % number, "error")
         elif previous is not None and number > previous:
@@ -945,14 +991,15 @@ def _m06(ctx, path=None):
     参数：path —— 本规则是项目级规则，不看这个参数
     产出：至多一条 (进度记忆绝对路径, None, 说明, "warning")
     """
-    target = os.path.normpath(os.path.join(ctx.docs_root, *PROGRESS_DOC.split("/")))
+    target = os.path.normpath(os.path.join(ctx.docs_root,
+                                           *ctx.profile["memory_progress"].split("/")))
     if target not in {os.path.normpath(item) for item in ctx.md_files()}:
         return
     text = ctx.text(target)
     if text is None:
         return
     limit = (ctx.config.get("limits") or {}).get("progress_entries", 100)
-    count = len(progress_entries(text))
+    count = len(progress_entries(text, ctx.profile, ctx.language))
     if count > limit:
         yield (target, None,
                "「已执行」有 %d 条，超过 %d 条上限；请把较早的条目删除或归档" % (count, limit),
@@ -962,7 +1009,7 @@ def _m06(ctx, path=None):
 def _m07(ctx, path=None):
     """M07 单条进度体量：单条进度条目的行数不超过上限。
 
-    只对 `PROGRESS_DOC` 的「已执行」一章生效。条目行数是「末行 − 首行 + 1」，
+    只对剖面的 `memory_progress` 的 `completed_title` 一章生效。条目行数是「末行 − 首行 + 1」，
     行号按 `text.splitlines()` 的结果计（文件末尾因换行产生的空串不算一行）。
     超过 `limits.progress_entry_lines`（默认 60）→ 在该条首行报 warning，
     说明里提示把细节下沉到检查文档 / 任务文档。
@@ -971,13 +1018,14 @@ def _m07(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：每个超长条目一条 (条目首行, 说明, "warning")
     """
-    if path is None or ctx.rel_docs(path) != PROGRESS_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_progress"]:
         return
     text = ctx.text(path)
     if text is None:
         return
     limit = (ctx.config.get("limits") or {}).get("progress_entry_lines", 60)
-    for number, _old_format, start, end in progress_entries(text):
+    for number, _old_format, start, end in progress_entries(
+            text, ctx.profile, ctx.language):
         count = end - start + 1
         if count > limit:
             yield (start,
@@ -989,7 +1037,7 @@ def _m07(ctx, path=None):
 def _m08(ctx, path=None):
     """M08 经验记忆体量：全文行数与单个二级章节正文行数不超过上限。
 
-    只对 `MEMORY_DOC` 生效。全文行数按 `text.splitlines()` 计，超过
+    只对剖面的 `memory_experience` 生效。全文行数按 `text.splitlines()` 计，超过
     `limits.memory_total_lines`（默认 2000）→ 报一条没有行号的 warning；
     某个二级章节的正文行数（首行到末行，含空行）超过
     `limits.memory_chapter_lines`（默认 400）→ 在该章节标题行报 warning。
@@ -998,7 +1046,7 @@ def _m08(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：全文超限一条 (None, …)；每章超限一条 (章节标题行, …)
     """
-    if path is None or ctx.rel_docs(path) != MEMORY_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_experience"]:
         return
     text = ctx.text(path)
     if text is None:
@@ -1063,7 +1111,7 @@ def _m09(ctx, path=None):
     参数：path —— 本规则是项目级规则，不看这个参数
     产出：至多一条 (草稿本绝对路径, None, 说明, 级别)
     """
-    target = os.path.join(ctx.docs_root, *DRAFT_DOC.split("/"))
+    target = os.path.join(ctx.docs_root, *ctx.profile["memory_scratch"].split("/"))
     if not os.path.isfile(target):
         return
     code, out, _err = git_output(ctx.project_root, "rev-parse", "--is-inside-work-tree")
@@ -1108,22 +1156,23 @@ def check_issue_ids(text):
 def _is_check_doc(ctx, path):
     """判断一个文件是否属于 C01 / C02 的检查范围。
 
-    两个规则的范围相同：相对文档根的路径命中 `CHECK_DOC_GLOB`。
+    两个规则的范围相同：相对文档根的路径命中剖面里的 `check_doc_glob`
+    （中文 `代码检查/src/**`，英文 `code-review/src/**`）。
 
-    参数：ctx  —— 检查上下文（用于求相对文档根的路径）
+    参数：ctx  —— 检查上下文（用于求相对文档根的路径与取剖面）
     参数：path —— 待判断文件的绝对路径
     返回：bool，在检查文档范围内时为 True
     """
     rel_docs = ctx.rel_docs(path)
     if rel_docs is None:
         return False
-    return match_any(rel_docs, (CHECK_DOC_GLOB,))
+    return match_any(rel_docs, (ctx.profile["check_doc_glob"],))
 
 
 def _c01(ctx, path=None):
     """C01 检查文档编号唯一：同一个问题编号不应在三级标题里重复出现。
 
-    只对 `CHECK_DOC_GLOB` 命中的文档生效。按出现顺序过一遍
+    只对剖面的 `check_doc_glob` 命中的文档生效。按出现顺序过一遍
     `check_issue_ids`：第一次出现只登记；第二次及以后在那一行报 error。
     这样重复时报告的是后出现的标题，指向真正需要改名的那一处。
 
@@ -1170,7 +1219,7 @@ def _reference_candidates(line):
 def _c02(ctx, path=None):
     """C02 决策项引用有效：决策项汇总里引用的编号必须能在本文档找到。
 
-    只对 `CHECK_DOC_GLOB` 命中的文档生效。「决策项汇总」按二级标题前缀定位，
+    只对剖面的 `check_doc_glob` 命中的文档生效。「决策项汇总」按二级标题前缀定位，
     正文范围由 `_find_chapter` 给出。逐行只看两种位置（见 `_reference_candidates`）：
     表格行的第一列，与 `- ` 列表项的第一个词；表格的第一行当表头、分隔行
     （单元格全由 `-` 组成）都跳过。候选文本完全匹配 `CHECK_ID_RE`、却不在
@@ -1186,7 +1235,7 @@ def _c02(ctx, path=None):
     text = ctx.text(path)
     if text is None:
         return
-    chapter = _find_chapter(text, "决策项汇总")
+    chapter = _find_chapter(text, ctx.profile["decision_title"])
     if chapter is None or chapter[2] is None:
         return
     known = {issue_id for issue_id, _no in check_issue_ids(text)}
@@ -1219,13 +1268,15 @@ def _s01(ctx, path=None):
     参数：path —— 当前文件路径；本规则是项目级规则，不看这个参数
     产出：每份缺失文件一条 (本该在的绝对路径, None, 说明, 级别)
     """
-    for rel in doc_common.SKELETON_FILES:
+    skeleton = ctx.profile["skeleton_files"]
+    required = ctx.profile["required_skeleton"]
+    for rel in skeleton:
         if not rel.endswith(".md"):
             continue
         doc_path = os.path.join(ctx.docs_root, *rel.split("/"))
         if os.path.isfile(doc_path):
             continue
-        if rel in _REQUIRED_SKELETON:
+        if rel in required:
             yield (doc_path, None, "缺少必需的骨架文档 %s，请重跑安装器补建" % rel, "error")
         else:
             yield (doc_path, None, "缺少骨架文档 %s，建议重跑安装器补建" % rel, "warning")
@@ -1240,13 +1291,13 @@ def _s02(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：缺少的每一章一条 (None, 说明, "error")
     """
-    if path is None or ctx.rel_docs(path) != MEMORY_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_experience"]:
         return
     text = ctx.text(path)
     if text is None:
         return
     titles = [title for level, title, _no in headings(text) if level == 2]
-    for chapter in REQUIRED_MEMORY_CHAPTERS:
+    for chapter in ctx.profile["experience_chapters"]:
         if not any(title.startswith(chapter) for title in titles):
             yield (None, "经验记忆缺少二级章节「%s」" % chapter, "error")
 
@@ -1261,20 +1312,21 @@ def _s03(ctx, path=None):
     参数：path —— 当前检查的文档绝对路径；None 时直接跳过
     产出：(None, 说明, "error") 若干条
     """
-    if path is None or ctx.rel_docs(path) != PROGRESS_DOC:
+    if path is None or ctx.rel_docs(path) != ctx.profile["memory_progress"]:
         return
     text = ctx.text(path)
     if text is None:
         return
+    chapters = ctx.profile["progress_chapters"]
     titles = [title for level, title, _no in headings(text) if level == 2]
     positions = []
-    for chapter in _PROGRESS_CHAPTERS:
+    for chapter in chapters:
         if chapter not in titles:
             yield (None, "进度记忆缺少二级章节「%s」" % chapter, "error")
             return
         positions.append(titles.index(chapter))
     if positions != sorted(positions):
-        yield (None, "进度记忆的三章顺序应为「正在执行 → 计划执行 → 已执行」", "error")
+        yield (None, "进度记忆的三章顺序应为「%s」" % " → ".join(chapters), "error")
 
 
 def _i01(ctx, path=None):
@@ -1341,7 +1393,7 @@ def match_any(rel, globs):
     `?` 匹配单个非 `/` 字符。
 
     参数：rel   —— 相对文档根的路径（/ 或 \\ 分隔均可）
-    参数：globs —— 通配模式序列（如 D01_GLOBS）
+    参数：globs —— 通配模式序列（如剖面的 d01_globs）
     返回：bool，命中任一模式时为 True
     """
     rel = doc_common.to_posix(rel)
@@ -1351,7 +1403,7 @@ def match_any(rel, globs):
 def _d01(ctx, path=None):
     """D01 文档头元信息：命中范围的文档要有 H1 标题与更新日期。
 
-    只对 `D01_GLOBS` 命中的文档生效。第一个非空行必须以 `# ` 开头（按
+    只对剖面的 `d01_globs` 命中的文档生效。第一个非空行必须以 `# ` 开头（按
     CommonMark 允许最多 3 个前导空格），否则在首行报一条 warning；前 30 行里
     必须能匹配 `\\d{4}-\\d{2}-\\d{2}`（YYYY-MM-DD），否则也在首行报一条
     warning。两个问题各报各的，互不吞并。
@@ -1363,7 +1415,7 @@ def _d01(ctx, path=None):
     if path is None:
         return
     rel_docs = ctx.rel_docs(path)
-    if rel_docs is None or not match_any(rel_docs, D01_GLOBS):
+    if rel_docs is None or not match_any(rel_docs, ctx.profile["d01_globs"]):
         return
     text = ctx.text(path)
     if text is None:
@@ -1439,11 +1491,14 @@ class LintContext:
         project_root —— 项目根的绝对路径；
         docs_root    —— 文档根的绝对路径；
         config       —— `doc_common.load_config` 返回的完整配置；
+        language     —— 配置里的语言代码（缺失或非法时按 zh 处理）；
+        profile      —— 该语言的语言剖面，规则读取章节名、路径与正则都从这里取；
         levels       —— 配置里的规则级别表，即 `config["rules"]`；
         read_findings —— 检查过程中登记的 READ 伪规则发现，元素是
                          `(绝对路径, None, 说明, "warning")`。
 
-    规则函数通过本对象读取文件内容与文档清单，从而共享缓存、避免重复读盘。
+    规则函数通过本对象读取文件内容与文档清单，从而共享缓存、避免重复读盘；
+    同时通过 `profile` 取得全部语言相关取值，避免规则里写死中文标题或路径。
     """
 
     def __init__(self, project_root, config):
@@ -1455,6 +1510,8 @@ class LintContext:
         self.project_root = os.path.abspath(project_root)
         self.config = config
         self.docs_root = doc_common.docs_root(self.project_root, config)
+        self.language = doc_common.language_of(config)
+        self.profile = doc_common.profile(self.language)
         self.levels = config.get("rules") or {}
         self.read_findings = []      # READ 伪规则发现：(绝对路径, None, 说明, "warning")
         self._texts = {}             # 绝对路径 -> str | None（None 表示解码失败）

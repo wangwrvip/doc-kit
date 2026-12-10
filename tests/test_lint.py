@@ -930,6 +930,129 @@ class TestCli(unittest.TestCase):
         self.assertEqual(doc_common.load_config(kitpath.KIT_ROOT), doc_common.default_config())
 
 
+# 英文剖面的自洽夹具：index 链接两份记忆，experience 四必备章齐全且 Contents
+# 里有主题章节锚点，progress 的 Completed 下有一条半角括号条目。三份文档只
+# 用英文路径与英文标题，用来验证规则确实按剖面取值，而不是碰巧放过中文。
+INDEX_EN = """# Documentation
+
+- [Experience](memory/experience.md)
+- [Progress](memory/progress.md)
+"""
+
+EXPERIENCE_EN = """# Experience
+
+## How to use
+
+Read this first.
+
+## Contents
+
+- [Topic routing](#topic-routing)
+- [Development experience](#development-experience)
+
+## Topic routing
+
+| You are doing | Read first |
+| --- | --- |
+| Development experience | Read this first |
+
+## User settings
+
+- Keep entries short.
+
+## Development experience
+
+- 2026-12-10: **A fact**: criteria apply.
+"""
+
+PROGRESS_EN = """# Progress
+
+## In progress
+
+None.
+
+## Planned
+
+None.
+
+## Completed
+
+- 5 (2026-12-10) **Title**
+  **Conclusion**: done.
+"""
+
+INDEX_ZH = """# 入口
+
+- [经验](记忆/经验记忆.md)
+- [进度](记忆/进度记忆.md)
+"""
+
+
+class TestEnglishProfile(unittest.TestCase):
+    """英文语言剖面：骨架、记忆章节、条目格式与检查范围都按英文取值。"""
+
+    def _english_project(self):
+        files = {"index.md": INDEX_EN, "memory/experience.md": EXPERIENCE_EN,
+                 "memory/progress.md": PROGRESS_EN}
+        root = kitpath.make_project(files, {"language": "en", "docs_root": "docs"})
+        self.addCleanup(shutil.rmtree, root, True)
+        return root
+
+    def test_en_profile_s01_uses_english_skeleton(self):
+        # index / experience / progress 三份英文骨架都在，S01 不再报中文骨架缺失
+        # 的 error；其余骨架文档缺失只是 warning（不是 error）。
+        result = doc_lint.lint_project(self._english_project())
+        errors = [finding for finding in result["findings"] if finding["level"] == "error"]
+        self.assertEqual(errors, [])
+
+    def test_en_profile_rules_are_not_skipped(self):
+        # 正控：故意破坏英文结构，每条规则都必须在英文路径上命中，证明规则
+        # 真的按剖面找到了英文文件，而不是「文件没被识别，所以没报错」。
+        broken = {
+            "S02": EXPERIENCE_EN.replace("## User settings", "## Other settings"),
+            "S03": PROGRESS_EN.replace("## Planned", "## Later"),
+            "M01": EXPERIENCE_EN.replace("- 2026-12-10:", "- not a date:"),
+            "M03": EXPERIENCE_EN.replace(
+                "- [Development experience](#development-experience)\n", ""),
+            "M05": PROGRESS_EN + "- 5 (2026-12-11) **Duplicate**\n"
+                   "  **Conclusion**: duplicate number.\n",
+        }
+        for rule, experience_or_progress in broken.items():
+            with self.subTest(rule):
+                if rule.startswith("M05") or rule == "S03":
+                    files = {"index.md": INDEX_EN, "memory/experience.md": EXPERIENCE_EN,
+                             "memory/progress.md": experience_or_progress}
+                else:
+                    files = {"index.md": INDEX_EN,
+                             "memory/experience.md": experience_or_progress,
+                             "memory/progress.md": PROGRESS_EN}
+                root = kitpath.make_project(files, {"language": "en", "docs_root": "docs"})
+                self.addCleanup(shutil.rmtree, root, True)
+                result = doc_lint.lint_project(root, only={rule})
+                self.assertTrue(result["findings"], "%s 没有在英文剖面上命中" % rule)
+
+    def test_en_profile_clean_fixture_has_no_findings(self):
+        # 净夹具：结构齐全时上述规则都不应报任何问题（含 M05 不把英文条目
+        # 误判成旧写法）。
+        result = doc_lint.lint_project(self._english_project())
+        by_rule = {}
+        for finding in result["findings"]:
+            by_rule.setdefault(finding["rule"], []).append(finding)
+        for rule in ("S02", "S03", "M01", "M03", "M05"):
+            self.assertNotIn(rule, by_rule, by_rule.get(rule))
+
+    def test_zh_structure_still_uses_chinese_paths(self):
+        # 中文项目继续按中文路径与中文章节识别；语言剖面化不能改变中文行为。
+        files = {"index.md": INDEX_ZH,
+                 "记忆/经验记忆.md": kitpath.memory_md(),
+                 "记忆/进度记忆.md": kitpath.progress_md(kitpath.entry(5))}
+        root = kitpath.make_project(files)
+        self.addCleanup(shutil.rmtree, root, True)
+        result = doc_lint.lint_project(root)
+        errors = [finding for finding in result["findings"] if finding["level"] == "error"]
+        self.assertEqual(errors, [])
+
+
 class TestPerformance(unittest.TestCase):
     ROOT = os.environ.get("DOC_KIT_PERF_ROOT")     # 指向 IOTEG_HPM 根目录时才跑，见 Step 5
 
