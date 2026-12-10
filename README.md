@@ -10,7 +10,7 @@
 
 1. `AGENTS.md` / `CLAUDE.md` 模板——通用核心（套件维护）+ 项目约定区（项目所有）；
 2. 文档骨架——`index.md` 唯一入口、概要/详细设计、三层记忆、代码检查、任务列表、错误修正、规范、测试设计/记录；
-3. 7 个 skills（`doc-init / doc-sync / doc-memory / doc-organize / doc-check / doc-audit / doc-task`）——把流程固化；
+3. 8 个 skills（`doc-init / doc-sync / doc-memory / doc-organize / doc-check / doc-audit / doc-task / doc-i18n`）——把流程固化；
 4. `doc_lint.py`——20 条文档规则的自检（仅标准库）；
 5. `doc_symbols.py`——文档里声明的符号在代码里是否存在（规则表外置 JSON）；
 6. `doc_hooks.py` + 5 个 Claude Code 钩子——上下文注入、写完即检、进度守卫；
@@ -86,7 +86,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 ├── .gitignore                   追加受管块：忽略草稿本
 ├── .claude/
 │   ├── settings.json            合并 5 个钩子条目；已有内容与其他钩子保留
-│   └── skills/doc-*/            7 个 skill
+│   └── skills/doc-*/            8 个 skill
 ├── tools/doc_kit/               脚本 + config.json + doc_symbols.json + kit_manifest.json
 └── docs/开发文档/               只补缺失的骨架文件
 ```
@@ -96,7 +96,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 - 文档骨架包括：`index.md`、`概要设计.md`、`记忆/经验记忆.md`、`记忆/进度记忆.md`、`记忆/草稿本.md`、详细设计模板与测试设计、代码检查模板与索引、任务列表与错误修正、规范（文档审核、代码规范）、测试记录、`资料/`。已有文件一个字节都不动，只补缺失的。
 - `tools/doc_kit/kit_manifest.json` 记录套件版本、钩子的三个选择与每个套件文件的 SHA-256，升级和卸载靠它判断哪些文件被项目改过。
 
-7 个 skills 各管一件事：
+8 个 skills 各管一件事：
 
 | skill | 什么时候用 | 产出 |
 | --- | --- | --- |
@@ -107,6 +107,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | `doc-check` | 「检查一下某某代码」「按规则检查」「复检」 | 代码检查文档 + 用户确认后的修复 + 基线写回 |
 | `doc-audit` | 「审核一下文档」「设计文档和代码对不对得上」 | 文档审核报告 |
 | `doc-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 |
+| `doc-i18n` | 「改一下英文资产」「同步英文」「双语同步」 | 中英资产对齐报告 + 补齐的英文资产或消息键 |
 
 5 个钩子各做一件事：
 

@@ -164,3 +164,69 @@ class TestInteractiveHelpers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLanguageInstall(unittest.TestCase):
+    """`--language` 的端到端行为：英文新装、zh->en 升级、非法值。"""
+
+    def setUp(self):
+        self.target = tempfile.mkdtemp(prefix="dockit-lang-")
+        self.addCleanup(shutil.rmtree, self.target, True)
+
+    def main(self, *args):
+        out = StringIO()
+        with redirect_stdout(out):
+            code = install.main(list(args) + ["--target", self.target, "--yes"])
+        return code, out.getvalue()
+
+    def path(self, *parts):
+        return os.path.join(self.target, *parts)
+
+    def read_bytes(self, path):
+        with open(path, "rb") as handle:
+            return handle.read()
+
+    def read_text(self, rel):
+        with open(self.path(*rel.split("/")), encoding="utf-8") as handle:
+            return handle.read()
+
+    def test_english_install_uses_english_paths_and_lints_clean(self):
+        code, _out = self.main("init", "--language", "en")
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.isfile(self.path("docs", "index.md")))
+        self.assertFalse(os.path.exists(self.path("docs", "开发文档")))
+        config = json.loads(self.read_text("tools/doc_kit/config.json"))
+        manifest = json.loads(self.read_text("tools/doc_kit/kit_manifest.json"))
+        self.assertEqual((config["language"], manifest["language"]), ("en", "en"))
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            self.assertNotRegex(self.read_text(name), r"[\u4e00-\u9fff]", name)
+        import doc_lint
+        result = doc_lint.lint_project(self.target)
+        self.assertEqual((result["errors"], result["warnings"]), (0, 0))
+
+    def test_zh_to_en_upgrade_keeps_project_documents(self):
+        self.assertEqual(self.main("init")[0], 0)
+        project_doc = self.path("docs", "开发文档", "概要设计.md")
+        with open(project_doc, "a", encoding="utf-8") as fh:
+            fh.write("\n项目自己补充的内容。\n")
+        before = self.read_bytes(project_doc)
+        agents_before = self.read_text("AGENTS.md")
+        conventions_before = install.split_block(
+            agents_before, install.CONV_BEGIN, install.CONV_END)[1]
+        code, _out = self.main("upgrade", "--language", "en")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.read_bytes(project_doc), before)         # 项目文档零改动
+        conventions_after = install.split_block(
+            self.read_text("AGENTS.md"), install.CONV_BEGIN, install.CONV_END)[1]
+        self.assertEqual(conventions_after, conventions_before)        # 约定区正文零改动
+        core = self.read_text("AGENTS.md").split(install.CONV_BEGIN)[0]
+        self.assertIn("Rule 1: Think Before Coding", core)            # 核心块已换英文
+        self.assertNotIn("规则 1", core)
+        config = json.loads(self.read_text("tools/doc_kit/config.json"))
+        self.assertEqual(config["language"], "en")
+        self.assertEqual(config["docs_root"], "docs/开发文档")           # 文档根不被语言切换改写
+
+    def test_invalid_language_exits_2(self):
+        with self.assertRaises(SystemExit) as cm:
+            install.main(["init", "--language", "fr", "--target", self.target])
+        self.assertEqual(cm.exception.code, 2)

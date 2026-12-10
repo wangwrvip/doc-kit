@@ -76,7 +76,7 @@ class BuildPyWithKit(build_py):
 setup(
     name="doc-kit",
     version=(ROOT / "VERSION").read_text(encoding="utf-8").strip(),
-    description="文档驱动开发套件：AGENTS 通用核心 + 文档骨架 + 七个 skills + 检查脚本 + Claude Code 钩子",
+    description="文档驱动开发套件：中英双语 AGENTS 通用核心 + 24 份骨架 + 8 个 skills + 检查脚本 + Claude Code 钩子",
     long_description=(ROOT / "README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
     python_requires=">=3.8",
