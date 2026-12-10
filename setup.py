@@ -1,14 +1,14 @@
 """doc-kit 的 setuptools 构建脚本。
 
 源码布局是「套件目录本身就是套件的第一个使用项目」：`install.py` 在根目录，
-`kit/`、`tools/doc_kit/`、`.claude/skills/` 与它平级。打包成 wheel 时，
-本脚本的 `build_py` 子类把这几处原样搬进 `doc_kit/` 包内，使安装器在
-`site-packages/doc_kit/` 下能找到与源码树完全相同的相对路径：
+`kit/`、`tools/doc_kit/` 与它平级（`.claude/skills/` 是仓库自己的安装产物，
+不作为套件源打包）。打包成 wheel 时，本脚本的 `build_py` 子类把这几处原样
+搬进 `doc_kit/` 包内，使安装器在 `site-packages/doc_kit/` 下能找到与源码树
+完全相同的相对路径：
 
     doc_kit/install.py
     doc_kit/kit/…
     doc_kit/tools/doc_kit/…
-    doc_kit/.claude/skills/<名>/SKILL.md
     doc_kit/VERSION
 
 这样 `install.py` 里的 `KIT_ROOT = dirname(__file__)` 在两种运行方式下都成立，
@@ -23,8 +23,10 @@ from setuptools.command.build_py import build_py
 
 ROOT = Path(__file__).resolve().parent
 PACKAGE = "doc_kit"
-# 需要装进包里的源码目录（相对仓库根）；它们保持原有相对路径
-STAGED_DIRS = ("kit", "tools/doc_kit", ".claude/skills")
+# 需要装进包里的源码目录（相对仓库根）；它们保持原有相对路径。
+# skills 已迁移到 kit/skills/<语言>/，随 kit/ 一起打包；.claude/skills
+# 只是仓库自己的安装副本，不再单独打包。
+STAGED_DIRS = ("kit", "tools/doc_kit")
 STAGED_FILES = ("install.py", "VERSION")
 
 

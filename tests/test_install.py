@@ -436,16 +436,16 @@ class TestKitFiles(unittest.TestCase):
 
     def test_missing_files_are_reported(self):
         os.remove(os.path.join(self.kit, "tools", "doc_kit", "doc_hooks.py"))
-        os.remove(os.path.join(self.kit, "kit", "docs", "记忆", "草稿本.md"))
+        os.remove(os.path.join(self.kit, "kit", "docs", "zh", "记忆", "草稿本.md"))
         self.assertEqual(install.missing_kit_files(self.kit),
-                         ["kit/docs/记忆/草稿本.md", "tools/doc_kit/doc_hooks.py"])
+                         ["kit/docs/zh/记忆/草稿本.md", "tools/doc_kit/doc_hooks.py"])
 
     def test_missing_preset_files_are_reported(self):
-        os.remove(os.path.join(self.kit, "kit", "presets", "windows-powershell", "conventions.md"))
-        os.remove(os.path.join(self.kit, "kit", "presets", "c-cpp-embedded", "conventions.md"))
+        os.remove(os.path.join(self.kit, "kit", "presets", "windows-powershell", "zh", "conventions.md"))
+        os.remove(os.path.join(self.kit, "kit", "presets", "c-cpp-embedded", "zh", "conventions.md"))
         self.assertEqual(install.missing_kit_files(self.kit),
-                         ["kit/presets/c-cpp-embedded/conventions.md",
-                          "kit/presets/windows-powershell/conventions.md"])
+                         ["kit/presets/c-cpp-embedded/zh/conventions.md",
+                          "kit/presets/windows-powershell/zh/conventions.md"])
 
     def test_owned_files_exclude_bootstrap_artifacts(self):
         # copy_kit 已经剔掉了这些文件，副本里本来就没有；这里手动放回去，
@@ -1218,7 +1218,7 @@ class TestOptionsInPractice(InstallCase):
         self.assertEqual(re.findall(r"^### ([GC]\d) ", text, flags=re.M),
                          ["G%d" % n for n in range(1, 9)] + ["C%d" % n for n in range(1, 7)])
         self.assertNotIn(install.PRESET_RULES_MARKER, text)
-        rules = os.path.join(self.kit, "kit", "presets", "c-cpp-embedded", "check-rules.md")
+        rules = os.path.join(self.kit, "kit", "presets", "c-cpp-embedded", "zh", "check-rules.md")
         write(rules, tpl.read(rules) + "\n### C7 以后版本新增的规则\n\n说明。\n")
         self.assertEqual(self.install()[0], 0)
         self.assertNotIn("### C7", self.text(check))                 # 已存在的骨架文档一个字节都不动
@@ -1293,7 +1293,8 @@ class TestKeepWhatTheProjectChanged(InstallCase):
         self.assertEqual(self.install()[0], 0)
         rel = ".claude/skills/doc-sync/SKILL.md"
         write(self.path(rel), tpl.read(self.path(rel)) + "\n项目自己补充的说明。\n")
-        source = os.path.join(self.kit, *rel.split("/"))
+        source_rel = install.kit_source_path(rel, "zh")
+        source = os.path.join(self.kit, *source_rel.split("/"))
         write(source, tpl.read(source) + "\n新版本改了这里。\n")
         code, out, _ = self.install()
         self.assertEqual(code, 1)
@@ -1307,7 +1308,7 @@ class TestKeepWhatTheProjectChanged(InstallCase):
     def test_modified_conventions_survive_upgrade(self):
         self.assertEqual(self.install()[0], 0)
         self.set_body("AGENTS.md", install.CONV_BEGIN, install.CONV_END, "## 构建与测试\n\n本项目：make all\n")
-        core = os.path.join(self.kit, "kit", "agents", "core.md")
+        core = os.path.join(self.kit, "kit", "agents", "zh", "core.md")
         write(core, tpl.read(core) + "\n新版本加进来的一句话。\n")
         code, _, _ = self.install()
         self.assertEqual(code, 0)
@@ -1497,6 +1498,54 @@ class TestUninstall(InstallCase):
         code, _, err = self.uninstall()
         self.assertEqual((code, tree(self.target)), (2, before))              # 预检失败：套件文件与清单都还在
         self.assertIn(settings, err)
+
+
+# 迁移到按语言分目录之前，kit_owned_files() 的完整目标路径清单。目标项目里的
+# 路径不能因为资产换位置而变化，这份快照就是「清单键零漂移」的判据。
+TARGET_SNAPSHOT = [
+    ".claude/skills/doc-audit/SKILL.md",
+    ".claude/skills/doc-check/SKILL.md",
+    ".claude/skills/doc-init/SKILL.md",
+    ".claude/skills/doc-memory/SKILL.md",
+    ".claude/skills/doc-organize/SKILL.md",
+    ".claude/skills/doc-sync/SKILL.md",
+    ".claude/skills/doc-task/SKILL.md",
+    "tools/doc_kit/config.json",
+    "tools/doc_kit/doc_common.py",
+    "tools/doc_kit/doc_hooks.py",
+    "tools/doc_kit/doc_lint.py",
+    "tools/doc_kit/doc_symbols.json",
+    "tools/doc_kit/doc_symbols.py",
+]
+
+
+class TestAssetLanguageLayout(unittest.TestCase):
+    """资产按语言分目录：目标路径冻结、源码映射覆盖四类资产、自举副本一致。"""
+
+    def test_kit_owned_targets_are_frozen(self):
+        self.assertEqual(install.kit_owned_files(), TARGET_SNAPSHOT)
+
+    def test_kit_source_path_maps_every_asset_kind(self):
+        self.assertEqual(install.kit_source_path(".claude/skills/doc-sync/SKILL.md", "zh"),
+                         "kit/skills/zh/doc-sync/SKILL.md")
+        self.assertEqual(install.kit_source_path("kit/agents/core.md", "en"),
+                         "kit/agents/en/core.md")
+        self.assertEqual(install.kit_source_path("kit/docs/index.md", "zh"),
+                         "kit/docs/zh/index.md")
+        self.assertEqual(install.kit_source_path(
+            "kit/presets/c-cpp-embedded/conventions.md", "zh"),
+            "kit/presets/c-cpp-embedded/zh/conventions.md")
+        self.assertEqual(install.kit_source_path("tools/doc_kit/doc_lint.py", "en"),
+                         "tools/doc_kit/doc_lint.py")
+
+    def test_repo_skills_copy_matches_kit_source(self):
+        # `.claude/skills` 是仓库自己的安装产物；套件源在 kit/skills/zh。两者必须
+        # 逐字节一致，否则安装器复制出去的内容与仓库里被检查的 skills 不是一份。
+        for name in install.SKILLS:
+            with self.subTest(name):
+                copy = os.path.join(kitpath.KIT_ROOT, ".claude", "skills", name, "SKILL.md")
+                src = os.path.join(kitpath.KIT_ROOT, "kit", "skills", "zh", name, "SKILL.md")
+                self.assertEqual(tpl.read(copy), tpl.read(src))
 
 
 @unittest.skipIf(os.name == "nt", "Windows 的 Git Bash 行为未实测")

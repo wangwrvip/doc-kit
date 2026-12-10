@@ -233,34 +233,45 @@ def render_template(text: str, project_name: str, docs_root: str) -> str:
                 .replace("{{DOCS_ROOT}}", docs_root))
 
 
-def build_conventions(presets, kit_root: str = KIT_ROOT) -> str:
+def build_conventions(presets, kit_root: str = KIT_ROOT,
+                      language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """用约定底稿与各预设的约定片段生成项目约定正文（未渲染）。
+
+    底稿与片段都按语言从套件源取：中文在 `kit/agents/zh/` 与
+    `kit/presets/<名>/zh/`，英文在对应的 `en/` 子树。
 
     参数：presets  —— 预设名序列，按顺序合并
     参数：kit_root —— 套件根，默认本文件所在目录
+    参数：language —— 语言代码，默认中文
     返回：str，合并后的约定正文
     """
-    base = _read_text(os.path.join(kit_root, "kit", "agents", "conventions.md"))
+    base_rel = kit_source_path("kit/agents/conventions.md", language)
+    base = _read_text(os.path.join(kit_root, *base_rel.split("/")))
     fragments = []
     for name in presets:
-        fragments.append(_read_text(os.path.join(kit_root, "kit", "presets", name, "conventions.md")))
+        rel = kit_source_path("kit/presets/%s/conventions.md" % name, language)
+        fragments.append(_read_text(os.path.join(kit_root, *rel.split("/"))))
     return merge_h2_sections(base, *fragments)
 
 
-def build_claude_skeleton(presets, kit_root: str = KIT_ROOT) -> str:
+def build_claude_skeleton(presets, kit_root: str = KIT_ROOT,
+                          language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """生成 CLAUDE.md 项目补充区的骨架（未渲染）。
 
-    底稿是 `kit/agents/CLAUDE.md.tmpl`；预设目录里有 `claude-extra.md` 的，
-    依次接在后面，之间空一行。没有附加内容时原样返回底稿。
+    底稿是 `kit/agents/<语言>/CLAUDE.md.tmpl`；预设目录里有 `claude-extra.md`
+    的，依次接在后面，之间空一行。没有附加内容时原样返回底稿。
 
     参数：presets  —— 预设名序列
     参数：kit_root —— 套件根，默认本文件所在目录
+    参数：language —— 语言代码，默认中文
     返回：str，未渲染的补充区文本
     """
-    text = _read_text(os.path.join(kit_root, "kit", "agents", "CLAUDE.md.tmpl"))
+    tmpl_rel = kit_source_path("kit/agents/CLAUDE.md.tmpl", language)
+    text = _read_text(os.path.join(kit_root, *tmpl_rel.split("/")))
     extras = []
     for name in presets:
-        path = os.path.join(kit_root, "kit", "presets", name, "claude-extra.md")
+        rel = kit_source_path("kit/presets/%s/claude-extra.md" % name, language)
+        path = os.path.join(kit_root, *rel.split("/"))
         if os.path.isfile(path):
             extras.append(_read_text(path))
     if not extras:
@@ -619,12 +630,14 @@ def install_superpowers() -> bool:
         ["claude", "plugin", "install", SUPERPOWERS_PLUGIN], "superpowers", 180)
 
 
-def _keeps_preview(target: str) -> list:
+def _keeps_preview(target: str, language: str = doc_common.DEFAULT_LANGUAGE) -> list:
     """按当前清单预览哪些套件文件会被「保留（项目改过）」。
 
     只读，不写任何文件；清单损坏时返回空表，让随后的安装流程自己报错。
+    源文件按语言映射取，目标路径仍是清单键。
 
-    参数：target —— 目标项目根
+    参数：target   —— 目标项目根
+    参数：language —— 语言代码，默认中文
     返回：list，相对路径（用 / 分隔）
     """
     try:
@@ -637,8 +650,9 @@ def _keeps_preview(target: str) -> list:
     if not isinstance(recorded, dict):
         recorded = {}
     keeps = []
-    for rel in kit_owned_files():
-        source = os.path.join(KIT_ROOT, *rel.split("/"))
+    for rel in kit_owned_files(language=language):
+        source_rel = kit_source_path(rel, language)
+        source = os.path.join(KIT_ROOT, *source_rel.split("/"))
         if not os.path.isfile(source):
             continue
         destination = os.path.join(target, *rel.split("/"))
@@ -665,20 +679,57 @@ def kit_version(kit_root: str = KIT_ROOT) -> str:
         return "未知"
 
 
-def kit_owned_files(kit_root: str = KIT_ROOT) -> list:
+def kit_source_path(rel: str, language: str = doc_common.DEFAULT_LANGUAGE) -> str:
+    """把目标项目里的相对路径映射回套件源文件（按语言子树）。
+
+    资产按语言分目录后，目标路径（清单键）保持不变，源路径多一层语言：
+
+    - `.claude/skills/<名>/SKILL.md` → `kit/skills/<lang>/<名>/SKILL.md`
+    - `kit/agents/<文件>`            → `kit/agents/<lang>/<文件>`
+    - `kit/docs/<相对路径>`          → `kit/docs/<lang>/<相对路径>`
+    - `kit/presets/<名>/<文件>`      → `kit/presets/<名>/<lang>/<文件>`
+    - 其余（如 `tools/doc_kit/**`）原样返回。
+
+    参数：rel      —— 目标项目里的相对路径（用 / 分隔）
+    参数：language —— 语言代码，默认中文
+    返回：str，套件源相对路径
+    """
+    if rel.startswith(".claude/skills/"):
+        parts = rel.split("/")
+        # 只认 .claude/skills/<名>/SKILL.md 这一种固定形状；其他路径原样返回。
+        if len(parts) == 4 and parts[3] == "SKILL.md":
+            return "kit/skills/%s/%s/SKILL.md" % (language, parts[2])
+        return rel
+    for prefix, template in (("kit/agents/", "kit/agents/%s/"),
+                             ("kit/docs/", "kit/docs/%s/")):
+        if rel.startswith(prefix):
+            return (template % language) + rel[len(prefix):]
+    if rel.startswith("kit/presets/"):
+        rest = rel[len("kit/presets/"):]
+        name, sep, tail = rest.partition("/")
+        if sep and tail:
+            return "kit/presets/%s/%s/%s" % (name, language, tail)
+    return rel
+
+
+def kit_owned_files(kit_root: str = KIT_ROOT,
+                    language: str = doc_common.DEFAULT_LANGUAGE) -> list:
     """列出套件拥有、要复制进项目的文件（相对套件根、用 / 分隔、已排序）。
 
     范围是 `tools/doc_kit/` 下的全部文件，加上 `SKILLS` 各自的
-    `.claude/skills/<名>/SKILL.md`。跳过 `__pycache__` 目录、`*.pyc`、清单
-    `kit_manifest.json` 与基线 `lint_baseline.json`——前两类是缓存，后两个
-    是安装产物或与项目相关，都不该从套件原样复制。
+    `.claude/skills/<名>/SKILL.md`。skills 的源文件在 `kit/skills/<语言>/`
+    下，用 `kit_source_path()` 映射；目标项目里的路径不因语言变化。
+    跳过 `__pycache__` 目录、`*.pyc`、清单 `kit_manifest.json` 与基线
+    `lint_baseline.json`——前两类是缓存，后两个是安装产物或与项目相关，
+    都不该从套件原样复制。
 
     不包含 `kit/agents`、`kit/docs` 这类骨架模板源：它们不直接复制进项目
     （骨架只补缺失、升级不覆盖，约定块与 CLAUDE.md 项目补充区归项目），
     登记哈希既没有用途，反而会让升级误报「项目改过」。
 
     参数：kit_root —— 套件根，默认本文件所在目录
-    返回：list[str]，套件拥有的文件相对路径（已排序）
+    参数：language —— 语言代码，默认中文（决定 skills 的源子树）
+    返回：list[str]，套件拥有的目标相对路径（已排序）
     """
     tools_dir = os.path.join(kit_root, "tools", "doc_kit")
     owned = []
@@ -690,40 +741,48 @@ def kit_owned_files(kit_root: str = KIT_ROOT) -> list:
             path = os.path.join(folder, name)
             owned.append(os.path.relpath(path, kit_root).replace(os.sep, "/"))
     for name in SKILLS:
-        path = os.path.join(kit_root, ".claude", "skills", name, "SKILL.md")
-        if os.path.isfile(path):
-            owned.append(".claude/skills/%s/SKILL.md" % name)
+        target_rel = ".claude/skills/%s/SKILL.md" % name
+        source_rel = kit_source_path(target_rel, language)
+        if os.path.isfile(os.path.join(kit_root, *source_rel.split("/"))):
+            owned.append(target_rel)
     return sorted(owned)
 
 
-def missing_kit_files(kit_root: str = KIT_ROOT) -> list:
+def missing_kit_files(kit_root: str = KIT_ROOT,
+                      language: str = doc_common.DEFAULT_LANGUAGE) -> list:
     """对照固定必备清单，列出套件里缺失的文件（相对套件根、已排序）。
 
     必须对照一张写死的清单，不能拿 `kit_owned_files()` 的结果去比：那个
     函数只列已经存在的文件，缺掉的脚本靠它发现不了。必备项是
     `tools/doc_kit/` 下的六个脚本与配置、`SKILLS` 七个 SKILL.md、
-    `kit/agents` 的四个模板源、`kit/docs` 下 `SKELETON_FILES` 列出的
-    全部骨架文件，以及 `kit/presets/` 下的预设片段（每个预设的
-    `conventions.md` 必备，`claude-extra.md` / `check-rules.md` 存在即必备）。
-    套件完整时返回空列表。
+    `kit/agents` 的四个模板源、`kit/docs` 下该语言骨架清单列出的全部骨架
+    文件，以及 `kit/presets/` 下的预设片段（每个预设的 `conventions.md`
+    必备，`claude-extra.md` / `check-rules.md` 存在即必备）。
+    套件完整时返回空列表；返回值是**真实源路径**（已按语言映射）。
 
     参数：kit_root —— 套件根，默认本文件所在目录
-    返回：list[str]，缺失文件的相对路径（已排序）；完整时为 []
+    参数：language —— 语言代码，默认中文
+    返回：list[str]，缺失源文件的相对路径（已排序）；完整时为 []
     """
     required = ["tools/doc_kit/" + name for name in _REQUIRED_TOOL_FILES]
     required += [".claude/skills/%s/SKILL.md" % name for name in SKILLS]
     required += ["kit/agents/" + name for name in _REQUIRED_AGENT_FILES]
-    required += ["kit/docs/" + rel for rel in doc_common.SKELETON_FILES]
+    required += ["kit/docs/" + rel for rel in doc_common.skeleton_files(language)]
     # 预设片段：conventions.md 是每个预设必备；claude-extra.md 与 check-rules.md
     # 是可选片段，套件里存在就必须完整（少一个会让构建结果悄悄变样）。
     for name in PRESETS:
         required.append("kit/presets/%s/conventions.md" % name)
         for optional in ("claude-extra.md", "check-rules.md"):
-            rel = "kit/presets/%s/%s" % (name, optional)
-            if os.path.isfile(os.path.join(kit_root, *rel.split("/"))):
-                required.append(rel)
-    return sorted(rel for rel in required
-                  if not os.path.isfile(os.path.join(kit_root, *rel.split("/"))))
+            target_rel = "kit/presets/%s/%s" % (name, optional)
+            source_rel = kit_source_path(target_rel, language)
+            if os.path.isfile(os.path.join(kit_root, *source_rel.split("/"))):
+                required.append(target_rel)
+    missing = []
+    for rel in required:
+        source_rel = kit_source_path(rel, language)
+        if not os.path.isfile(os.path.join(kit_root, *source_rel.split("/"))):
+            missing.append(source_rel)
+    return sorted(missing)
 
 
 def decide_file_action(target_path: str, recorded, new_hash: str, force: bool) -> str:
@@ -1683,8 +1742,16 @@ def _git_stdout(target: str, *args: str):
 _CONFIG_REL = "tools/doc_kit/config.json"
 _SYMBOLS_REL = "tools/doc_kit/doc_symbols.json"
 
-# 骨架里需要把预设检查规则填进去的那份文档（相对文档根）。
-_CHECK_INDEX_REL = "代码检查/index.md"
+# 骨架里需要把预设检查规则填进去的那份文档（相对文档根）。它随语言变化：
+# 中文 `代码检查/index.md`、英文 `code-review/index.md`，从剖面的
+# `check_doc_glob` 第一段推导，避免再维护一份中英映射。
+def _check_index_rel(language: str = doc_common.DEFAULT_LANGUAGE) -> str:
+    """返回该语言「检查文档索引」的骨架相对路径。
+
+    参数：language —— 语言代码，默认中文
+    返回：str，形如 `代码检查/index.md` 或 `code-review/index.md`
+    """
+    return doc_common.profile(language)["check_doc_glob"].split("/")[0] + "/index.md"
 
 
 def read_raw(path: str):
@@ -1809,25 +1876,29 @@ def _has_foreign_install(target: str) -> bool:
     return False
 
 
-def _preset_rule_bodies(presets, kit_root: str = KIT_ROOT) -> list:
+def _preset_rule_bodies(presets, kit_root: str = KIT_ROOT,
+                        language: str = doc_common.DEFAULT_LANGUAGE) -> list:
     """按预设顺序收集各预设的检查规则正文（`check-rules.md`）。
 
-    预设目录里没有 `check-rules.md` 的跳过（例如当前只有 C/C++ 预设提供
-    规则）。返回的是模板原文（已按 UTF-8 读入），未做任何渲染。
+    预设目录里没有该语言 `check-rules.md` 的跳过（例如当前只有 C/C++ 预设
+    提供规则）。返回的是模板原文（已按 UTF-8 读入），未做任何渲染。
 
     参数：presets  —— 预设名序列，按顺序收集
     参数：kit_root —— 套件根，默认本文件所在目录
+    参数：language —— 语言代码，默认中文
     返回：list[str]，各预设的规则正文，按 presets 的顺序
     """
     bodies = []
     for name in presets:
-        path = os.path.join(kit_root, "kit", "presets", name, "check-rules.md")
+        rel = kit_source_path("kit/presets/%s/check-rules.md" % name, language)
+        path = os.path.join(kit_root, *rel.split("/"))
         if os.path.isfile(path):
             bodies.append(_read_text(path))
     return bodies
 
 
-def _fill_preset_rules(text: str, presets) -> str:
+def _fill_preset_rules(text: str, presets,
+                       language: str = doc_common.DEFAULT_LANGUAGE) -> str:
     """把预设检查规则填进骨架文档里 `PRESET_RULES_MARKER` 那一行。
 
     标记行整行替换成各预设 `check-rules.md` 的正文，之间空一行；一个预设
@@ -1835,11 +1906,12 @@ def _fill_preset_rules(text: str, presets) -> str:
     空行（不留下两个连续空行）。没有标记行时原样返回。其余内容一个字节
     都不动。
 
-    参数：text    —— 骨架文档的文本（已渲染）
-    参数：presets —— 预设名序列
+    参数：text     —— 骨架文档的文本（已渲染）
+    参数：presets  —— 预设名序列
+    参数：language —— 语言代码，默认中文
     返回：str，填入规则后的文本
     """
-    bodies = _preset_rule_bodies(presets)
+    bodies = _preset_rule_bodies(presets, language=language)
     lines = text.splitlines(keepends=True)
     result = []
     skip_blank = False  # 删掉标记行后是否还要吞掉紧跟的一个空行
@@ -1915,8 +1987,10 @@ def run_install(args) -> int:
     if not os.path.isdir(target):
         raise InstallerError("目标目录不存在：%s" % target)
 
-    # 3. 套件自己必须完整：缺任何一个必备文件都没法装。
-    missing = missing_kit_files()
+    # 3. 套件自己必须完整：缺任何一个必备文件都没法装。A1 阶段只装中文资产；
+    #    --language 在 A2 才暴露，这里先用默认语言，函数签名已支持切换。
+    language = doc_common.DEFAULT_LANGUAGE
+    missing = missing_kit_files(language=language)
     if missing:
         raise InstallerError("套件不完整，缺少：\n" + "\n".join(missing))
 
@@ -1979,11 +2053,13 @@ def run_install(args) -> int:
     plan = Plan()          # 按顺序收集这次要做的全部动作
     files = {}             # 要写进清单的 {相对路径: 内容哈希}
 
-    # 套件文件（脚本与 skills）：按清单决定复制、跳过还是保留。
-    for rel in kit_owned_files():
+    # 套件文件（脚本与 skills）：按清单决定复制、跳过还是保留。技能源在
+    # kit/skills/<语言>/ 下，目标路径仍是 .claude/skills/<名>/SKILL.md。
+    for rel in kit_owned_files(language=language):
         if rel in (_CONFIG_REL, _SYMBOLS_REL):
             continue  # 这两个走各自的合并规则，不原样复制
-        source = os.path.join(KIT_ROOT, *rel.split("/"))
+        source_rel = kit_source_path(rel, language)
+        source = os.path.join(KIT_ROOT, *source_rel.split("/"))
         new_hash = sha256_file(source)
         if same_as_kit:
             # 目标就是套件自己：一个字节都不重写，只登记当前哈希。
@@ -2062,7 +2138,7 @@ def run_install(args) -> int:
     # 文档根已经过 validate_docs_root，这里再按真实路径做一次防御：解析
     # 符号链接后，每个骨架目标仍必须落在目标目录里，防止写穿到外面。
     target_real = os.path.realpath(target)
-    for rel in doc_common.SKELETON_FILES:
+    for rel in doc_common.skeleton_files(language):
         dest_rel = effective_docs_root + "/" + rel
         dest_path = os.path.join(target, *dest_rel.split("/"))
         try:
@@ -2078,17 +2154,20 @@ def run_install(args) -> int:
         if rel.endswith(".gitkeep"):
             content = ""  # 占位文件：内容为空
         else:
-            template = _read_text(os.path.join(KIT_ROOT, "kit", "docs", *rel.split("/")))
+            template_rel = kit_source_path("kit/docs/" + rel, language)
+            template = _read_text(os.path.join(KIT_ROOT, *template_rel.split("/")))
             content = render_template(template, project_name, effective_docs_root)
-            if rel == _CHECK_INDEX_REL:
-                content = _fill_preset_rules(content, presets)
+            if rel == _check_index_rel(language):
+                content = _fill_preset_rules(content, presets, language)
         plan.add("新增", dest_rel, "add",
                  lambda rel=dest_rel, content=content: _write_with_backup(target, rel, content))
 
     # AGENTS.md：核心块升级时替换，约定块归项目、首次安装才写。
-    core_body = render_template(_read_text(os.path.join(KIT_ROOT, "kit", "agents", "core.md")),
+    core_rel = kit_source_path("kit/agents/core.md", language)
+    core_body = render_template(_read_text(os.path.join(KIT_ROOT, *core_rel.split("/"))),
                                 project_name, effective_docs_root)
-    conventions_body = render_template(build_conventions(presets), project_name, effective_docs_root)
+    conventions_body = render_template(build_conventions(presets, language=language),
+                                       project_name, effective_docs_root)
     agents_existing = read_raw(os.path.join(target, "AGENTS.md"))
     agents_updated = update_agents_md(agents_existing, core_body, conventions_body, is_upgrade)
     label, category = _update_action(agents_existing, agents_updated, CORE_BEGIN, CORE_END,
@@ -2098,7 +2177,8 @@ def run_install(args) -> int:
              else lambda: _write_with_backup(target, "AGENTS.md", agents_updated))
 
     # CLAUDE.md：引用块升级时完全不动；文件被项目删掉时才重建。
-    claude_skeleton = render_template(build_claude_skeleton(presets), project_name, effective_docs_root)
+    claude_skeleton = render_template(build_claude_skeleton(presets, language=language),
+                                      project_name, effective_docs_root)
     claude_existing = read_raw(os.path.join(target, "CLAUDE.md"))
     claude_updated = update_claude_md(claude_existing, CLAUDE_REF_BODY, claude_skeleton, is_upgrade)
     label, category = _update_action(claude_existing, claude_updated, CLAUDE_BEGIN, CLAUDE_END,
@@ -2108,8 +2188,10 @@ def run_install(args) -> int:
              else lambda: _write_with_backup(target, "CLAUDE.md", claude_updated))
 
     # .gitignore：受管块正文来自套件模板，已有的忽略行不重复追加。
-    gitignore_body = render_template(_read_text(os.path.join(KIT_ROOT, "kit", "agents", "gitignore.txt")),
-                                     project_name, effective_docs_root)
+    gitignore_rel = kit_source_path("kit/agents/gitignore.txt", language)
+    gitignore_body = render_template(
+        _read_text(os.path.join(KIT_ROOT, *gitignore_rel.split("/"))),
+        project_name, effective_docs_root)
     already_ignored = draft_already_ignored(target, gitignore_body.strip())
     gitignore_existing = read_raw(os.path.join(target, ".gitignore"))
     gitignore_updated = update_gitignore(gitignore_existing, gitignore_body, already_ignored)

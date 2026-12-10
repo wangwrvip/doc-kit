@@ -183,9 +183,14 @@ def copy_kit(fake_skills=True, base=None):
     kit = os.path.join(base, "kit")
     shutil.copytree(KIT_ROOT, kit, ignore=_kit_copy_ignore)
     for name in ("doc-init", "doc-sync", "doc-memory", "doc-organize", "doc-check", "doc-audit", "doc-task"):
-        path = os.path.join(kit, ".claude", "skills", name, "SKILL.md")
-        if fake_skills or not os.path.exists(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(FAKE_SKILL % (name[4:], name[4:]))
+        # 目标副本与套件源各写一份：安装器从 kit/skills/zh 取源、复制到
+        # .claude/skills。两份内容必须一致，否则「目标 == 源」的自举用例
+        # 会拿假 skill 的哈希去比真 skill。
+        for rel in ((".claude", "skills", name, "SKILL.md"),
+                    ("kit", "skills", "zh", name, "SKILL.md")):
+            path = os.path.join(kit, *rel)
+            if fake_skills or not os.path.exists(path):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(FAKE_SKILL % (name[4:], name[4:]))
     return base, kit

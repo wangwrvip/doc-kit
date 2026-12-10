@@ -15,14 +15,14 @@ import doc_common  # noqa: E402
 import doc_lint  # noqa: E402
 
 KIT = kitpath.KIT_ROOT
-AGENTS_DIR = os.path.join(KIT, "kit", "agents")
+AGENTS_DIR = os.path.join(KIT, "kit", "agents", "zh")
 CORE = os.path.join(AGENTS_DIR, "core.md")
 # 以下路径与常量在任务 2、3、5、6 里追加用例时使用
 CONVENTIONS = os.path.join(AGENTS_DIR, "conventions.md")
 CLAUDE_TMPL = os.path.join(AGENTS_DIR, "CLAUDE.md.tmpl")
 GITIGNORE = os.path.join(AGENTS_DIR, "gitignore.txt")
 PRESETS = os.path.join(KIT, "kit", "presets")
-SKELETON = os.path.join(KIT, "kit", "docs")
+SKELETON = os.path.join(KIT, "kit", "docs", "zh")
 CONVENTION_SECTIONS = ["注释模板", "代码格式化", "构建与测试", "git 提交格式", "版本与更新说明",
                        "平台执行规范", "临时目录"]
 CHAPTERS = ["基本规则", "文档体系", "经验记忆", "状态进度记录", "草稿本", "整理记忆", "任务流程", "工具", "钩子"]
@@ -195,14 +195,14 @@ class TestPresets(unittest.TestCase):
         names = sorted(os.listdir(PRESETS))
         self.assertEqual(names, ["c-cpp-embedded", "windows-powershell"])
         for name in names:
-            text = read(os.path.join(PRESETS, name, "conventions.md"))
+            text = read(os.path.join(PRESETS, name, "zh", "conventions.md"))
             with self.subTest(name):
                 self.assertTrue(h2(text))
                 self.assertLessEqual(set(h2(text)), set(CONVENTION_SECTIONS))
                 self.assertNotIn(TODO, text)
 
     def test_cpp_preset_uses_placeholders_for_people_and_company(self):
-        text = read(os.path.join(PRESETS, "c-cpp-embedded", "conventions.md"))
+        text = read(os.path.join(PRESETS, "c-cpp-embedded", "zh", "conventions.md"))
         self.assertEqual(h2(text), ["注释模板", "代码格式化", "git 提交格式", "版本与更新说明"])
         for tag in ("@brief", "@param", "@return", "@file", "@par 修改日志"):
             self.assertIn(tag, text)
@@ -212,20 +212,20 @@ class TestPresets(unittest.TestCase):
         self.assertIn("[M:<模块/任务>]", text)
 
     def test_cpp_preset_check_rules(self):
-        text = read(os.path.join(PRESETS, "c-cpp-embedded", "check-rules.md"))
+        text = read(os.path.join(PRESETS, "c-cpp-embedded", "zh", "check-rules.md"))
         self.assertEqual(re.findall(r"^### (C\d) ", text, flags=re.M), ["C1", "C2", "C3", "C4", "C5", "C6"])
         bodies = re.split(r"^### C\d .+$", text, flags=re.M)[1:]
         self.assertEqual(len(bodies), 6)
         self.assertTrue(all(body.strip() for body in bodies))
 
     def test_powershell_preset(self):
-        text = read(os.path.join(PRESETS, "windows-powershell", "conventions.md"))
+        text = read(os.path.join(PRESETS, "windows-powershell", "zh", "conventions.md"))
         self.assertEqual(h2(text), ["平台执行规范"])
         for needle in ("-LiteralPath", "-Encoding utf8", "Invoke-Expression", "-WhatIf", "$LASTEXITCODE"):
             self.assertIn(needle, text)
 
     def test_cpp_preset_claude_extra(self):
-        text = read(os.path.join(PRESETS, "c-cpp-embedded", "claude-extra.md"))
+        text = read(os.path.join(PRESETS, "c-cpp-embedded", "zh", "claude-extra.md"))
         self.assertEqual(re.findall(r"^### (.+?)\s*$", text, flags=re.M),
                          ["构建与测试速查", "架构速览", "最容易违反的硬约束"])
 
@@ -342,7 +342,7 @@ def rendered(text):
 
 class TestSkeletonRendered(unittest.TestCase):
     def test_file_list_matches_the_skeleton_constant(self):
-        self.assertEqual(kit_files("kit", "docs"), sorted("kit/docs/" + p for p in doc_common.SKELETON_FILES))
+        self.assertEqual(kit_files("kit", "docs"), sorted("kit/docs/zh/" + p for p in doc_common.SKELETON_FILES))
 
     def test_only_the_three_placeholders_are_used(self):
         allowed = {"{{项目名}}", "{{文档根}}", "{{DOCS_ROOT}}"}
