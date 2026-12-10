@@ -43,40 +43,85 @@
   DEFAULT_LANGUAGE = "zh"
 
   def profile(language: str = DEFAULT_LANGUAGE) -> dict:
-      # 键（全部必存在，值不可变）：
+      # 键（全部必存在）：
       # docs_root, skeleton_files, builtin_excludes, template_prefix,
       # memory_experience, memory_progress, memory_scratch,
       # d01_globs, check_doc_glob, required_skeleton,
       # experience_chapters, progress_chapters,
       # memory_entry_re, progress_entry_res,
+      # index_title, routing_title, decision_title, completed_title,
       # memory_keywords, temp_keywords, context_keywords, pre_compact_text
   ```
 - 现有常量保留、值不变：`DEFAULT_DOCS_ROOT`、`SKELETON_FILES`、`BUILTIN_EXCLUDES`、`TEMPLATE_PREFIX`；它们等于 `profile("zh")` 的对应项。
+- 中文取值必须逐字等于迁移前：`experience_chapters` = `doc_lint.REQUIRED_MEMORY_CHAPTERS`（`("使用说明","目录索引","主题路由表","用户设定")`），`progress_chapters` = `("正在执行","计划执行","已执行")`，`progress_entry_res` = 现有三条正则（全角括号、半角括号、旧冒号），`index_title="目录索引"`、`routing_title="主题路由表"`、`decision_title="决策项汇总"`、`completed_title="已执行"`。
+- 英文取值按设计附录 A/B：24 条路径逐字对应；`experience_chapters = ("How to use","Contents","Topic routing","User settings")`；`progress_chapters = ("In progress","Planned","Completed")`；`index_title="Contents"`、`routing_title="Topic routing"`、`decision_title="Decision log"`、`completed_title="Completed"`；英文正则用 ASCII（`^- (\d{4}-\d{2}-\d{2}):`、`^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)`）。
+- 英文默认关键词（冻结值，测试逐字钉住）：
+  ```python
+  memory_keywords = ("criteria", "counterexample", "re-evaluate", "reassess")
+  temp_keywords = ("temporary task", "one-off task", "quick task")
+  context_keywords = ("context is running out", "context low", "compact soon")
+  pre_compact_text = "Heads-up: the context is about to be compacted. Write the current progress back to the progress memory first."
+  ```
 
-- [ ] **Step 1: 写失败测试**
+- [ ] **Step 1: 写失败测试**（**逐项钉住 zh 与 en 的每个键**，不只抽样）
 
 ```python
+ZH_EXPECTED = {
+    "docs_root": "docs/开发文档",
+    "template_prefix": "_模板",
+    "memory_experience": "记忆/经验记忆.md",
+    "memory_progress": "记忆/进度记忆.md",
+    "memory_scratch": "记忆/草稿本.md",
+    "index_title": "目录索引", "routing_title": "主题路由表",
+    "decision_title": "决策项汇总", "completed_title": "已执行",
+    "experience_chapters": ("使用说明", "目录索引", "主题路由表", "用户设定"),
+    "progress_chapters": ("正在执行", "计划执行", "已执行"),
+}
+EN_SKELETON = (
+    "index.md", "overview-design.md", "memory/experience.md", "memory/progress.md",
+    "memory/scratchpad.md", "detailed-design/_template_module-README.md",
+    "detailed-design/test-design/README.md", "code-review/index.md",
+    "code-review/src/_template_code-review.md", "tasks/index.md", "tasks/list/.gitkeep",
+    "tasks/res/.gitkeep", "bug-fixes/index.md", "bug-fixes/list/.gitkeep",
+    "bug-fixes/res/.gitkeep", "standards/doc-review.md", "standards/coding-standards.md",
+    "test-records/README.md", "test-records/test-log.md", "test-records/case-execution.md",
+    "test-records/defects.md", "test-records/report.md", "test-records/evidence/.gitkeep",
+    "references/.gitkeep",
+)
+
 class TestLanguageProfile(unittest.TestCase):
-    def test_zh_profile_matches_existing_constants(self):
+    def test_zh_values_are_pinned(self):
         zh = doc_common.profile("zh")
-        self.assertEqual(zh["docs_root"], doc_common.DEFAULT_DOCS_ROOT)
+        for key, value in ZH_EXPECTED.items():
+            self.assertEqual(zh[key], value, key)
         self.assertEqual(zh["skeleton_files"], doc_common.SKELETON_FILES)
         self.assertEqual(zh["builtin_excludes"], doc_common.BUILTIN_EXCLUDES)
-        self.assertEqual(zh["template_prefix"], doc_common.TEMPLATE_PREFIX)
-        self.assertEqual((zh["memory_experience"], zh["memory_progress"], zh["memory_scratch"]),
-                         ("记忆/经验记忆.md", "记忆/进度记忆.md", "记忆/草稿本.md"))
+        self.assertEqual(zh["d01_globs"], ("概要设计.md", "详细设计/**", "规范/*.md",
+                                           "代码检查/src/**", "任务列表/tasks/**", "错误修正/list/**"))
+        self.assertEqual(zh["check_doc_glob"], "代码检查/src/**")
+        self.assertEqual(zh["memory_entry_re"].pattern, r"^- (\d{4}-\d{2}-\d{2})：")
+        self.assertEqual([r.pattern for r in zh["progress_entry_res"]],
+                         [r"^-\s*(\d+)\s*（(\d{4}-\d{2}-\d{2})）",
+                          r"^-\s*(\d+)\s*\((\d{4}-\d{2}-\d{2})\)",
+                          r"^-\s*(\d+)：(\d{4}-\d{2}-\d{2})"])
 
-    def test_en_profile_uses_english_paths(self):
+    def test_en_paths_and_chapters_are_pinned(self):
         en = doc_common.profile("en")
         self.assertEqual(en["docs_root"], "docs")
+        self.assertEqual(en["skeleton_files"], EN_SKELETON)
+        self.assertEqual(en["template_prefix"], "_template")
+        self.assertEqual(en["experience_chapters"],
+                         ("How to use", "Contents", "Topic routing", "User settings"))
+        self.assertEqual(en["progress_chapters"], ("In progress", "Planned", "Completed"))
+        self.assertEqual((en["index_title"], en["routing_title"], en["decision_title"],
+                          en["completed_title"]),
+                         ("Contents", "Topic routing", "Decision log", "Completed"))
         self.assertEqual((en["memory_experience"], en["memory_progress"], en["memory_scratch"]),
                          ("memory/experience.md", "memory/progress.md", "memory/scratchpad.md"))
         self.assertIn("references/**", en["builtin_excludes"])
         self.assertIn("**/scratchpad.md", en["builtin_excludes"])
-        self.assertEqual(en["template_prefix"], "_template")
-        self.assertEqual(len(en["skeleton_files"]), len(doc_common.SKELETON_FILES))
 
-    def test_profiles_have_same_keys_and_are_frozen(self):
+    def test_profiles_have_same_keys_and_reject_unknown_language(self):
         keys = set(doc_common.profile("zh"))
         self.assertEqual(set(doc_common.profile("en")), keys)
         with self.assertRaises(ValueError):
@@ -85,14 +130,11 @@ class TestLanguageProfile(unittest.TestCase):
 
 - [ ] **Step 2: 运行确认失败**
 
-Run: `python3 -m unittest tests.test_common -v`
-Expected: ERROR（`profile` 不存在）
+Run: `python3 -m unittest tests.test_common -v` → ERROR（`profile` 不存在）
 
 - [ ] **Step 3: 实现剖面**
 
-把英文路径/章节常量按设计附录 A/B 写成 `_EN_PROFILE`；中文剖面由现有常量组装。`skeleton_files` 用元组，`builtin_excludes` 用元组；`experience_chapters` 是四个前缀（中文现有四章，英文对应 `How to use` 等？**注意**：S02 的「四个必备章」中文是「使用说明 / 目录索引 / 主题路由表 / 用户设定?」——以 `doc_lint._MEMORY_CHAPTERS` 的现有值为准，英文取附录 A 同名章节）；`progress_chapters` 中文为现有三章，英文 `("In progress", "Planned", "Completed")`。
-
-`memory_entry_re` 与 `progress_entry_res` 也进剖面：中文是现有全角写法（`- YYYY-MM-DD：`、`- 5（YYYY-MM-DD）`），英文用 ASCII（`- YYYY-MM-DD:`、`- 5 (YYYY-MM-DD)`）。实现时把 `profile` 结果缓存在模块级 `_PROFILES` 字典（纯 dict 字面量，静态阶段不分配业务对象）。
+两个模块级 dict 字面量 `_ZH_PROFILE`、`_EN_PROFILE`，键集合相同；中文项引用现有常量或逐字复制，英文按附录 A/B。`profile()` 先校验 `language in LANGUAGES`（否则 `ValueError`），返回 dict 的浅拷贝（防止调用方改常量）。不做 dataclass、不做缓存类。
 
 - [ ] **Step 4: 运行确认通过**
 
@@ -108,7 +150,7 @@ git commit -m "feat(doc_common): 语言剖面（zh/en）与冻结的英文路径
 
 ---
 
-### Task 2: `doc_common` 的路径、排除项与配置默认值改用剖面
+### Task 2: `doc_common` 的路径、排除项、默认配置与 `load_config`
 
 **Files:**
 - Modify: `tools/doc_kit/doc_common.py`
@@ -119,9 +161,11 @@ git commit -m "feat(doc_common): 语言剖面（zh/en）与冻结的英文路径
   ```python
   def language_of(config: dict) -> str          # 缺失/非法 → "zh"
   def skeleton_files(language: str = DEFAULT_LANGUAGE) -> tuple
+  def default_config(language: str = DEFAULT_LANGUAGE) -> dict
   def is_excluded(rel_to_docs: str, config: dict) -> bool   # 已存在，改为按 config 语言取剖面
   ```
-- `DEFAULT_CONFIG` 增加 `"language": "zh"`；`load_config` 校验 `language` 必须是 `LANGUAGES` 之一（否则 `ConfigError`，消息含「language」）。
+- `DEFAULT_CONFIG` 增加 `"language": "zh"`；`load_config` 校验 `language` 必须是 `LANGUAGES` 之一（否则 `ConfigError`，消息含「language」）；`load_config` 以 `default_config(language_of(existing))` 为底稿再合并项目配置。
+- `is_template(path, template_prefix=TEMPLATE_PREFIX)` 保持签名兼容。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -139,64 +183,72 @@ def test_unknown_language_in_config_is_rejected(self):
     self.addCleanup(shutil.rmtree, root, True)
     with self.assertRaises(doc_common.ConfigError):
         doc_common.load_config(root)
+
+def test_load_config_uses_language_default_base(self):
+    root = kitpath.make_project({"index.md": "# x\n"}, {"language": "en", "docs_root": "docs"})
+    self.addCleanup(shutil.rmtree, root, True)
+    cfg = doc_common.load_config(root)
+    self.assertEqual(cfg["memory_keywords"], list(doc_common.profile("en")["memory_keywords"]))
+    self.assertEqual(cfg["guard"]["temp_keywords"],
+                     list(doc_common.profile("en")["temp_keywords"]))
 ```
 
-- [ ] **Step 2: 运行确认失败**
-
-Run: `python3 -m unittest tests.test_common -v` → FAIL/ERROR
-
-- [ ] **Step 3: 实现**
-
-`is_excluded` 用 `profile(language_of(config))`；`is_template` 增加 `language` 参数或从 `rel` 前缀判断时用当前语言剖面（保持签名兼容：`is_template(path, template_prefix=TEMPLATE_PREFIX)`）。`DEFAULT_CONFIG` 与 `load_config` 的校验按上面接口。
-
-同时把配置默认值接上剖面：`default_config(language="zh")` 产出的 `memory_keywords`、`guard.temp_keywords`、`guard.context_keywords`、`pre_compact_text` 按语言取剖面值（英文默认关键词见设计 §4.6）；`merged_config` 在合并前先按实际语言取底稿，项目显式写过的键仍然优先。中文默认值必须与迁移前逐字一致。
-
-- [ ] **Step 4: 运行**
-
-Run: `python3 -m unittest discover -s tests` → 433 通过、2 跳过
+- [ ] **Step 2–4**：实现（`load_config` 先读原始文件拿 language，再用 `default_config(language)` 合并）、跑 `tests.test_common` 与全量。
 
 - [ ] **Step 5: 提交**
 
 ```bash
 git add tools/doc_kit/doc_common.py tests/test_common.py
-git commit -m "feat(doc_common): 排除项、模板前缀与配置默认值按语言剖面"
+git commit -m "feat(doc_common): 按语言取默认配置、排除项与模板前缀"
 ```
 
 ---
 
-### Task 3: `doc_lint` 常量与规则改用剖面
+### Task 3: `doc_lint` 常量、辅助函数与 20 条规则改用剖面
 
 **Files:**
 - Modify: `tools/doc_kit/doc_lint.py`
-- Modify: `tests/kitpath.py`（`make_project` 接受 config 里的 `docs_root`，并按 `make_project` 的语言建骨架占位目录）
-- Test: `tests/test_lint.py`（追加英文剖面用例，用 `make_project` 造英文骨架）
+- Modify: `tests/kitpath.py`（`make_project` 接受 config 的 `docs_root`，骨架占位目录按 `skeleton_files(language)` 建）
+- Test: `tests/test_lint.py`
 
 **Interfaces:**
-- `lint_project(root, config_path=None)` / `lint_files(root, paths, ...)` 内部按 `doc_common.language_of(cfg)` 取剖面；规则函数通过新增的 `ctx["profile"]` 读取：
-  - `MEMORY_DOC`、`PROGRESS_DOC`、`DRAFT_DOC`、`D01_GLOBS`、`CHECK_DOC_GLOB`、`_REQUIRED_SKELETON`、经验/进度章节名全部改为剖面值；
-  - 模块级常量保留为中文别名（现有测试与钩子引用）。
+- `lint_project(root, config=None)` / `lint_files(root, paths, ...)` 保持现有签名（第二参是配置字典，不是路径）；函数内部按 `doc_common.language_of(cfg)` 取 `prof = doc_common.profile(...)`。
+- 辅助函数改为显式接收剖面（默认 zh，保持现有调用兼容）：
+  ```python
+  def memory_chapters(text: str, prof: dict = None) -> list
+  def memory_entries(text: str, prof: dict = None) -> list
+  def progress_entries(text: str, prof: dict = None) -> list
+  def _is_required_chapter(title: str, prof: dict = None) -> bool
+  ```
+- 模块常量 `MEMORY_DOC`、`PROGRESS_DOC`、`DRAFT_DOC`、`D01_GLOBS`、`CHECK_DOC_GLOB`、`REQUIRED_MEMORY_CHAPTERS`、`ENTRY_RE`、`PROGRESS_ENTRY_RES` 保留，但**以剖面为准**；规则不再直接引用它们（引用视为缺陷）。
+- 章节名硬编码四处改为剖面键：`completed_title`（`_executed_entries`）、`index_title`（M03）、`routing_title`（M04）、`decision_title`（I03/C 类决策表）。
+- S01 的骨架循环用 `prof["skeleton_files"]`。
 
-- [ ] **Step 1: 写失败测试**（英文剖面下 S01/S02/S03/M06 各一条）
+- [ ] **Step 1: 写失败测试**（按规则分组，不用一个聚合断言；夹具必须自洽）
+
+夹具：`index.md` 同时链接 `memory/experience.md`、`memory/progress.md`；experience 按 `en["experience_chapters"]` 建四章且 `Contents` 下有锚点；progress 有 3 章且「Completed」下有一条 `- 5 (2026-12-10)`。分别为：
 
 ```python
-def test_english_profile_rules_use_english_paths_and_headings(self):
-    files = {
-        "index.md": "# Documentation\n\n## Contents\n- [Progress](memory/progress.md)\n",
-        "memory/progress.md": "# Progress\n\n## In progress\n\n- (none)\n\n## Planned\n\n- (none)\n\n## Completed\n\n",
-        "memory/experience.md": ("# Experience\n\n## How to use\n\n…\n\n## Contents\n\n…\n\n"
-                                 "## Topic routing\n\n…\n\n## User settings\n\n(none)\n\n"
-                                 "## Development experience\n\n"),
-    }
-    root = kitpath.make_project(files, {"language": "en", "docs_root": "docs"})  # 需先支持 docs_root
-    result = doc_lint.lint_project(root)
-    self.assertEqual(result["errors"], 0, result["findings"])
+def test_en_profile_s01_uses_english_skeleton(self):
+    files = {"index.md": INDEX_EN, "memory/experience.md": EXPERIENCE_EN,
+             "memory/progress.md": PROGRESS_EN}
+    root = kitpath.make_project(files, {"language": "en", "docs_root": "docs"})
+    self.addCleanup(shutil.rmtree, root, True)
+    errors = [f for f in doc_lint.lint_project(root)["findings"] if f[3] == "error"]
+    self.assertEqual(errors, [])
+
+def test_en_profile_s02_s03_m01_m03_accept_english_structure(self):
+    ...  # 同上夹具；断言 S02/S03/M01（ASCII 冒号）/M03（Contents 锚点）无对应告警
+
+def test_zh_structure_still_uses_chinese_paths(self):
+    ...  # 现有中文夹具，保证 433 不漂移
 ```
 
-（这四个英文必备章与 `profile("en")["experience_chapters"]` 逐字一致：`How to use` / `Contents` / `Topic routing` / `User settings`。）
+（`INDEX_EN`/`EXPERIENCE_EN`/`PROGRESS_EN` 作为模块级常量写死，内容与附录 A 一致。）
 
-- [ ] **Step 2: 运行确认失败** → 现有规则按中文路径找文件，英文树必报 S01/M06
+- [ ] **Step 2: 运行确认失败**（英文夹具下 S01 先报 18 份中文骨架缺失）
 
-- [ ] **Step 3: 实现**：常量化 `ctx`；逐条替换 20 条规则中的路径/标题引用；`only`/`levels`/baseline 逻辑不动。
+- [ ] **Step 3: 实现**：先把常量替换为剖面取值，再改辅助函数与四条规则、S01 循环；每改一类跑一次相关子用例。
 
 - [ ] **Step 4: 运行**
 
@@ -205,85 +257,103 @@ Run: `python3 -m unittest tests.test_lint -v`；`python3 -m unittest discover -s
 - [ ] **Step 5: 提交**
 
 ```bash
-git add tools/doc_kit/doc_lint.py tests/test_lint.py
-git commit -m "feat(doc_lint): 规则改用语言剖面（英文路径与章节名）"
+git add tools/doc_kit/doc_lint.py tests/kitpath.py tests/test_lint.py
+git commit -m "feat(doc_lint): 规则、辅助函数与骨架遍历改用语言剖面"
 ```
 
 ---
 
-### Task 4: `doc_hooks` 按剖面取记忆路径
+### Task 4: `doc_hooks` 按剖面取记忆路径与章节名
 
 **Files:**
 - Modify: `tools/doc_kit/doc_hooks.py`
 - Test: `tests/test_hooks.py`
 
 **Interfaces:**
-- `progress_path(project_root, config)`、`memory_path`、`scratch_path`（若现有代码是内联拼接，抽成函数）从 `doc_common.profile(doc_common.language_of(config))` 取值；会话启动注入文本仍为中文（A2 再双语）。
+- 现有 `draft_path(...)`、`progress_path(...)`、`memory_path(...)`（以真实函数名为准）内部改取剖面；会话启动读取「正在执行」用 `prof["progress_chapters"][0]`，不再用写死的 `ACTIVE_TITLE`。
+- 提示文本仍为中文（A2 再双语）。
 
-- [ ] **Step 1: 写失败测试**：`language=en` 的项目里 `progress_path` 指向 `docs/memory/progress.md`；`stop` 守卫在该文件未更新时拦截，中文项目行为不变。
+- [ ] **Step 1: 写失败测试**：`language=en` 的项目里 `progress_path` 指向 `docs/memory/progress.md`；`stop` 守卫在该文件未更新时拦截；`session-start` 能从英文进度文件读到 `In progress` 摘要；中文项目行为不变。
 
 - [ ] **Step 2–4**：实现、跑 `tests.test_hooks`、全量。
 
-- [ ] **Step 5: 提交** `git commit -m "feat(doc_hooks): 记忆路径按语言剖面"`
+- [ ] **Step 5: 提交** `git commit -m "feat(doc_hooks): 记忆路径与进度章节按语言剖面"`
 
 ---
 
-### Task 5: 资产迁移到 `kit/**/zh/`
+### Task 5: 资产按语言分目录与安装器源码映射
 
 **Files:**
 - Move（git mv）：
   - `kit/agents/{core.md,conventions.md,CLAUDE.md.tmpl,gitignore.txt}` → `kit/agents/zh/…`
   - `kit/docs/**` → `kit/docs/zh/**`
-  - `.claude/skills/<名>/SKILL.md` → `kit/skills/zh/<名>/SKILL.md`
   - `kit/presets/<名>/{conventions.md,check-rules.md,claude-extra.md}` → `kit/presets/<名>/zh/…`
-- Modify: `install.py` 的读取路径（改为 `kit/agents/<lang>/…`、`kit/docs/<lang>/…`、`kit/skills/<lang>/…`、`kit/presets/<名>/<lang>/…`）
-- Modify: `setup.py`（`STAGED_DIRS` 改为 `("kit", "tools/doc_kit")`；不再 stage `.claude`）
-- Modify: `MANIFEST.in`（`recursive-include kit *`；去掉 `.claude/skills` 行）
-- Test: `tests/test_templates.py`、`tests/test_install.py`（路径常量）
+- Copy（保留源仓库里的安装产物）：`.claude/skills/<名>/SKILL.md` → `kit/skills/zh/<名>/SKILL.md`（`.claude/skills` 不删除，仍是被安装的副本）
+- Modify: `install.py`（读取路径、`kit_source_path`、`kit_owned_files`/`missing_kit_files` 签名、`_keeps_preview` 与主循环取源、`_CHECK_INDEX_REL`）
+- Modify: `setup.py`（`STAGED_DIRS` 改为 `("kit", "tools/doc_kit")`）、`MANIFEST.in`
+- Test: `tests/test_templates.py`、`tests/test_install.py`、`tests/test_skills.py`、`tests/test_cli.py`
 
 **Interfaces:**
-- Produces: `kit_source_path(rel: str, language: str) -> str`（install.py）：
-  - `".claude/skills/<名>/SKILL.md"` → `"kit/skills/<lang>/<名>/SKILL.md"`
-  - 其他 rel 原样返回。
-- `kit_owned_files(language=DEFAULT_LANGUAGE)` 的目标相对路径**完全不变**。
-- `missing_kit_files(language=DEFAULT_LANGUAGE)` 按 `kit_source_path` 检查源文件。
+- ```python
+  def kit_source_path(rel: str, language: str) -> str:
+      # ".claude/skills/<名>/SKILL.md" -> "kit/skills/<lang>/<名>/SKILL.md"
+      # "kit/agents/<文件>"            -> "kit/agents/<lang>/<文件>"
+      # "kit/docs/<相对路径>"          -> "kit/docs/<lang>/<相对路径>"
+      # "kit/presets/<名>/<文件>"      -> "kit/presets/<名>/<lang>/<文件>"
+      # 其余（tools/doc_kit/**）原样返回
+  ```
+- `kit_owned_files(kit_root=KIT_ROOT, language=DEFAULT_LANGUAGE)`、`missing_kit_files(kit_root=KIT_ROOT, language=DEFAULT_LANGUAGE)`：**保持首参 `kit_root` 兼容**，语言用关键字参数；目标相对路径完全不变（用固定快照测试钉住）。
+- 所有取套件源的位置统一走 `kit_source_path(rel, language)`：`_keeps_preview`、`run_install` 主循环、`build_conventions`、`build_claude_skeleton`、`_preset_rule_bodies`、骨架模板读取、`missing_kit_files`。
+- `_CHECK_INDEX_REL` 按剖面取（中文 `代码检查/index.md`；英文 `code-review/index.md`）。
 
-- [ ] **Step 1: 写失败测试**（源码映射与目标清单不变）
+- [ ] **Step 1: 写失败测试**（固定快照 + 映射 + 自举副本一致）
 
 ```python
-def test_skill_source_path_maps_language(self):
+TARGET_SNAPSHOT = [...]  # 迁移前 kit_owned_files() 的完整列表，逐项写死
+
+def test_kit_owned_targets_are_frozen(self):
+    self.assertEqual(install.kit_owned_files(), TARGET_SNAPSHOT)
+
+def test_kit_source_path_maps_every_asset_kind(self):
     self.assertEqual(install.kit_source_path(".claude/skills/doc-sync/SKILL.md", "zh"),
                      "kit/skills/zh/doc-sync/SKILL.md")
+    self.assertEqual(install.kit_source_path("kit/agents/core.md", "en"),
+                     "kit/agents/en/core.md")
+    self.assertEqual(install.kit_source_path("kit/docs/index.md", "zh"),
+                     "kit/docs/zh/index.md")
+    self.assertEqual(install.kit_source_path("kit/presets/c-cpp-embedded/conventions.md", "zh"),
+                     "kit/presets/c-cpp-embedded/zh/conventions.md")
     self.assertEqual(install.kit_source_path("tools/doc_kit/doc_lint.py", "en"),
                      "tools/doc_kit/doc_lint.py")
 
-def test_kit_owned_files_targets_do_not_change(self):
-    self.assertEqual(install.kit_owned_files(), install.kit_owned_files("zh"))
+def test_repo_skills_copy_matches_kit_source(self):
+    for name in install.SKILLS:
+        copy = os.path.join(kitpath.KIT_ROOT, ".claude", "skills", name, "SKILL.md")
+        src = os.path.join(kitpath.KIT_ROOT, "kit", "skills", "zh", name, "SKILL.md")
+        self.assertEqual(tpl.read(copy), tpl.read(src))
 ```
 
-- [ ] **Step 2–4**：迁移、改路径、跑全量。仓库自身 `.claude/skills` 在迁移后由 `python3 install.py --target .` 重新生成。
-- [ ] **Step 5: 提交** `git commit -m "refactor(kit): 资产按语言分目录，安装器改用源码映射"`
+- [ ] **Step 2–4**：迁移与改路径；跑 `test_templates`、`test_install`、`test_skills`、`test_cli` 与全量；**不改 `.claude/skills`**，自举无需重建。
+- [ ] **Step 5: 提交** `git commit -m "refactor(kit): 资产按语言分目录，安装器统一源码映射"`
 
 ---
 
-### Task 6: 测试夹具与自举一致性
+### Task 6: 测试夹具适配新布局
 
 **Files:**
-- Modify: `tests/kitpath.py`（`copy_kit` 的 fake skill 写到 `kit/skills/zh/<名>/SKILL.md`；`make_project` 用 `skeleton_files("zh")`）
-- Test: `tests/test_bootstrap.py`、`tests/test_templates.py`
+- Modify: `tests/kitpath.py`（`copy_kit(fake_skills=True)` 写 `kit/skills/zh/<名>/SKILL.md`；`make_project` 按 config 的 `language`/`docs_root` 建骨架）
+- Test: `tests/test_scenarios.py`、`tests/test_bootstrap.py`、`tests/test_templates.py`、`tests/test_install.py`
 
 **Interfaces:**
-- 新测试：仓库里 `.claude/skills/<名>/SKILL.md` 与 `kit/skills/zh/<名>/SKILL.md` 内容一致（自举产物与源同步）。
+- `make_project` 的默认仍是中文（`language` 缺省 → zh），显式 `config={"language": "en", ...}` 时按英文骨架建目录；**不再**同时要求「固定 zh」和「语言感知」——以 config 为准。
 
-- [ ] Step 1 写失败测试 → Step 2 失败 → Step 3 改夹具 → Step 4 全量绿 → Step 5 提交。
-
----
+- [ ] Step 1 写失败测试（fake skill 位置、en make_project 骨架）→ Step 2 失败 → Step 3 改夹具 → Step 4 全量绿 → Step 5 提交。
 
 ### Task 7: 自举、打包与阶段验收
 
 **Files:** 无新增；验证为主。
 
-- [ ] **Step 1**：`python3 install.py --target .` → 退出 0，动作全「跳过」（源映射生效后自举幂等）。
+- [ ] **Step 1**：`python3 install.py --target .` → 退出 0，动作全「跳过」（目标==套件源时安装器只登记哈希、不复制；`.claude/skills` 是被安装副本，由 T5 的一致性用例守护，不靠自举重建）。
 - [ ] **Step 2**：`python3 -m unittest discover -s tests` → 全过。
 - [ ] **Step 3**：`pip wheel . -w /tmp/dockit-a1-dist --no-deps` → wheel 内含 `doc_kit/kit/skills/zh/*`、`doc_kit/kit/docs/zh/*`、`doc_kit/kit/agents/zh/*`；在全新 venv 安装后对空项目 `doc-kit init` 成功、lint 0/0。
 - [ ] **Step 4**：`python3 tools/doc_kit/doc_lint.py` → 0/0；提交若有产物变化。
