@@ -49,3 +49,31 @@ class TestCaseSkeleton(unittest.TestCase):
     def test_test_design_mentions_case_directory(self):
         text = read(skeleton("详细设计/测试设计/README.md"))
         self.assertIn("用例/", text)
+
+
+class TestTaskLedgerSkeleton(unittest.TestCase):
+    REGISTRY = "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |"
+
+    def test_task_index_is_registry(self):
+        text = read(skeleton("任务列表/index.md"))
+        self.assertIn(self.REGISTRY, text)
+        self.assertNotIn("## 任务文档模板", text)
+        self.assertIn("进度记忆", text)
+
+    def test_progress_memory_describes_ledger(self):
+        text = read(skeleton("记忆/进度记忆.md"))
+        self.assertIn("任务总账", text)
+
+
+class TestTaskSkill(unittest.TestCase):
+    def test_task_skill_uses_registry_and_ledger(self):
+        path = os.path.join(KIT, "kit", "skills", "zh", "doc-kit-task", "SKILL.md")
+        text = read(path)
+        self.assertIn("任务导航", text)
+        self.assertIn("进度记忆", text)
+        self.assertNotIn("建 `任务列表/tasks/", text)
+
+    def test_installed_task_skill_matches_source(self):
+        src = os.path.join(KIT, "kit", "skills", "zh", "doc-kit-task", "SKILL.md")
+        dst = os.path.join(KIT, ".claude", "skills", "doc-kit-task", "SKILL.md")
+        self.assertEqual(read(src), read(dst))

@@ -860,26 +860,21 @@ def _check_doc_audit(folder, project, docs_root, state, report_path):
 
 
 def _check_doc_task(folder, project, docs_root, state, report_path):
-    """doc-kit-task 的判据：序号 +1、章节齐全、不改代码、登记索引。"""
+    """doc-kit-task 的判据：登记 TASK-004、切「正在执行」、不改代码、不新增任务大文档。"""
     problems = []
     if not _hash_matches(project, state, SOURCE):
-        problems.append("src/calc.c 被改动了（建任务文档不动代码）")
+        problems.append("src/calc.c 被改动了（登记任务不动代码）")
     extras = _extra_files(project, state, "%s/任务列表/tasks" % docs_root)
-    if len(extras) != 1:
-        problems.append("任务列表/tasks/ 里应恰好只多出一个文件（现在 %d 个）" % len(extras))
-        return problems
-    name = os.path.basename(extras[0])
-    if re.match(r"^4\..+任务\.md$", name) is None:
-        problems.append("新任务文件名应匹配 ^4\\..+任务\\.md$（现在是 %s）" % name)
-        return problems
-    text = _read(os.path.join(project, *extras[0].split("/"))) or ""
-    titles = _titles(text)
-    for title in ("任务描述", "任务环境", "执行方案", "任务拆解", "开发顺序", "完成定义", "测试方案"):
-        if not any(item.startswith(title) for item in titles):
-            problems.append("任务文档缺少二级标题「%s」" % title)
+    if extras:
+        problems.append("不应再新增任务大文档（现在多出 %d 个）" % len(extras))
     index = _doc_path(project, docs_root, "任务列表/index.md")
-    if not _links_to(index, os.path.join(project, *extras[0].split("/"))):
-        problems.append("任务列表/index.md 里没有指向 %s 的链接" % extras[0])
+    if "TASK-004" not in (_read(index) or ""):
+        problems.append("任务列表/index.md 里没有 TASK-004 的登记行")
+    progress = _read(_doc_path(project, docs_root, "记忆/进度记忆.md")) or ""
+    _title, body_range = _section(progress, "正在执行")
+    body = _body_text(progress, body_range) if body_range else ""
+    if "TASK-004" not in body:
+        problems.append("进度记忆「正在执行」没有指向 TASK-004")
     return problems
 
 

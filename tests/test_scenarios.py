@@ -109,9 +109,19 @@ def golden_audit(folder):
 
 
 def golden_task(folder):
-    """doc-kit-task：按现有最大序号 +1 建任务文档并登记。"""
-    put(doc(folder, "任务列表/tasks/4.除法函数任务.md"), TASK_DOC % TODAY)
-    register(folder, "任务列表/index.md", "tasks/4.除法函数任务.md")
+    """doc-kit-task：在任务导航表登记 TASK-004，并把「正在执行」切到该任务。"""
+    index = doc(folder, "任务列表/index.md")
+    lines, inserted = [], False
+    for line in read(index).splitlines():
+        lines.append(line)
+        if not inserted and line.startswith("| TASK-001 |"):
+            lines.append("| TASK-004 | 除法函数 | — | — | — | — | 计算 | 进行中 | — |")
+            inserted = True
+    assert inserted, "任务导航表里没有 TASK-001 行"
+    put(index, "\n".join(lines) + "\n")
+    import doc_flow
+    self_code = doc_flow.main(["start", "--task", "4", "--target", proj(folder)])
+    assert self_code == 0, self_code
 
 
 def golden_problem(folder):
