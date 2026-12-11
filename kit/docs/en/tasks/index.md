@@ -7,61 +7,33 @@
 
 ## Naming and evidence
 
-- Task documents live in `{{DOCS_ROOT}}/tasks/list/<number>.<name>-task.md`; numbers increase across the project.
-- Evidence such as logs and result data lives in `{{DOCS_ROOT}}/tasks/res/<number>.<name>/`, matching the task number and name.
-- Create the document from the template below, then add a link to "Task navigation" when the task is done.
-
-## Task document template
-
-```markdown
-# Task N: <name>
-
-## Description
-
-<goal and background>
-
-## Environment
-
-Runtime: <language / version / OS>. Modules: `<module path>`. Constraints: `<requirement or design document>`.
-
-## Plan
-
-<approach, steps and file-level order>
-
-## Breakdown
-
-| Subtask | Content | Output | Done when |
-| --- | --- | --- | --- |
-| N.1 | <content> | <output> | <verifiable criterion> |
-
-## Definition of done
-
-- Behavior meets the acceptance criteria.
-- Tests and regression pass.
-- This document is backfilled with implementation, changed files and self-test results.
-
-## Decision log
-
-| ID | Decision point | Conclusion | Date |
-| --- | --- | --- | --- |
-| D1 | <question> | <user decision> | <YYYY-MM-DD> |
-```
+- Task IDs increase globally: `TASK-<three digits>`, for example `TASK-001`.
+- `memory/progress.md` is the task ledger: current, planned and completed tasks live there.
+- This file is navigation only: IDs, titles, requirement / design / case / review links and status. It does not copy task content.
+- Evidence lives at `{{DOCS_ROOT}}/tasks/res/TASK-<three digits>/`.
+- A complex task may add a plan at `plans/TASK-<three digits>.md`; plans hold decisions only and are optional.
 
 ## Task navigation
 
-Keep the three views below in sync after a task completes.
+Add one row for a new task; keep the three views in sync.
+
+| ID | Title | Requirement | Design | Test case | Review | Module | Status | Document |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | <plan> / — |
+
+Write paths relative to the docs root; write `—` when absent. Pure refactors and chores write `—` in the Requirement column.
 
 ### By implementation order
 
-| Number | Task | Status | Document |
+| ID | Title | Status | Document |
 | --- | --- | --- | --- |
 
 ### By module
 
-| Module | Task | Document |
-| --- | --- | --- |
+| Module | ID | Title | Status |
+| --- | --- | --- | --- |
 
 ### By phase
 
-| Phase | Task | Document |
-| --- | --- | --- |
+| Phase | ID | Title | Status |
+| --- | --- | --- | --- |

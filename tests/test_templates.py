@@ -306,7 +306,7 @@ class TestSkeletonTemplates(unittest.TestCase):
 
 SKELETON_H2.update({
     "代码检查/index.md": ["纪律", "规则清单", "需要进行复检", "检查结果"],
-    "任务列表/index.md": ["命名与证据目录", "任务文档模板", "任务导航"],
+    "任务列表/index.md": ["命名与证据目录", "任务导航"],
     "错误修正/index.md": ["命名与证据目录", "问题文档模板", "问题记录表"],
     "测试记录/README.md": ["记录文件表", "总体进展", "环境信息", "测试入口"],
 })
