@@ -38,3 +38,14 @@ class TestRequirementSkeleton(unittest.TestCase):
 
     def test_root_index_links_requirement_index(self):
         self.assertIn("需求分析/index.md", read(skeleton("index.md")))
+
+
+class TestCaseSkeleton(unittest.TestCase):
+    def test_case_template_columns(self):
+        text = read(skeleton("详细设计/测试设计/用例/_模板_模块用例.md"))
+        for column in ("编号", "关联需求", "前置条件", "步骤", "预期", "自动化"):
+            self.assertIn(column, text)
+
+    def test_test_design_mentions_case_directory(self):
+        text = read(skeleton("详细设计/测试设计/README.md"))
+        self.assertIn("用例/", text)

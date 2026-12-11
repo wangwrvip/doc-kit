@@ -14,6 +14,8 @@ Write unit tests first to pin function behavior, then integration tests for modu
 
 ## Module index
 
+One case document per module at `cases/<module>.md`; put that path in the Case document column.
+
 | Module | Case document | Status |
 | --- | --- | --- |
 | <module> | <case document path> | <not started / in progress / passing> |
