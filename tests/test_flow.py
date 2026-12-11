@@ -222,6 +222,17 @@ class TestClose(FlowCase):
         self.assertIn("- 1（%s）" % time.strftime("%Y-%m-%d"), progress)
         self.assertFalse(os.path.exists(self.path(".doc-kit/flow.json")))
 
+    def test_close_uses_next_progress_number(self):
+        """条目编号是全局顺序，要接现有最大编号，不能直接用任务编号。"""
+        progress = ("# 进度记忆\n\n## 正在执行\n\n（无）\n\n## 计划执行\n\n（无）\n\n"
+                    "## 已执行\n\n- 5（2026-12-10）**旧条目**\n  **结论**：略。\n")
+        self.make(files={"记忆/进度记忆.md": progress})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.assertEqual(self.run_flow("close")[0], 0)
+        text = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertIn("- 6（%s）**任务 1：示例**" % time.strftime("%Y-%m-%d"), text)
+        self.assertNotIn("- 1（%s）" % time.strftime("%Y-%m-%d"), text)
+
     def test_close_refuses_when_required_missing(self):
         self.make(files={"任务列表/index.md": "# 任务列表\n\n## 任务导航\n\n- 空\n"})
         self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)

@@ -192,6 +192,24 @@ def replace_progress_section(root: str, config: dict, title: str, body: str) -> 
     return True
 
 
+def next_progress_number(root: str, config: dict) -> int:
+    """进度记忆里下一条「已执行」条目的编号：现有最大编号 + 1。
+
+    进度条目的编号是全局顺序（与任务编号无关），必须接着现有最大编号，
+    否则会撞号并被 M05 判成重复。
+    """
+    prof = doc_common.profile(language(config))
+    text = read_text(progress_path(root, config)) or ""
+    numbers = [0]
+    for line in text.splitlines():
+        for regex in prof["progress_entry_res"]:
+            match = regex.match(line)
+            if match:
+                numbers.append(int(match.group(1)))
+                break
+    return max(numbers) + 1
+
+
 def insert_progress_entry(root: str, config: dict, entry: str) -> bool:
     """把一条条目插到「已执行」章节正文的最前面。"""
     path = progress_path(root, config)
@@ -205,7 +223,12 @@ def insert_progress_entry(root: str, config: dict, entry: str) -> bool:
     rest = text[match.end():]
     nxt = re.search(r"(?m)^##\s+", rest)
     head, tail = (rest[: nxt.start()], rest[nxt.start():]) if nxt else (rest, "")
-    new_text = text[: match.end()] + "\n\n" + entry.rstrip("\n") + "\n" + head.rstrip("\n") + "\n\n" + tail
+    # 章节正文可能以空行开头；统一规范成「标题 → 空行 → 新条目 → 空行 →
+    # 旧条目 → 空行 → 下一个二级标题」，避免 close 一次多一空行。
+    new_text = text[: match.end()] + "\n\n" + entry.rstrip("\n") + "\n"
+    if head.strip():
+        new_text += "\n" + head.strip("\n") + "\n"
+    new_text += "\n" + tail if tail else ""
     write_text_atomic(path, new_text)
     return True
 
@@ -545,21 +568,24 @@ def cmd_close(args) -> int:
     if code != 0:
         return code
     title = state.get("title") or (task["name"] if task else "")
-    number = state.get("task")
+    task_number = state.get("task")
     date = time.strftime("%Y-%m-%d")
+    number = next_progress_number(root, config)
     if lang == "en":
+        full_title = "Task %d: %s" % (task_number, title)
         entry = "- %d (%s) **%s**\n  **Conclusion**: (to be filled)\n  **Verification**: (to be filled)\n" % (
-            number, date, title)
+            number, date, full_title)
     else:
+        full_title = "任务 %d：%s" % (task_number, title)
         entry = "- %d（%s）**%s**\n  **结论**：（待补充）\n  **验证**：（待补充）\n" % (
-            number, date, title)
+            number, date, full_title)
     if not insert_progress_entry(root, config, entry):
         print(messages.t("flow.err.no_progress", lang,
                          path=doc_common.profile(lang)["memory_progress"]),
               file=sys.stderr)
         return 2
     clear_state(root)
-    print(messages.t("flow.msg.closed", lang, number=number, date=date))
+    print(messages.t("flow.msg.closed", lang, number=task_number, date=date))
     return 0
 
 

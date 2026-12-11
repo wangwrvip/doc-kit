@@ -379,6 +379,11 @@
     },
     {
       "file": "tools/doc_kit/doc_flow.py",
+      "value": "任务 %d：%s",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
       "value": "任务开始 / 检查 / 收尾",
       "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
     },
