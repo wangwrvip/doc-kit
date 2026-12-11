@@ -183,6 +183,70 @@ The five hooks, one job each:
 Every hook is fail-open: an internal error releases the turn and never blocks
 work because of a kit failure.
 
+## Workflow: from kickoff to close
+
+After installation and `/doc-kit-init`, a normal task needs only two skills:
+**`doc-kit-task` to start, `doc-kit-sync` to close**. The `doc-kit flow
+start/check/close` commands are called by those skills; you do not run them by
+hand.
+
+| Stage | What you say | Skill | What happens automatically | What you do |
+| --- | --- | --- | --- | --- |
+| Start | "Create a task document for ... and start now" | `doc-kit-task` | Creates the task document and index entry; after you confirm the start, runs `flow start` to record the base point and point "In progress" at the task | Confirm scope and whether to start now |
+| Build | — | — | — | Update design/docs first, then code; write tests; use `doc-kit-memory` for reusable lessons |
+| Close | "Sync progress" | `doc-kit-sync` | Runs `flow check` when flow state exists; on success `flow close` writes a "Completed" skeleton; then runs `doc_lint` | Fill the gaps, complete the skeleton's conclusion and verification, confirm designs and indexes are in sync |
+
+Minimal loop:
+
+```text
+You: Create a task for the login captcha and start now
+Claude: doc-kit-task → task document + index entry + flow start
+
+(build, test, update docs)
+
+You: Sync progress
+Claude: doc-kit-sync → flow check → fill gaps → flow close
+        → complete the "Completed" entry → doc_lint
+```
+
+- If you only say "note this task" and do not confirm the start, the task
+  document is created but `flow start` is not run; run it later when you begin.
+- Closing works without flow state: `doc-kit-sync` rewrites "In progress" and
+  adds a "Completed" entry directly, just without the scripted checks.
+- Manual commands: `doc-kit flow start --task N`; from a source checkout use
+  `python3 install.py flow start --task N`.
+
+Checks at close:
+
+| Check | Failure level | Trigger |
+| --- | --- | --- |
+| Task document, index entry, "In progress" | strong | always |
+| Module design and change log | strong | changes match `flow.modules` |
+| Test case execution log | strong | test files changed this round |
+| Test design module row, test log, test report | warning | corresponding artifact exists |
+| Unmapped code changes | warning | code changed but matched no module |
+
+`--strict` promotes warnings to errors and `--json` produces machine-readable
+output; exit code 0 means pass, 1 a strong failure, 2 a state or configuration
+error. Mappings and details are in "Flow checks" below.
+
+Optional skills, when the situation calls for them:
+
+| Situation | Skill |
+| --- | --- |
+| Record a lesson, user setting or pitfall | `doc-kit-memory` |
+| Check code against the project rules | `doc-kit-check` |
+| Audit docs against the code | `doc-kit-audit` |
+| Turn a task into an implementation plan | `doc-kit-plan` |
+| Resume after an interruption | `doc-kit-resume` |
+| Triage lint findings | `doc-kit-triage` |
+| Sync Chinese/English assets | `doc-kit-i18n` |
+| Organize experience/progress memory | `doc-kit-organize` |
+| Release | `doc-kit-release` |
+
+After an interruption, run `/doc-kit-resume` before continuing; release after
+the task is closed, with `/doc-kit-release`.
+
 ## Turning it off
 
 Any one of these works:
