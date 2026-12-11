@@ -11,6 +11,7 @@ Docs root: `{{DOCS_ROOT}}`
 | Document | Description |
 | --- | --- |
 | [Overview Design](overview-design.md) | System architecture, module boundaries and key flows. |
+| [Requirements](requirements/index.md) | Requirement IDs, acceptance criteria and change log. |
 | [Experience](memory/experience.md) | Long-term lessons; read "User settings" first. |
 | [Progress](memory/progress.md) | Current task, plan and completed work. |
 | [Test Design](detailed-design/test-design/README.md) | Test layers, writing order and pass criteria. |

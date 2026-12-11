@@ -86,6 +86,8 @@ DEFAULT_CONFIG = {
 SKELETON_FILES = (
     "index.md",
     "概要设计.md",
+    "需求分析/index.md",
+    "需求分析/_模板_需求卡.md",
     "记忆/经验记忆.md",
     "记忆/进度记忆.md",
     "记忆/草稿本.md",
@@ -147,6 +149,12 @@ _ZH_PROFILE = {
     "pre_compact_text": DEFAULT_CONFIG["pre_compact_text"],
     # flow 检查用的路径与章节名（相对文档根）。任务目录与文件后缀随语言变化：
     # 中文 `任务列表/tasks/<N>.<名称>任务.md`，英文 `tasks/list/<N>.<name>-task.md`。
+    # 需求与测试用例是独立的文档类型：需求卡按 REQ 编号全局递增，用例按模块
+    # 一份存放在测试设计目录下；两者的路径都从剖面取，规则里不写死中文。
+    "requirement_dir": "需求分析",
+    "requirement_index": "需求分析/index.md",
+    "requirement_prefix": "REQ-",
+    "test_case_dir": "详细设计/测试设计/用例",
     "task_index": "任务列表/index.md",
     "task_dir": "任务列表/tasks",
     "task_suffix": "任务.md",
@@ -167,6 +175,8 @@ _EN_PROFILE = {
     "skeleton_files": (
         "index.md",
         "overview-design.md",
+        "requirements/index.md",
+        "requirements/_template_requirement.md",
         "memory/experience.md",
         "memory/progress.md",
         "memory/scratchpad.md",
@@ -217,6 +227,10 @@ _EN_PROFILE = {
     "context_keywords": ("context is running out", "context low", "compact soon"),
     "pre_compact_text": "Heads-up: the context is about to be compacted. "
                         "Write the current progress back to the progress memory first.",
+    "requirement_dir": "requirements",
+    "requirement_index": "requirements/index.md",
+    "requirement_prefix": "REQ-",
+    "test_case_dir": "detailed-design/test-design/cases",
     "task_index": "tasks/index.md",
     "task_dir": "tasks/list",
     "task_suffix": "-task.md",

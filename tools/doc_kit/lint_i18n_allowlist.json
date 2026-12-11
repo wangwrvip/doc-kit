@@ -426,6 +426,26 @@
       "file": "tools/doc_kit/doc_hooks.py",
       "value": "P=\"${CLAUDE_PROJECT_DIR}/tools/doc_kit/doc_hooks.py\"; [ -f \"$P\" ] || exit 0; V='import sys; sys.exit(sys.version_info[0] != 3)'; if python3 -c \"$V\" </dev/null >/dev/null 2>&1; then exec python3 \"$P\" <子命令>; elif python -c \"$V\" </dev/null >/dev/null 2>&1; then exec python \"$P\" <子命令>; elif py -3 -c \"$V\" </dev/null >/dev/null 2>&1; then exec py -3 \"$P\" <子命令>; fi; exit 0",
       "reason": "钩子命令模板里的技术占位符，不属于面向用户的文案"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "需求分析",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "需求分析/index.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "需求分析/_模板_需求卡.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "详细设计/测试设计/用例",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     }
   ]
 }
