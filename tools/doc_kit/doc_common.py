@@ -75,6 +75,9 @@ DEFAULT_CONFIG = {
         "test_paths": ["tests/**", "test/**", "**/test_*.py", "**/*_test.py"],
         "require_report": False,
         "strict": False,
+        # 追溯链检查的默认级别：warning 只提醒，error 影响退出码。
+        # --strict 仍会把全部 warning 升级为 error。
+        "trace_level": "warning",
     },
     "pre_compact_text": (
         "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；"

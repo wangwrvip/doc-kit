@@ -466,6 +466,19 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
                  messages.t("flow.hint.in_progress", language(config),
                             number=task["number"]))
 
+        # 4. 追溯链：登记表里写了的需求 / 设计 / 用例 / 审核 / 计划路径
+        #    必须真实存在。默认只提醒（trace_level=warning），配置成 error
+        #    或 --strict 时才影响退出码；空单元格在解析阶段已经变成空串。
+        if task.get("kind") == "registry":
+            trace_level = "error" if flow.get("trace_level") == "error" else "warning"
+            for key in _LINK_KEYS:
+                rel = (task.get("links") or {}).get(key) or ""
+                if not rel:
+                    continue
+                full = os.path.join(docs_root(root, config), *rel.split("/"))
+                _finding(findings, "trace-" + key, trace_level, os.path.isfile(full),
+                         rel, messages.t("flow.hint.trace_" + key, language(config)))
+
     # 改动路径：非 git 时下面几项降级
     changed = changed_paths(root, state.get("base_ref") if state else None)
     docs_rel = doc_common.to_posix(prof["docs_root"])

@@ -252,6 +252,39 @@ class TestRegistryTask(FlowCase):
         self.assertIn("需求分析/REQ-001-登录验证码.md", completed)
 
 
+class TestTraceCheck(FlowCase):
+    def test_missing_requirement_is_warning_by_default(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("trace-requirement", out)
+
+    def test_missing_requirement_is_error_when_configured(self):
+        self.make(files={"任务列表/index.md": REGISTRY},
+                  config={"flow": {"trace_level": "error"}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("trace-requirement", out)
+
+    def test_existing_requirement_passes(self):
+        self.make(files={"任务列表/index.md": REGISTRY,
+                         "需求分析/REQ-001-登录验证码.md": "# REQ-001\n"})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("trace-requirement", out)
+
+    def test_dash_cells_are_not_checked(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("trace-test_case", out)
+        self.assertNotIn("trace-review", out)
+
+
 class TestClose(FlowCase):
     def test_close_writes_completed_entry(self):
         self.make()
