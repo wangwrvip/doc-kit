@@ -103,7 +103,8 @@
 | 3 | 安装器、模板与预设（计划 3） | 已完成 | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
 | 4 | 七个 skills 与自举（计划 4） | 已完成 | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
 | 5 | 平台化增强 0.2.0~0.4.0 | 已完成 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
-| 6 | doc-kit v1.0 通用化发布 | 进行中（A1~A4 完成；A3 待首次 CI） | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
+| 6 | doc-kit v1.0 通用化发布 | 已完成 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
+| 7 | 产物流程检查（doc-kit flow） | 已完成 | [7.文档产物流程检查任务.md](tasks/7.文档产物流程检查任务.md) |
 
 ### 按模块
 
@@ -113,6 +114,7 @@
 | `tools/doc_kit/doc_hooks` | 钩子与进度守卫（计划 2） | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
 | `install.py`、`kit/**` | 安装器、模板与预设（计划 3） | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
 | `.claude/skills/**`、自举 | 七个 skills 与自举（计划 4） | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
+| `tools/doc_kit/doc_flow` | 产物流程检查（doc-kit flow） | [7.文档产物流程检查任务.md](tasks/7.文档产物流程检查任务.md) |
 | 打包、安装交互、doc-kit-init | 平台化增强 0.2.0~0.4.0 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
 | `doc_common`、`doc_lint`、`doc_hooks`、`kit/**` | doc-kit v1.0 通用化发布 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
 

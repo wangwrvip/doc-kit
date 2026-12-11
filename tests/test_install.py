@@ -1681,6 +1681,7 @@ TARGET_SNAPSHOT = [
     ".claude/skills/doc-kit-triage/SKILL.md",
     "tools/doc_kit/config.json",
     "tools/doc_kit/doc_common.py",
+    "tools/doc_kit/doc_flow.py",
     "tools/doc_kit/doc_hooks.py",
     "tools/doc_kit/doc_lint.py",
     "tools/doc_kit/doc_symbols.json",

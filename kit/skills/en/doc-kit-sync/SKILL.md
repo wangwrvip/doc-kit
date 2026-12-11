@@ -34,10 +34,13 @@ Do not use:
    | Convention changes such as comment template or build commands | `AGENTS.md` conventions section, `CLAUDE.md` project supplement section |
    | Reusable conclusion | Experience memory (merge using the `doc-kit-memory` format); information useful only this round goes into the scratchpad |
 
-4. **Rewrite "In progress"**: current task + files in focus; move it out when the task ends (write "(none)").
-5. **Add one entry at the top of "Completed"**: format in the "Progress status record" section of `AGENTS.md`; number = previous entry + 1, newest first, each entry at most 60 lines. If the task is not finished but a small stage is complete, still add an entry and update "In progress".
-6. **Self-check**: run `python3 tools/doc_kit/doc_lint.py` (full); when the `rules` in `tools/doc_kit/doc_symbols.json` are non-empty, also run `python3 tools/doc_kit/doc_symbols.py`. Fix errors you introduced.
-7. **Report**: which files were written, check results, and remaining decision items.
+4. **Check first when a flow state exists.** If `.doc-kit/flow.json` exists, run
+   `doc-kit flow check`; when a required artifact is missing (task index, module
+   change log, test records), fix the document instead of writing around it.
+5. **Rewrite "In progress"**: current task + files in focus; move it out when the task ends (write "(none)"). Prefer `doc-kit flow close` to finish a task: it checks the artifacts, writes a skeleton entry at the top of "Completed", and clears the state; then fill in the conclusion and verification.
+6. **Add one entry at the top of "Completed"** (when there is no flow state, or to record a small stage): format in the "Progress status record" section of `AGENTS.md`; number = previous entry + 1, newest first, each entry at most 60 lines.
+7. **Self-check**: run `python3 tools/doc_kit/doc_lint.py` (full); when the `rules` in `tools/doc_kit/doc_symbols.json` are non-empty, also run `python3 tools/doc_kit/doc_symbols.py`. Fix errors you introduced.
+8. **Report**: which files were written, check results, and remaining decision items.
 
 ## Common mistakes
 

@@ -152,7 +152,7 @@ Note: write to 'scratchpad.md' first, do not modify the file directly; verify th
 | `doc-kit-organize` | "Organize memory / memory organization / tidy up the memory" | A cleaned-up version of experience memory and progress memory (written back after user review) |
 | `doc-kit-check` | "Check the xxx code / check against rules / re-check / code review" | Code-review document + fixes after user confirmation + baseline written back |
 | `doc-kit-audit` | "Review the documentation / documentation review / do the design docs and code match" | Documentation review report |
-| `doc-kit-task` | "Create a task document / turn this requirement into a task"; "Record this issue / bug-fix record" | Task document or issue document + index registration + evidence copy |
+| `doc-kit-task` | "Create a task document / turn this requirement into a task"; "Record this issue / bug-fix record" | Task document or issue document + index registration + evidence copy + point "In progress" at this task at start |
 | `doc-kit-plan` | "Write an implementation plan / turn this task into a plan / import a plan / link the plan to the task" | Two-way links between task and plan, plus the index entry |
 | `doc-kit-resume` | "Resume work / pick up where we left off / where did we leave off" | Resume summary (current task, progress, conflicts, next step) |
 | `doc-kit-i18n` | "Update the English assets / sync English / bilingual sync" | Bilingual alignment report + English assets or message keys added |

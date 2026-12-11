@@ -111,7 +111,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | `doc-kit-organize` | 「整理记忆」「整理一下记忆」 | 经验记忆与进度记忆的整理稿（经用户核对后写回） |
 | `doc-kit-check` | 「检查一下某某代码」「按规则检查」「复检」 | 代码检查文档 + 用户确认后的修复 + 基线写回 |
 | `doc-kit-audit` | 「审核一下文档」「设计文档和代码对不对得上」 | 文档审核报告 |
-| `doc-kit-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 |
+| `doc-kit-task` | 「建个任务文档」「把这个问题记一下」 | 任务文档或错误修正记录 + 索引登记 + 证据副本 + 开工时切「正在执行」 |
 | `doc-kit-plan` | 「写实施计划」「把任务拆成计划」「导入计划」 | 任务 ↔ 实施计划的双向链接与索引登记 |
 | `doc-kit-resume` | 「恢复工作」「接着上次」「上次做到哪」 | 恢复摘要（当前任务、进度、冲突、建议下一步） |
 | `doc-kit-i18n` | 「改一下英文资产」「同步英文」「双语同步」 | 中英资产对齐报告 + 补齐的英文资产或消息键 |
@@ -159,6 +159,22 @@ python3 /path/to/doc-kit/install.py --target <项目>
 - 从 `.claude/settings.json` 与 `.claude/settings.local.json` 删除本套件的钩子条目；
 - 文档骨架、约定区正文、`CLAUDE.md` 项目补充区、进度记忆与经验记忆**一律保留**。
 
+## 流程检查（可选）
+
+任务开始与收尾时可以用 `doc-kit flow` 把「产物该不该补」交给脚本判断。它只查存在性、
+结构、编号、日期与路径映射，不判断内容质量；钩子仍然 fail-open，不阻断写入。
+
+```sh
+doc-kit flow start --task 4   # 记录任务起点，把「正在执行」切到任务 4
+doc-kit flow check            # 检查任务文档、索引、模块修改日志、测试记录等
+doc-kit flow close            # 检查通过后写「已执行」骨架并清除状态
+```
+
+模块映射写在 `tools/doc_kit/config.json` 的 `flow.modules`：
+`{"name": "计算", "paths": ["src/calc/**"], "design": "详细设计/计算/README.md"}`。
+`flow.test_paths` 决定「改过测试文件」的口径；`require_report` 把测试报告从提醒升级为
+错误；`strict` 把所有提醒升级为错误。没有模块映射、不是 git 仓库或缺配置时降级为提醒。
+
 ## 已知限制与未验证
 
 - **Windows 的允许 skip**。CI 在 `windows-latest` 上跑全量；以下用例带原因跳过，而不是修绿：需要管理员权限创建符号链接的用例、依赖 `umask` / 可执行位的用例、依赖 POSIX shell 的钩子用例、未安装 Git Bash 时的 shell form 行为。其余平台差异必须修绿。
@@ -170,6 +186,6 @@ python3 /path/to/doc-kit/install.py --target <项目>
 
 ## 开发这套件
 
-- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 571 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
+- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 585 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
 - 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-kit-sync`、`doc-kit-sync-temp`、`doc-kit-memory`、`doc-kit-organize`、`doc-kit-check`、`doc-kit-audit`、`doc-kit-task`、`doc-kit-task-problem`、`doc-kit-init`、`doc-kit-init-filled`。
 - 自举：套件目录自己就是第一个被安装的项目。在套件根执行 `python3 install.py --target .`，安装器识别出「目标 == 源」后跳过复制，只写自举产物；套件在自己的开发中就用这套流程，同时也验证安装器。

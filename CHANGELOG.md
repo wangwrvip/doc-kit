@@ -5,7 +5,18 @@
 
 ## [Unreleased]
 
-（暂无）
+### Added
+
+- `doc-kit flow start|check|close`：任务开始时记录起点并自动切换进度记忆的「正在执行」；
+  收尾时按映射表检查任务文档、索引、模块修改日志、测试设计、测试记录与测试报告，
+  通过后写入「已执行」骨架。只做确定性检查，不阻断写入。
+- `config.flow`：模块映射（`modules`）、测试路径（`test_paths`）、`require_report`
+  与 `strict`；默认不映射任何模块，老项目升级后不会多出错误。
+
+### Changed
+
+- `doc-kit-task` 的「开工交接」改为调用 `doc-kit flow start`；`doc-kit-sync` 增加
+  `doc-kit flow check` / `close` 的衔接：收尾优先用 flow close 检查并写「已执行」骨架。
 
 ## [1.0.1] - 2026-12-10
 

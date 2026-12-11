@@ -16,7 +16,7 @@ Use: turning a request into a task document; turning an issue into a bug-fix rec
 Do not use:
 
 - Checking code -> `doc-kit-check`.
-- Recording progress -> use `doc-kit-sync` at wrap-up.
+- Syncing progress fully (wrap-up, "Completed" entries) -> `doc-kit-sync`; this skill's start handoff only updates "In progress".
 
 ## Process
 
@@ -27,6 +27,12 @@ Do not use:
 3. Write the description, environment, plan, breakdown, file-level placement and development checklist, development order, definition of done and test plan; during implementation, backfill the implementation, changed files, self-test and task record; points that need a user decision go into the "Decision log".
 4. Register it in the "Task navigation" section of `tasks/index.md`.
 5. Put evidence in `tasks/res/<number>.<name>/`.
+6. **Start handoff.** If this task is what happens next, run
+   `doc-kit flow start --task <N>`: it records the task start
+   (`.doc-kit/flow.json`), points the progress memory's "In progress" at this
+   task, and exposes `doc-kit flow check` / `doc-kit flow close`. Whether to
+   start now is the user's call; when it is unclear that this is the current
+   task, ask first.
 
 ### Bug-fix record
 
@@ -50,4 +56,5 @@ After registering a new document, run `python3 tools/doc_kit/doc_lint.py` and fi
 ## What not to do
 
 - Do not make requirement decisions for the user.
+- Do not decide whether work starts now.
 - Do not touch code (a task document writes only the plan).

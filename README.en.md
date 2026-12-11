@@ -163,7 +163,7 @@ The 12 skills, one job each:
 | `doc-kit-organize` | "Organize memory" | Tidied memory files (written back after user review) |
 | `doc-kit-check` | "Check this code / check against the rules / re-check" | Code-check document, fixes after confirmation, baseline update |
 | `doc-kit-audit` | "Audit the documentation / do design docs match the code" | Documentation audit report |
-| `doc-kit-task` | "Create a task document / record this bug" | Task or bug-fix document, index entry, evidence copies |
+| `doc-kit-task` | "Create a task document / record this bug" | Task or bug-fix document, index entry, evidence copies, and "In progress" pointed at the task |
 | `doc-kit-plan` | "Write an implementation plan / turn this task into a plan / import a plan" | Two-way links between task and plan, plus the index entry |
 | `doc-kit-resume` | "Resume work / pick up where we left off / where did we leave off" | Resume summary: current task, progress, conflicts, next step |
 | `doc-kit-i18n` | "Update the English assets / sync English / bilingual sync" | Bilingual alignment report and the missing English assets or message keys |
@@ -228,6 +228,24 @@ Uninstall with `python3 install.py --target . --uninstall`:
 - always keeps document skeletons, the conventions body, the `CLAUDE.md`
   supplement, and the progress and experience memory files.
 
+## Flow checks (optional)
+
+`doc-kit flow` decides whether the documents that should exist actually do. It
+checks presence, structure, numbering, dates and path mappings only — never
+content quality — and the hooks stay fail-open.
+
+```sh
+doc-kit flow start --task 4   # record the task start, point "In progress" at task 4
+doc-kit flow check            # check task doc, index, module change log, test records...
+doc-kit flow close            # after checks pass, add a "Completed" skeleton and clear state
+```
+
+Module mappings live under `flow.modules` in `tools/doc_kit/config.json`:
+`{"name": "calc", "paths": ["src/calc/**"], "design": "detailed-design/calc/README.md"}`.
+`flow.test_paths` defines what counts as a test change; `require_report` turns the
+test report into an error; `strict` turns every warning into an error. Missing
+module mappings, a non-git project or absent configuration degrade to warnings.
+
 ## Known limitations
 
 - **Allowed Windows skips.** CI runs the full suite on Windows; the following
@@ -255,7 +273,7 @@ Uninstall with `python3 install.py --target . --uninstall`:
 
 ## Developing the kit
 
-- Run all tests: `python3 -m unittest discover -s tests` (571 tests, 2 skipped
+- Run all tests: `python3 -m unittest discover -s tests` (585 tests, 2 skipped
   on Linux). Single file: `python3 -m unittest tests.test_docs -v`.
 - Scenario harness: `python3 tests/skill_scenarios.py prepare <scenario>` builds
   a seeded project with the kit installed and prints the temp directory and a

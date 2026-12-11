@@ -68,6 +68,14 @@ DEFAULT_CONFIG = {
         "context_keywords": ["上下文不足", "上下文不够", "上下文快满", "上下文要溢出"],
     },
     "hooks": {"enabled": True},
+    # flow 段：doc-kit flow 的产物检查配置。默认不映射任何模块，老项目升级后
+    # 不会因为缺配置而多出错误；test_paths 决定「改过测试文件」的判定口径。
+    "flow": {
+        "modules": [],
+        "test_paths": ["tests/**", "test/**", "**/test_*.py", "**/*_test.py"],
+        "require_report": False,
+        "strict": False,
+    },
     "pre_compact_text": (
         "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；"
         "已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；"
@@ -137,6 +145,19 @@ _ZH_PROFILE = {
     "temp_keywords": tuple(DEFAULT_CONFIG["guard"]["temp_keywords"]),
     "context_keywords": tuple(DEFAULT_CONFIG["guard"]["context_keywords"]),
     "pre_compact_text": DEFAULT_CONFIG["pre_compact_text"],
+    # flow 检查用的路径与章节名（相对文档根）。任务目录与文件后缀随语言变化：
+    # 中文 `任务列表/tasks/<N>.<名称>任务.md`，英文 `tasks/list/<N>.<name>-task.md`。
+    "task_index": "任务列表/index.md",
+    "task_dir": "任务列表/tasks",
+    "task_suffix": "任务.md",
+    "task_headings": ("任务描述", "任务环境", "执行方案", "任务拆解", "完成定义", "测试方案"),
+    "module_change_log_title": "修改日志",
+    "test_design": "详细设计/测试设计/README.md",
+    "test_design_module_title": "模块索引",
+    "test_case_log": "测试记录/用例执行记录.md",
+    "test_log": "测试记录/测试日志.md",
+    "test_report": "测试记录/测试报告.md",
+    "test_report_section": "阶段报告",
 }
 
 # 英文语言剖面：路径与章节名逐字采用设计附录 A/B，关键词为附录冻结值。
@@ -196,6 +217,17 @@ _EN_PROFILE = {
     "context_keywords": ("context is running out", "context low", "compact soon"),
     "pre_compact_text": "Heads-up: the context is about to be compacted. "
                         "Write the current progress back to the progress memory first.",
+    "task_index": "tasks/index.md",
+    "task_dir": "tasks/list",
+    "task_suffix": "-task.md",
+    "task_headings": ("Description", "Environment", "Plan", "Breakdown", "Definition of done"),
+    "module_change_log_title": "Change log",
+    "test_design": "detailed-design/test-design/README.md",
+    "test_design_module_title": "Module index",
+    "test_case_log": "test-records/case-execution.md",
+    "test_log": "test-records/test-log.md",
+    "test_report": "test-records/report.md",
+    "test_report_section": "Phase reports",
 }
 
 # 语言代码 -> 剖面。profile() 只从这里取，不在函数里写分支。
@@ -287,7 +319,7 @@ def default_config(language: str = DEFAULT_LANGUAGE) -> dict:
 
     参数：language —— 语言代码，取 LANGUAGES 之一；默认 DEFAULT_LANGUAGE（zh）
     返回：dict，包含 version、language、docs_root、rules、limits、
-          memory_keywords、exclude、guard、hooks、pre_compact_text
+          memory_keywords、exclude、guard、hooks、flow、pre_compact_text
     抛出：ValueError —— language 不在 LANGUAGES 里
     """
     prof = profile(language)

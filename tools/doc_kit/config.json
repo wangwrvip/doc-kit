@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "language": "zh",
   "docs_root": "docs/开发文档",
   "rules": {},
   "limits": {

@@ -1,0 +1,245 @@
+"""`doc-kit flow` 的行为测试：start / check / close 与产物映射。"""
+import contextlib
+import io
+import json
+import os
+import sys
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kitpath  # noqa: E402
+
+import doc_common  # noqa: E402
+import doc_flow  # noqa: E402
+
+TASK = """# 任务 1：示例
+
+## 任务描述
+
+示例。
+
+## 任务环境
+
+- 运行环境：Python
+
+## 执行方案
+
+略。
+
+## 任务拆解
+
+| 子任务 | 内容 |
+| --- | --- |
+| 1.1 | 略 |
+
+## 完成定义（DoD）
+
+- 通过。
+
+## 测试方案
+
+- `python3 -m unittest`
+"""
+
+PROGRESS = """# 进度记忆
+
+## 正在执行
+
+（无）
+
+## 计划执行
+
+（无）
+
+## 已执行
+
+"""
+
+INDEX = """# 任务列表
+
+## 任务导航
+
+- [1.示例任务.md](tasks/1.示例任务.md)
+"""
+
+
+class FlowCase(unittest.TestCase):
+    def make(self, config=None, files=None, language="zh"):
+        default = {
+            "记忆/进度记忆.md": PROGRESS,
+            "任务列表/index.md": INDEX,
+            "任务列表/tasks/1.示例任务.md": TASK,
+        }
+        default.update(files or {})
+        cfg = {"language": language}
+        cfg.update(config or {})
+        self.root = kitpath.make_project(default, cfg, git=True)
+        self.addCleanup(__import__("shutil").rmtree, self.root, True)
+        kitpath.git("add", "-A", cwd=self.root)
+        kitpath.git("commit", "-qm", "init", cwd=self.root)
+        return self.root
+
+    def run_flow(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = doc_flow.main(list(args) + ["--target", self.root])
+        return code, out.getvalue(), err.getvalue()
+
+    def path(self, *parts):
+        return os.path.join(self.root, *parts)
+
+    def read(self, *parts):
+        with open(self.path(*parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def write(self, rel, text):
+        path = self.path(*rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+
+class TestStart(FlowCase):
+    def test_start_writes_state_and_in_progress(self):
+        self.make()
+        code, out, err = self.run_flow("start", "--task", "1")
+        self.assertEqual(code, 0, err)
+        state = json.loads(self.read(".doc-kit/flow.json"))
+        self.assertEqual((state["task"], state["task_doc"]),
+                         (1, "任务列表/tasks/1.示例任务.md"))
+        self.assertTrue(state["base_ref"])
+        progress = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertIn("当前任务：任务 1", progress)
+        self.assertIn("1.示例任务.md", progress)
+        self.assertIn("已开始任务 1", out)
+
+    def test_start_rejects_unknown_task(self):
+        self.make()
+        code, _, err = self.run_flow("start", "--task", "9")
+        self.assertEqual(code, 2)
+        self.assertIn("找不到编号为 9", err)
+
+    def test_english_paths(self):
+        self.make(language="en", files={
+            "memory/progress.md": "# Progress\n\n## In progress\n\n(none)\n\n## Planned\n\n(none)\n\n## Completed\n\n",
+            "tasks/index.md": "# Tasks\n\n## Task navigation\n\n- [1.demo-task.md](list/1.demo-task.md)\n",
+            "tasks/list/1.demo-task.md": (
+                "# Task 1: demo\n\n## Description\n\nx\n\n## Environment\n\nx\n\n"
+                "## Plan\n\nx\n\n## Breakdown\n\nx\n\n## Definition of done\n\nx\n"),
+        })
+        code, _, err = self.run_flow("start", "--task", "1")
+        self.assertEqual(code, 0, err)
+        progress = self.read("docs", "memory", "progress.md")
+        self.assertIn("Current task: Task 1", progress)
+
+
+class TestCheck(FlowCase):
+    def test_passes_on_complete_task(self):
+        self.make()
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("检查通过", out)
+
+    def test_missing_index_link_fails(self):
+        self.make(files={"任务列表/index.md": "# 任务列表\n\n## 任务导航\n\n- 空\n"})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("task-index", out)
+
+    def test_missing_required_heading_fails(self):
+        self.make(files={"任务列表/tasks/1.示例任务.md": "# 任务 1：示例\n\n## 任务描述\n"})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("task-headings", out)
+
+    def test_in_progress_cleared_fails(self):
+        self.make()
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.write("docs/开发文档/记忆/进度记忆.md", PROGRESS)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("progress-in-progress", out)
+
+    def test_module_design_and_change_log(self):
+        self.make(config={"flow": {"modules": [
+            {"name": "计算", "paths": ["src/calc/**"], "design": "详细设计/计算/README.md"}]}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.write("src/calc/add.py", "def add(a, b):\n    return a + b\n")
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("module-design:计算", out)
+
+        today = time.strftime("%Y-%m-%d")
+        self.write("docs/开发文档/详细设计/计算/README.md",
+                   "# 计算 模块详细设计\n\n## 修改日志\n\n| 日期 | 版本 | 说明 |\n"
+                   "| --- | --- | --- |\n| %s | 0.1 | 新增 |\n" % today)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("module-design:计算", out)
+
+    def test_case_log_required_after_test_change(self):
+        self.make()
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.write("tests/test_add.py", "def test_add():\n    assert True\n")
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("case-log", out)
+
+        today = time.strftime("%Y-%m-%d")
+        self.write("docs/开发文档/测试记录/用例执行记录.md",
+                   "# 用例执行记录\n\n| 用例编号 | 用例说明 | 执行日期 | 结论 | 备注 |\n"
+                   "| --- | --- | --- | --- | --- |\n| TC-1 | 加法 | %s | 通过 | |\n" % today)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+
+    def test_strict_turns_warnings_into_errors(self):
+        self.make()
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, _, _ = self.run_flow("check", "--strict")
+        self.assertEqual(code, 1)               # 没有模块映射 / 测试报告：提醒升级为错误
+
+    def test_json_output(self):
+        self.make()
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check", "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertTrue(any(item["id"] == "task-index" for item in data))
+
+
+class TestClose(FlowCase):
+    def test_close_writes_completed_entry(self):
+        self.make()
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("close")
+        self.assertEqual(code, 0, err)
+        progress = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertIn("## 已执行", progress)
+        self.assertIn("- 1（%s）" % time.strftime("%Y-%m-%d"), progress)
+        self.assertFalse(os.path.exists(self.path(".doc-kit/flow.json")))
+
+    def test_close_refuses_when_required_missing(self):
+        self.make(files={"任务列表/index.md": "# 任务列表\n\n## 任务导航\n\n- 空\n"})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, _, _ = self.run_flow("close")
+        self.assertEqual(code, 1)
+        self.assertTrue(os.path.exists(self.path(".doc-kit/flow.json")))
+        progress = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertNotIn("- 1（", progress)
+
+
+class TestDefaults(unittest.TestCase):
+    def test_flow_defaults_are_disabled_and_empty(self):
+        flow = doc_common.default_config()["flow"]
+        self.assertEqual(flow["modules"], [])
+        self.assertFalse(flow["require_report"])
+        self.assertFalse(flow["strict"])
+        self.assertIn("tests/**", flow["test_paths"])
+
+
+if __name__ == "__main__":
+    unittest.main()

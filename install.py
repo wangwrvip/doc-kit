@@ -3228,6 +3228,11 @@ def main(argv=None) -> int:
         return run_doctor(argv[1:])
     if argv and argv[0] == "status":
         return run_status(argv[1:])
+    if argv and argv[0] == "flow":
+        # 轻量流程子命令：任务开始 / 检查 / 收尾；实现在 doc_flow.py。
+        # 延迟导入，避免安装器在不需要时加载额外的模块。
+        import doc_flow
+        return doc_flow.main(argv[1:])
     args = parse_args(argv)
     language = args.language or doc_common.DEFAULT_LANGUAGE
     problem = check_python(language=language)

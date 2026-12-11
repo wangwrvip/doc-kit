@@ -3,6 +3,26 @@
   "description": "运行时字符串允许保留 CJK 的逐值清单；每条必须有理由，代码里不再出现时测试会要求删除。",
   "entries": [
     {
+      "file": "install.py",
+      "value": "<!-- TODO(doc-init) -->待填写",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
+      "file": "install.py",
+      "value": "@AGENTS.md\n\n> 上面一行把 `AGENTS.md` 的规则引进本文件；这个块由 doc-kit 维护，安装后不再改动。下面是这个项目自己的补充内容。\n",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
+      "file": "install.py",
+      "value": "{{文档根}}",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
+      "file": "install.py",
+      "value": "{{项目名}}",
+      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
+    },
+    {
       "file": "tools/doc_kit/doc_common.py",
       "value": "**/草稿本.md",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
@@ -84,12 +104,22 @@
     },
     {
       "file": "tools/doc_kit/doc_common.py",
+      "value": "任务.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
       "value": "任务列表/index.md",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
       "file": "tools/doc_kit/doc_common.py",
       "value": "任务列表/res/.gitkeep",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/tasks",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
@@ -104,12 +134,32 @@
     },
     {
       "file": "tools/doc_kit/doc_common.py",
+      "value": "任务拆解",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务描述",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务环境",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
       "value": "使用说明",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
       "file": "tools/doc_kit/doc_common.py",
       "value": "依据",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "修改日志",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
@@ -144,7 +194,17 @@
     },
     {
       "file": "tools/doc_kit/doc_common.py",
+      "value": "完成定义",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
       "value": "已执行",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "执行方案",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
@@ -154,7 +214,17 @@
     },
     {
       "file": "tools/doc_kit/doc_common.py",
+      "value": "模块索引",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
       "value": "正在执行",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试方案",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
@@ -288,6 +358,61 @@
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     },
     {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "阶段报告",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "(?:任务|Task)\\s*%d\\b",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "- %d（%s）**%s**\n  **结论**：（待补充）\n  **验证**：（待补充）\n",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "^(?:任务|Task)\\s*\\d+\\s*[：:]\\s*",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "任务开始 / 检查 / 收尾",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "任务编号；默认取最大编号",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "把提醒升级为错误（也可在 config.flow.strict 打开）",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "按映射表检查产物",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "检查通过后写「已执行」并清除状态",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "记录当前任务并重写「正在执行」",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "项目根，默认当前目录",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
       "file": "tools/doc_kit/doc_hooks.py",
       "value": "<子命令>",
       "reason": "钩子命令模板里的技术占位符，不属于面向用户的文案"
@@ -296,26 +421,6 @@
       "file": "tools/doc_kit/doc_hooks.py",
       "value": "P=\"${CLAUDE_PROJECT_DIR}/tools/doc_kit/doc_hooks.py\"; [ -f \"$P\" ] || exit 0; V='import sys; sys.exit(sys.version_info[0] != 3)'; if python3 -c \"$V\" </dev/null >/dev/null 2>&1; then exec python3 \"$P\" <子命令>; elif python -c \"$V\" </dev/null >/dev/null 2>&1; then exec python \"$P\" <子命令>; elif py -3 -c \"$V\" </dev/null >/dev/null 2>&1; then exec py -3 \"$P\" <子命令>; fi; exit 0",
       "reason": "钩子命令模板里的技术占位符，不属于面向用户的文案"
-    },
-    {
-      "file": "install.py",
-      "value": "<!-- TODO(doc-init) -->待填写",
-      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
-    },
-    {
-      "file": "install.py",
-      "value": "@AGENTS.md\n\n> 上面一行把 `AGENTS.md` 的规则引进本文件；这个块由 doc-kit 维护，安装后不再改动。下面是这个项目自己的补充内容。\n",
-      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
-    },
-    {
-      "file": "install.py",
-      "value": "{{文档根}}",
-      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
-    },
-    {
-      "file": "install.py",
-      "value": "{{项目名}}",
-      "reason": "中文资产正文、中文待填写占位与中文模板占位符"
     }
   ]
 }

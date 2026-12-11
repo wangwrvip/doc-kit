@@ -19,15 +19,16 @@
     ".claude/skills/doc-kit-plan/SKILL.md": "f9aa1b19fb339b21118deca47aa2e3de1fdb237fc182cf53e79e86906bffc17a",
     ".claude/skills/doc-kit-release/SKILL.md": "2c9d97a840ca2e2a122c6a3c2953378466da5cc4f5d8f088289f3ef61f21ddcd",
     ".claude/skills/doc-kit-resume/SKILL.md": "ea1e54ba0e2a3f74a003c9fd063a2dc2ae475d22a09b82f0f21dcb83e6a9974a",
-    ".claude/skills/doc-kit-sync/SKILL.md": "39c2fbb6f6feba6a3ef60c35543a48e3feba4576de25aee31ee1a54e0783581c",
-    ".claude/skills/doc-kit-task/SKILL.md": "1317f0d6c0018e5ef1d34a26f72bad8fdabf65fe6e92711a9ca37d72cf14cb4a",
+    ".claude/skills/doc-kit-sync/SKILL.md": "5227e4095e7a89a4551c65ef985eda9eacd2d9ac7df29a4f2fa16c9b4e5fd2b8",
+    ".claude/skills/doc-kit-task/SKILL.md": "9fe31193d2223f76d53cd8f12a722dbe6826a0c8aeff6241f329770f41456397",
     ".claude/skills/doc-kit-triage/SKILL.md": "bffdd1c1f5ef21adcb23279a4fd77ab4a247fc389ba0190254726926fb78f647",
-    "tools/doc_kit/config.json": "aaab0855181ba5b8b1732bce4e46687670775c33f7a76398c31a0a141535d399",
-    "tools/doc_kit/doc_common.py": "874177988db422c2ac233dfb3fb06fe8248720dbbac8594ab6e8f6c450af9fa7",
+    "tools/doc_kit/config.json": "92add76c034ea6681a48954dceaf28bf43899891c682f9f11128ee46fb47c5b0",
+    "tools/doc_kit/doc_common.py": "a31f36a589c5d911808208ec2b83d278e3b525553b75b898e36342c7ca6fd42f",
+    "tools/doc_kit/doc_flow.py": "f8eaae92212690f4d7e57fed4a390c7cba458fcbc48925277a9782be92840f2a",
     "tools/doc_kit/doc_hooks.py": "e04a414314ab6c150e7f76a52106e6f8b139a36b392dfaf8d72879c90bcb0af4",
     "tools/doc_kit/doc_lint.py": "fd6dae0c5175ecb0cbd22aaedd12b05cb91219f1a1a201792b66019be6f8f561",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
     "tools/doc_kit/doc_symbols.py": "01c1cf3fec633f820b3cb0b7dcfb5a32e055bb59e2e79d622390113034d1cfc6",
-    "tools/doc_kit/messages.py": "641d0d44bd9114a64dc9ff0166bfbb6e9bd1baf378de5949fce0b4147d2921b3"
+    "tools/doc_kit/messages.py": "02ae0bafadeddd4a711897f00236dcbf3c39c9d6a6a50cba4539e66f10ee550d"
   }
 }
