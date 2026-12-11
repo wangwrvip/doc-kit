@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import re
 import sys
 import time
@@ -113,13 +114,131 @@ def clear_state(root: str) -> None:
 # 任务发现与进度记忆
 # ---------------------------------------------------------------------------
 
-def discover_task(root: str, config: dict, number=None):
-    """在任务目录里找任务文档，返回 dict 或 None。
+# 追溯链用到的 link 键；顺序固定，输出与检查都按这个顺序。
+_LINK_KEYS = ("requirement", "design", "test_case", "review", "plan")
 
-    不给 number 时取编号最大的一个（新任务通常是最大的编号）；给 number 时
-    必须精确命中，找不到返回 None。文件名遵循语言剖面：中文
-    `<N>.<名称>任务.md`，英文 `<N>.<name>-task.md`。
+_LINK_KIND_KEYS = {
+    "requirement": "flow.progress.kind.requirement",
+    "design": "flow.progress.kind.design",
+    "test_case": "flow.progress.kind.test_case",
+    "review": "flow.progress.kind.review",
+    "plan": "flow.progress.kind.plan",
+}
+
+
+def _cells(line: str) -> list:
+    """把一行 Markdown 表格拆成单元格；去掉首尾的 `|` 与每格空白。"""
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def _separator_row(line: str) -> bool:
+    """判断一行是否是 Markdown 表格的分隔线（只含 -、: 与空格）。"""
+    cells = _cells(line)
+    return bool(cells) and all(set(cell) <= set("-: ") for cell in cells)
+
+
+def _registry_rows(text: str, number_header: str, title_header: str):
+    """解析任务导航表，返回 [(表头, 数据行), ...]。
+
+    只认表头同时含编号列与标题列的表格；表头行是 `|` 开头、下一行是分隔线
+    的那一行。列名由语言剖面给出，避免在规则里写死中文。多个表按出现顺序
+    返回，数据行跳过表头与分隔线。
     """
+    lines = (text or "").splitlines()
+    rows = []
+    index = 0
+    while index + 1 < len(lines):
+        header = lines[index].strip()
+        if header.startswith("|") and _separator_row(lines[index + 1]):
+            headers = _cells(header)
+            if {number_header, title_header} <= set(headers):
+                index += 2
+                while index < len(lines) and lines[index].strip().startswith("|"):
+                    if not _separator_row(lines[index]):
+                        rows.append((headers, _cells(lines[index])))
+                    index += 1
+                continue
+        index += 1
+    return rows
+
+
+def _task_number(value: str):
+    """从编号单元格取整数：接受 `TASK-001`、`TASK-1`、`1`；取不到返回 None。"""
+    match = re.search(r"(?i)(?:TASK[-\s]*)?0*(\d+)\s*$", (value or "").strip())
+    return int(match.group(1)) if match else None
+
+
+def _cell_target(cell: str, base_rel: str, empty_cells) -> str:
+    """把关联单元格归一成相对文档根的路径。
+
+    支持 `[文字](路径)` 与反引号 / 纯文本路径；`./`、`../` 按登记表所在目录
+    解析，其他路径按文档根解析。空、`—`、`无`、`TBD` 与外链返回空串。
+    `empty_cells` 由语言剖面给出，兼容中文的「无」与英文的 none。
+    """
+    cell = (cell or "").strip()
+    if not cell:
+        return ""
+    match = re.search(r"\]\(\s*([^)]+?)\s*\)", cell)
+    target = match.group(1) if match else cell
+    target = target.strip().strip("`").strip()
+    if target.lower() in empty_cells:
+        return ""
+    if re.match(r"(?i)^(?:[a-z][a-z0-9+.-]*://|mailto:)", target) or target.startswith("#"):
+        return ""
+    if target.startswith("/"):
+        return posixpath.normpath(target.lstrip("/"))
+    if target.startswith("./") or target.startswith("../"):
+        return posixpath.normpath(posixpath.join(posixpath.dirname(base_rel), target))
+    return posixpath.normpath(target)
+
+
+def _task_from_registry(root: str, config: dict, number=None):
+    """从任务导航表取任务；没有登记表或没有命中返回 None。"""
+    prof = doc_common.profile(language(config))
+    rel = prof["task_index"]
+    path = os.path.join(docs_root(root, config), *rel.split("/"))
+    headers_to_keys = {header: key for key, header in prof["task_registry_headers"].items()}
+    empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
+    candidates = {}
+    for headers, cells in _registry_rows(
+            read_text(path) or "",
+            prof["task_registry_headers"]["number"],
+            prof["task_registry_headers"]["title"]):
+        values = {}
+        for header, cell in zip(headers, cells):
+            key = headers_to_keys.get(header)
+            if key:
+                values[key] = cell
+        task_number = _task_number(values.get("number", ""))
+        title = values.get("title", "").strip()
+        if task_number is None or not title:
+            continue
+        candidates[task_number] = values
+    if not candidates:
+        return None
+    chosen = int(number) if number is not None else max(candidates)
+    if chosen not in candidates:
+        return None
+    values = candidates[chosen]
+    links = {key: _cell_target(values.get(key, ""), rel, empty_cells)
+             for key in _LINK_KEYS}
+    return {"number": chosen, "name": values["title"].strip(),
+            "file": "TASK-%03d" % chosen, "rel": rel, "path": path,
+            "kind": "registry", "links": links}
+
+
+def discover_task(root: str, config: dict, number=None):
+    """找当前任务：先查任务导航表，找不到再回落旧的任务文档。
+
+    登记表命中时返回 `kind="registry"`，任务事实在 `任务列表/index.md`，
+    `links` 带需求 / 设计 / 用例 / 审核 / 计划路径；旧任务文档返回
+    `kind="legacy"`，保持原有行为。不给 number 时取编号最大的一个；给了
+    number 必须精确命中，找不到返回 None。
+    """
+    task = _task_from_registry(root, config, number)
+    if task is not None:
+        return task
+
     prof = doc_common.profile(language(config))
     directory = os.path.join(docs_root(root, config), *prof["task_dir"].split("/"))
     suffix = prof["task_suffix"]
@@ -146,7 +265,8 @@ def discover_task(root: str, config: dict, number=None):
     name, title = found[chosen]
     rel = prof["task_dir"] + "/" + name
     return {"number": chosen, "name": title, "file": name, "rel": rel,
-            "path": os.path.join(directory, name)}
+            "path": os.path.join(directory, name), "kind": "legacy",
+            "links": {key: "" for key in _LINK_KEYS}}
 
 
 def task_title(task: dict, text: str) -> str:
@@ -288,9 +408,12 @@ def _has_date_since(text: str, start_date: str) -> bool:
 
 
 def _mentions_task(text: str, task) -> bool:
+    """正文是否指向该任务：任务 N、Task N 或 TASK-00N，或直接出现任务名称。"""
     if not task:
         return False
-    return bool(re.search(r"(?:任务|Task)\s*%d\b" % task["number"], text or "")) \
+    number = task["number"]
+    return bool(re.search(r"(?:任务|Task)\s*%d\b" % number, text or "")) \
+        or bool(re.search(r"(?i)\bTASK[-\s]*0*%d\b" % number, text or "")) \
         or task["name"] in (text or "")
 
 
@@ -310,27 +433,29 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
     findings = []
     task_text = read_text(task["path"]) if task else None
 
-    # 1. 任务文档存在与必需标题
+    # 1. 任务存在：旧任务文档查标题与索引登记；登记表任务没有任务文档，
+    #    只查「正在执行」是否指向它（追溯链由后面的 trace-* 检查负责）。
     if task is None:
         findings.append({"id": "task-document", "level": "error", "status": "fail",
                          "path": "", "hint": messages.t("flow.hint.task_missing",
                                                         language(config))})
     else:
-        headings = [h.strip() for h in _H2_RE.findall(task_text or "")]
-        # 模板标题可能带后缀（如「完成定义（DoD）」），用包含匹配避免把
-        # 项目的正常写法判成缺标题。
-        missing = [h for h in prof["task_headings"]
-                   if not any(h in heading for heading in headings)]
-        _finding(findings, "task-headings", "error", not missing, task["rel"],
-                 messages.t("flow.hint.headings", language(config),
-                            missing="、".join(missing)))
+        if task.get("kind") != "registry":
+            headings = [h.strip() for h in _H2_RE.findall(task_text or "")]
+            # 模板标题可能带后缀（如「完成定义（DoD）」），用包含匹配避免把
+            # 项目的正常写法判成缺标题。
+            missing = [h for h in prof["task_headings"]
+                       if not any(h in heading for heading in headings)]
+            _finding(findings, "task-headings", "error", not missing, task["rel"],
+                     messages.t("flow.hint.headings", language(config),
+                                missing="、".join(missing)))
 
-        # 2. 索引登记：索引文件里出现任务文档文件名即算登记
-        index_path = os.path.join(docs_root(root, config),
-                                  *prof["task_index"].split("/"))
-        index_text = read_text(index_path) or ""
-        _finding(findings, "task-index", "error", task["file"] in index_text,
-                 prof["task_index"], messages.t("flow.hint.index", language(config)))
+            # 2. 索引登记：索引文件里出现任务文档文件名即算登记
+            index_path = os.path.join(docs_root(root, config),
+                                      *prof["task_index"].split("/"))
+            index_text = read_text(index_path) or ""
+            _finding(findings, "task-index", "error", task["file"] in index_text,
+                     prof["task_index"], messages.t("flow.hint.index", language(config)))
 
         # 3. 进度记忆「正在执行」指向本任务
         progress = read_text(progress_path(root, config)) or ""
@@ -440,12 +565,37 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
 # 三个子命令
 # ---------------------------------------------------------------------------
 
+def _link_parts(task, language_code: str) -> list:
+    """把任务关联路径渲染成「需求 `路径`」这样的片段列表，按固定顺序。"""
+    links = (task or {}).get("links") or {}
+    parts = []
+    for key in _LINK_KEYS:
+        path = links.get(key) or ""
+        if path:
+            parts.append(messages.t(
+                "flow.progress.link_item", language_code,
+                kind=messages.t(_LINK_KIND_KEYS[key], language_code), path=path))
+    return parts
+
+
 def _in_progress_body(task: dict, language_code: str) -> str:
-    line = messages.t("flow.progress.line", language_code,
-                      number=task["number"], name=task["name"], path=task["rel"])
+    """生成「正在执行」正文：当前任务、关联路径、关注文件、待决策。"""
+    if task.get("kind") == "registry":
+        line = messages.t("flow.progress.line_registry", language_code,
+                          number=task["number"], name=task["name"], path=task["rel"])
+    else:
+        line = messages.t("flow.progress.line", language_code,
+                          number=task["number"], name=task["name"], path=task["rel"])
+    parts = _link_parts(task, language_code)
+    if parts:
+        links_line = messages.t("flow.progress.links", language_code,
+                                links=messages.t("flow.progress.link_sep",
+                                                 language_code).join(parts))
+    else:
+        links_line = messages.t("flow.progress.no_links", language_code)
     files = messages.t("flow.progress.files", language_code)
     decisions = messages.t("flow.progress.decisions", language_code)
-    return "\n".join([line, files, decisions])
+    return "\n".join([line, links_line, files, decisions])
 
 
 def cmd_start(args) -> int:
@@ -462,7 +612,8 @@ def cmd_start(args) -> int:
         print(messages.t("flow.err.no_task", lang, number=args.task), file=sys.stderr)
         return 2
     text = read_text(task["path"]) or ""
-    title = task_title(task, text)
+    # 登记表任务的标题直接来自表格；旧任务文档才从 H1 取。
+    title = task["name"] if task.get("kind") == "registry" else task_title(task, text)
     code, out, _err = git_output(root, "rev-parse", "HEAD")
     base_ref = out.strip() if code == 0 and out.strip() else None
     state = {
@@ -481,7 +632,9 @@ def cmd_start(args) -> int:
                                     doc_common.profile(lang)["progress_chapters"][0],
                                     _in_progress_body({"number": task["number"],
                                                        "name": title,
-                                                       "rel": task["rel"]}, lang)):
+                                                       "rel": task["rel"],
+                                                       "kind": task.get("kind", "legacy"),
+                                                       "links": task.get("links") or {}}, lang)):
         print(messages.t("flow.err.no_progress", lang,
                          path=doc_common.profile(lang)["memory_progress"]),
               file=sys.stderr)
@@ -571,14 +724,21 @@ def cmd_close(args) -> int:
     task_number = state.get("task")
     date = time.strftime("%Y-%m-%d")
     number = next_progress_number(root, config)
+    registry = bool(task and task.get("kind") == "registry")
     if lang == "en":
-        full_title = "Task %d: %s" % (task_number, title)
+        full_title = ("TASK-%03d: %s" % (task_number, title)) if registry \
+            else ("Task %d: %s" % (task_number, title))
         entry = "- %d (%s) **%s**\n  **Conclusion**: (to be filled)\n  **Verification**: (to be filled)\n" % (
             number, date, full_title)
     else:
-        full_title = "任务 %d：%s" % (task_number, title)
+        full_title = ("TASK-%03d：%s" % (task_number, title)) if registry \
+            else ("任务 %d：%s" % (task_number, title))
         entry = "- %d（%s）**%s**\n  **结论**：（待补充）\n  **验证**：（待补充）\n" % (
             number, date, full_title)
+    parts = _link_parts(task or {}, lang)
+    if parts:
+        entry += messages.t("flow.progress.entry_links", lang,
+                            links=messages.t("flow.progress.link_sep", lang).join(parts))
     if not insert_progress_entry(root, config, entry):
         print(messages.t("flow.err.no_progress", lang,
                          path=doc_common.profile(lang)["memory_progress"]),

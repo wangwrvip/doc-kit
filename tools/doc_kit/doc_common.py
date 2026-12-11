@@ -156,6 +156,14 @@ _ZH_PROFILE = {
     "requirement_index": "需求分析/index.md",
     "requirement_prefix": "REQ-",
     "test_case_dir": "详细设计/测试设计/用例",
+    # 任务导航表的表头与「没有关联」的写法。flow 解析登记表时按这里的
+    # 语义键取列名，不在规则里写死中文；英文项目用英文表头。
+    "task_registry_headers": {
+        "number": "编号", "title": "标题", "requirement": "需求",
+        "design": "设计", "test_case": "用例", "review": "审核",
+        "module": "模块", "status": "状态", "plan": "文档",
+    },
+    "empty_link_cells": ("", "-", "—", "–", "无", "none", "n/a", "tbd"),
     "task_index": "任务列表/index.md",
     "task_dir": "任务列表/tasks",
     "task_suffix": "任务.md",
@@ -233,6 +241,12 @@ _EN_PROFILE = {
     "requirement_index": "requirements/index.md",
     "requirement_prefix": "REQ-",
     "test_case_dir": "detailed-design/test-design/cases",
+    "task_registry_headers": {
+        "number": "ID", "title": "Title", "requirement": "Requirement",
+        "design": "Design", "test_case": "Test case", "review": "Review",
+        "module": "Module", "status": "Status", "plan": "Document",
+    },
+    "empty_link_cells": ("", "-", "—", "–", "none", "n/a", "tbd"),
     "task_index": "tasks/index.md",
     "task_dir": "tasks/list",
     "task_suffix": "-task.md",

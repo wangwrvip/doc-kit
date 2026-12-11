@@ -451,6 +451,56 @@
       "file": "tools/doc_kit/doc_common.py",
       "value": "详细设计/测试设计/用例/_模板_模块用例.md",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "编号",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "标题",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "需求",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "设计",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "用例",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "审核",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "模块",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "状态",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "文档",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "无",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
     }
   ]
 }

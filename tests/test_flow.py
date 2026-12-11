@@ -211,6 +211,47 @@ class TestCheck(FlowCase):
         self.assertTrue(any(item["id"] == "task-index" for item in data))
 
 
+REGISTRY = """# 任务列表
+
+## 任务导航
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 登录验证码 | [REQ-001](../需求分析/REQ-001-登录验证码.md) | [设计](../详细设计/auth/README.md) | — | — | auth | 进行中 | — |
+"""
+
+
+class TestRegistryTask(FlowCase):
+    def test_discover_registry_task(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["kind"], task["name"]), ("registry", "登录验证码"))
+        self.assertEqual(task["links"]["requirement"], "需求分析/REQ-001-登录验证码.md")
+        self.assertEqual(task["links"]["design"], "详细设计/auth/README.md")
+        self.assertEqual(task["links"]["test_case"], "")
+
+    def test_start_writes_links_into_in_progress(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        progress = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertIn("TASK-001", progress)
+        self.assertIn("需求分析/REQ-001-登录验证码.md", progress)
+
+    def test_start_falls_back_to_legacy_task_document(self):
+        self.make(files={"任务列表/index.md": "# 任务列表\n"})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual(task["kind"], "legacy")
+
+    def test_close_writes_links_into_completed_entry(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.assertEqual(self.run_flow("close")[0], 0)
+        text = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        completed = text.split("## 已执行", 1)[1]
+        self.assertIn("TASK-001", completed)
+        self.assertIn("需求分析/REQ-001-登录验证码.md", completed)
+
+
 class TestClose(FlowCase):
     def test_close_writes_completed_entry(self):
         self.make()
