@@ -920,6 +920,9 @@ MESSAGES = {
         "zh": "[doc-kit] 用户设定：%(memory)s「%(chapter)s」；当前任务：%(task)s",
         "en": "[doc-kit] User settings: %(memory)s \"%(chapter)s\"; current task: %(task)s"},
     "hooks.session_start.no_task": {"zh": "见进度记忆", "en": "see the progress memory"},
+    "hooks.session_start.experience": {
+        "zh": "[doc-kit] 经验：先读「%(first)s」，再深入「%(deep)s」（见 %(path)s）",
+        "en": "[doc-kit] Experience: read \"%(first)s\" first, then \"%(deep)s\" (see %(path)s)"},
     "hooks.temp_reminder": {
         "zh": "[doc-kit] 本轮按临时任务处理：不更新进度记忆",
         "en": "[doc-kit] This turn is treated as a temporary task: the progress memory is not updated"},

@@ -1046,15 +1046,96 @@ def _task_doc_from_text(text: str) -> Optional[str]:
     return match.group(0) if match else None
 
 
+def _matches_trigger(cell: str, text: str) -> bool:
+    """判断路由表的场景词是否与正文相关（确定性匹配，不做语义推断）。
+
+    先按标点把场景词拆成短语：短语整体出现即命中。中文短语再按相邻两字
+    切片（「登录鉴权」→ 登录 / 录鉴 / 鉴权），任一片段出现即命中，用来覆盖
+    「登录鉴权」对上「登录验证码」这类部分重合；英文按非字母数字拆词，
+    长度至少 3 的词出现即命中。只用于注入提示，不参与任何门禁判断。
+    """
+    text = text or ""
+    for phrase in re.split(r"[、,，;；/]", cell or ""):
+        phrase = phrase.strip()
+        if not phrase:
+            continue
+        if phrase in text:
+            return True
+        if re.search(r"[\u4e00-\u9fff]", phrase):
+            chars = [ch for ch in phrase if not ch.isspace()]
+            for index in range(len(chars) - 1):
+                if "".join(chars[index:index + 2]) in text:
+                    return True
+        else:
+            for word in re.split(r"[^A-Za-z0-9_]+", phrase):
+                if len(word) >= 3 and word.lower() in text.lower():
+                    return True
+    return False
+
+
+def _experience_pointer(project_root: str, config: dict, active_text: str):
+    """从经验记忆的主题路由表里找与当前任务相关的章节，返回一行指针。
+
+    路由表第一列是「你正在做 / 遇到」的场景词，按 `、` / `,` / `;` / `/`
+    拆分；任一关键词出现在 `active_text` 里即命中。命中后收集「先读」与
+    「再深入」两列并去重。读不到经验记忆、没有路由表或没有命中时返回 None，
+    调用方据此不插入任何行，保持旧输出不变。
+
+    参数：project_root —— 项目根目录
+    参数：config       —— 完整配置
+    参数：active_text  —— 进度记忆「正在执行」的正文
+    返回：str | None，一行指针；无命中时为 None
+    """
+    text = doc_common.read_text(memory_path(project_root, config))
+    if not text:
+        return None
+    profile = doc_common.profile(doc_common.language_of(config))
+    # 真实标题常带括号说明（「主题路由表（按场景跳转）」），用前缀查找。
+    found = doc_lint._find_chapter(text, profile["routing_title"])
+    if found is None:
+        return None
+    body = found[2]
+    # 把路由表按空行 / 非表格行切成多个表格块；每块的第一行是表头，跳过。
+    tables, block = [], []
+    for line in text.split("\n")[body[0] - 1:body[1]]:
+        if line.strip().startswith("|"):
+            block.append(line)
+        elif block:
+            tables.append(block)
+            block = []
+    if block:
+        tables.append(block)
+
+    firsts, deeps = [], []
+    for table in tables:
+        for line in table[1:]:                    # 第一行是表头
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if len(cells) < 3 or all(set(cell) <= set("-: ") for cell in cells):
+                continue
+            if not _matches_trigger(cells[0], active_text):
+                continue
+            for value, bucket in ((cells[1], firsts), (cells[2], deeps)):
+                if value and value not in bucket:
+                    bucket.append(value)
+    if not firsts and not deeps:
+        return None
+    language = doc_common.language_of(config)
+    sep = "、" if language == "zh" else ", "
+    return messages.t("hooks.session_start.experience", language,
+                      first=sep.join(firsts) or "—",
+                      deep=sep.join(deeps) or "—",
+                      path=relative(project_root, memory_path(project_root, config)))
+
+
 def _session_start(project_root: str, config: dict) -> tuple:
     """session-start：注入「恢复工作时先读进度记忆」的提示与「正在执行」摘要。
 
-    第一行固定是提示加进度记忆的相对路径；其后是进度记忆「正在执行」一章的
-    正文行。正文按 `SESSION_MAX_LINES` / `SESSION_MAX_LINE_CHARS` /
-    `SESSION_MAX_TOTAL_CHARS` 截取：跳过开头的空行，每行截到 200 个字符，
-    最多 20 行，累计长度（含行间换行）不超过 1200 个字符。进度记忆不存在、
-    读不出来、没有「正在执行」一章，或这一章没有非空行时，只输出第一行。
-    输出以换行结尾。
+    第一行固定是提示加进度记忆的相对路径；第二行是指针（用户设定 / 当前
+    任务）；其后是经验指针与「正在执行」正文。正文按 `SESSION_MAX_LINES` /
+    `SESSION_MAX_LINE_CHARS` / `SESSION_MAX_TOTAL_CHARS` 截取：跳过开头的
+    空行，每行截到 200 个字符，最多 20 行，累计长度（含行间换行与经验指针）
+    不超过 1200 个字符。进度记忆不存在、读不出来、没有「正在执行」一章，或
+    这一章没有非空行时，只输出第一行。输出以换行结尾。
 
     参数：project_root —— 项目根目录
     参数：config       —— 完整配置
@@ -1069,33 +1150,43 @@ def _session_start(project_root: str, config: dict) -> tuple:
                         path=relative(project_root, path))]
     # 第二行是固定指针：用户设定在哪、当前任务文档在哪。任务文档从「正在执行」
     # 正文里的 tasks/*.md 路径提取；提取不到时指向进度记忆本身。
-    text_for_task = doc_common.read_text(path)
-    task = _task_doc_from_text(text_for_task) if text_for_task else None
+    text = doc_common.read_text(path)
+    task = _task_doc_from_text(text) if text else None
     lines.append(messages.t(
         "hooks.session_start.pointer", language,
         memory=relative(project_root, memory_path(project_root, config)),
         chapter=profile["experience_chapters"][3],
         task=task or messages.t("hooks.session_start.no_task", language)))
-    text = doc_common.read_text(path)
-    if text is not None:
-        body = doc_lint.section_body(text, active_title)
-        if body is not None:
-            all_lines = text.split("\n")
-            selected = []      # 已选中的正文行（已截断）
-            total = 0          # 选中正文的累计长度（含行间换行）
-            started = False    # 是否已经遇到第一个非空行
-            for line in all_lines[body[0] - 1:body[1]]:
-                if not started:
-                    if not line.strip():   # 开头的空行（含只有空白的行）跳过
-                        continue
-                    started = True
-                line = line[:SESSION_MAX_LINE_CHARS]
-                addition = len(line) + (1 if selected else 0)
-                if len(selected) >= SESSION_MAX_LINES or total + addition > SESSION_MAX_TOTAL_CHARS:
-                    break
-                selected.append(line)
-                total += addition
-            lines.extend(selected)
+
+    body = doc_lint.section_body(text, active_title) if text is not None else None
+    active_text = ""
+    all_lines = []
+    if body is not None:
+        all_lines = text.split("\n")
+        active_text = "\n".join(all_lines[body[0] - 1:body[1]])
+    # 经验指针：按主题路由表匹配当前任务；没有命中就不插入，旧输出保持不变。
+    experience = _experience_pointer(project_root, config, active_text) if active_text else None
+    if experience:
+        experience = experience[:SESSION_MAX_LINE_CHARS]
+        lines.append(experience)
+
+    if body is not None:
+        selected = []      # 已选中的正文行（已截断）
+        # 累计长度包含经验指针；selected 为空时，经验指针后要算一个换行。
+        total = len(experience) if experience else 0
+        started = False    # 是否已经遇到第一个非空行
+        for line in all_lines[body[0] - 1:body[1]]:
+            if not started:
+                if not line.strip():   # 开头的空行（含只有空白的行）跳过
+                    continue
+                started = True
+            line = line[:SESSION_MAX_LINE_CHARS]
+            addition = len(line) + (1 if (selected or experience) else 0)
+            if len(selected) >= SESSION_MAX_LINES or total + addition > SESSION_MAX_TOTAL_CHARS:
+                break
+            selected.append(line)
+            total += addition
+        lines.extend(selected)
     return (0, "\n".join(lines) + "\n", "")
 
 
