@@ -1,5 +1,5 @@
 {
-  "kit_version": "1.0.1",
+  "kit_version": "1.1.0",
   "installed_at": "2026-12-10T03:25:15Z",
   "language": "zh",
   "docs_root": "docs/开发文档",
@@ -22,7 +22,7 @@
     ".claude/skills/doc-kit-sync/SKILL.md": "5227e4095e7a89a4551c65ef985eda9eacd2d9ac7df29a4f2fa16c9b4e5fd2b8",
     ".claude/skills/doc-kit-task/SKILL.md": "9fe31193d2223f76d53cd8f12a722dbe6826a0c8aeff6241f329770f41456397",
     ".claude/skills/doc-kit-triage/SKILL.md": "bffdd1c1f5ef21adcb23279a4fd77ab4a247fc389ba0190254726926fb78f647",
-    "tools/doc_kit/config.json": "92add76c034ea6681a48954dceaf28bf43899891c682f9f11128ee46fb47c5b0",
+    "tools/doc_kit/config.json": "c830ce1bccfc143d2a49910341f69130e8dc4790bd1d365634843ca4cbddaaa9",
     "tools/doc_kit/doc_common.py": "a31f36a589c5d911808208ec2b83d278e3b525553b75b898e36342c7ca6fd42f",
     "tools/doc_kit/doc_flow.py": "f2a2fa7ebd5836d4545681bbe21cad4449ebd2da42908f0bf934ef502b296b78",
     "tools/doc_kit/doc_hooks.py": "bc56287ad626dc7039e13bae65ef602850912843905cf6c8d1f6652c36ea86f4",
