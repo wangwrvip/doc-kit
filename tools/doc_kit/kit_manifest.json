@@ -24,11 +24,11 @@
     ".claude/skills/doc-kit-triage/SKILL.md": "bffdd1c1f5ef21adcb23279a4fd77ab4a247fc389ba0190254726926fb78f647",
     "tools/doc_kit/config.json": "92add76c034ea6681a48954dceaf28bf43899891c682f9f11128ee46fb47c5b0",
     "tools/doc_kit/doc_common.py": "a31f36a589c5d911808208ec2b83d278e3b525553b75b898e36342c7ca6fd42f",
-    "tools/doc_kit/doc_flow.py": "f8eaae92212690f4d7e57fed4a390c7cba458fcbc48925277a9782be92840f2a",
-    "tools/doc_kit/doc_hooks.py": "e04a414314ab6c150e7f76a52106e6f8b139a36b392dfaf8d72879c90bcb0af4",
+    "tools/doc_kit/doc_flow.py": "f2a2fa7ebd5836d4545681bbe21cad4449ebd2da42908f0bf934ef502b296b78",
+    "tools/doc_kit/doc_hooks.py": "bc56287ad626dc7039e13bae65ef602850912843905cf6c8d1f6652c36ea86f4",
     "tools/doc_kit/doc_lint.py": "fd6dae0c5175ecb0cbd22aaedd12b05cb91219f1a1a201792b66019be6f8f561",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
     "tools/doc_kit/doc_symbols.py": "01c1cf3fec633f820b3cb0b7dcfb5a32e055bb59e2e79d622390113034d1cfc6",
-    "tools/doc_kit/messages.py": "02ae0bafadeddd4a711897f00236dcbf3c39c9d6a6a50cba4539e66f10ee550d"
+    "tools/doc_kit/messages.py": "0dee7940c6c2b08ca2d82a81acfe668bd872a64a6ef6fc2d2a88d1600deffa64"
   }
 }

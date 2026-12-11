@@ -126,7 +126,7 @@ python3 /path/to/doc-kit/install.py --target <项目>
 | UserPromptSubmit | 登记本轮起点；识别「临时任务」与「上下文不足」关键词并提醒 |
 | PostToolUse | 写完文档立刻跑 lint；新建文档没有被任何索引链接时提醒登记 |
 | PreCompact | 压缩前给出摘要指令，要求保留任务、记忆路径、未完成步骤与待决策项 |
-| Stop | 进度守卫：本轮改了代码却没有更新进度记忆时拦截一次，提醒走 `/doc-kit-sync` |
+| Stop | 进度守卫：本轮改了代码却没有更新进度记忆时拦截一次，提醒走 `/doc-kit-sync`；有 flow 状态时顺带列出产物缺口 |
 
 所有钩子一律 fail-open：脚本内部出错就放行，绝不因为套件故障挡住工作。
 
@@ -186,6 +186,6 @@ doc-kit flow close            # 检查通过后写「已执行」骨架并清除
 
 ## 开发这套件
 
-- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 585 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
+- 跑全部测试：`python3 -m unittest discover -s tests`（全部用例：当前 589 个，2 个跳过）。单个文件：`python3 -m unittest tests.test_docs -v`。
 - 场景测试台：`python3 tests/skill_scenarios.py prepare <场景>` 造一个装好套件的种子项目，打印临时目录与一份 `prompt.md`；把 `prompt.md` 的全文交给一个子代理去干活；再用 `python3 tests/skill_scenarios.py check <场景> <临时目录> <汇报文件>` 按客观判据核对结果。场景包括 `doc-kit-sync`、`doc-kit-sync-temp`、`doc-kit-memory`、`doc-kit-organize`、`doc-kit-check`、`doc-kit-audit`、`doc-kit-task`、`doc-kit-task-problem`、`doc-kit-init`、`doc-kit-init-filled`。
 - 自举：套件目录自己就是第一个被安装的项目。在套件根执行 `python3 install.py --target .`，安装器识别出「目标 == 源」后跳过复制，只写自举产物；套件在自己的开发中就用这套流程，同时也验证安装器。

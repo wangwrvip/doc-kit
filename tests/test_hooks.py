@@ -753,6 +753,92 @@ class TestStopGuard(HookCase):
         self.assertIsNone(doc_hooks.load_state("s1"))
 
 
+TASK_FLOW = """# 任务 1：示例
+
+## 任务描述
+
+x
+
+## 任务环境
+
+x
+
+## 执行方案
+
+x
+
+## 任务拆解
+
+x
+
+## 完成定义（DoD）
+
+x
+
+## 测试方案
+
+x
+"""
+
+
+class TestStopFlowGaps(HookCase):
+    """Stop 顺带跑 flow check：缺口进拦截原因，不新增阻断。"""
+
+    def flow_project(self, with_link=False):
+        index = "# 任务列表\n\n## 任务导航\n\n- [1.示例任务.md](tasks/1.示例任务.md)\n" \
+            if with_link else "# 任务列表\n\n## 任务导航\n\n- 空\n"
+        root = self.project({
+            "记忆/进度记忆.md": PROGRESS,
+            "任务列表/index.md": index,
+            "任务列表/tasks/1.示例任务.md": TASK_FLOW,
+        }, git=True)
+        self.write = lambda rel, body: open(os.path.join(root, *rel.split("/")), "w",
+                                            encoding="utf-8").write(body)
+        kitpath.git("add", "-A", cwd=root)
+        kitpath.git("commit", "-qm", "init", cwd=root)
+        _code, head = kitpath.git("rev-parse", "HEAD", cwd=root)
+        state_dir = os.path.join(root, ".doc-kit")
+        os.makedirs(state_dir, exist_ok=True)
+        with open(os.path.join(state_dir, "flow.json"), "w", encoding="utf-8") as fh:
+            json.dump({"version": 1, "task": 1,
+                       "task_doc": "任务列表/tasks/1.示例任务.md",
+                       "name": "示例", "title": "示例",
+                       "start_date": time.strftime("%Y-%m-%d"),
+                       "base_ref": head.strip(), "language": "zh"}, fh)
+        return root
+
+    def test_gaps_are_part_of_the_block_reason(self):
+        root = self.flow_project()
+        now = time.time()
+        self.at(now, "prompt-submit", payload_for(root, prompt="改点代码"))
+        with open(os.path.join(root, "app.cpp"), "w", encoding="utf-8") as fh:
+            fh.write("int main(){}\n")
+        blocked = self.at(now + 1, "stop", payload_for(root))
+        reason = json.loads(blocked[1])["reason"]
+        self.assertIn("产物检查", reason)
+        self.assertIn("task-index", reason)
+
+    def test_gaps_are_reported_even_when_progress_was_synced(self):
+        root = self.flow_project()
+        now = time.time()
+        self.at(now, "prompt-submit", payload_for(root, prompt="改点代码"))
+        with open(os.path.join(root, "app.cpp"), "w", encoding="utf-8") as fh:
+            fh.write("int main(){}\n")
+        progress = os.path.join(root, *kitpath.DOCS.split("/"), "记忆", "进度记忆.md")
+        with open(progress, "a", encoding="utf-8") as fh:
+            fh.write("\n- 1（%s）**改完了**\n" % time.strftime("%Y-%m-%d"))
+        stamp = now + 10
+        os.utime(progress, (stamp, stamp))
+        _code, out, _err = self.at(now + 11, "stop", payload_for(root))
+        data = json.loads(out)
+        self.assertIn("产物检查", data["systemMessage"])
+        self.assertIn("task-index", data["systemMessage"])
+
+    def test_without_flow_state_there_are_no_flow_gaps(self):
+        root = self.project()
+        self.assertEqual(doc_hooks._flow_gaps(root, doc_common.load_config(root)), [])
+
+
 class TestSkipAndGuardOn(HookCase):
     def test_skip_once_releases_a_blocked_turn(self):
         root = self.project(git=True)

@@ -194,7 +194,8 @@ rg -t md "关键词" docs/开发文档/
 2. 提交提示词（UserPromptSubmit）：识别临时任务与「上下文不足」的说法。
 3. 写完即检（PostToolUse，Edit|Write）：文档保存后立刻跑一次 lint。
 4. 压缩前（PreCompact）：提醒把关键进度写回文档。
-5. 收尾守卫（Stop）：本轮改了代码、进度记忆却没更新时，拦截并提醒一次。
+5. 收尾守卫（Stop）：本轮改了代码、进度记忆却没更新时，拦截并提醒一次；当前任务由
+   `doc-kit flow` 管理时，顺带做只读产物检查，把缺口写进提示。
 
 会看到的提醒：会话开头的「正在执行」摘要；刚写完文档时的 lint 问题；收尾时进度守卫的提醒。
 三种关闭办法：环境变量 `DOC_KIT_HOOKS=off`；配置里 `hooks.enabled=false`；在套件目录执行 `python3 install.py --hooks off --target <项目根>`。

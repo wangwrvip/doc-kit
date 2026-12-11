@@ -178,7 +178,7 @@ The five hooks, one job each:
 | UserPromptSubmit | Record the turn start; detect "temporary task" and "context running out" keywords and remind |
 | PostToolUse | Run lint right after a document is saved; remind when a new document is not linked from any index |
 | PreCompact | Give a summary instruction before compaction: keep the task, memory paths, unfinished steps and open decisions |
-| Stop | Progress guard: block once when code changed but progress memory did not, pointing at `/doc-kit-sync` |
+| Stop | Progress guard: block once when code changed but progress memory did not, pointing at `/doc-kit-sync`; with a flow state it also lists artifact gaps |
 
 Every hook is fail-open: an internal error releases the turn and never blocks
 work because of a kit failure.
@@ -273,7 +273,7 @@ module mappings, a non-git project or absent configuration degrade to warnings.
 
 ## Developing the kit
 
-- Run all tests: `python3 -m unittest discover -s tests` (585 tests, 2 skipped
+- Run all tests: `python3 -m unittest discover -s tests` (589 tests, 2 skipped
   on Linux). Single file: `python3 -m unittest tests.test_docs -v`.
 - Scenario harness: `python3 tests/skill_scenarios.py prepare <scenario>` builds
   a seeded project with the kit installed and prints the temp directory and a

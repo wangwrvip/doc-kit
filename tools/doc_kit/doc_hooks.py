@@ -848,7 +848,8 @@ def changed_set(project_root: str, state: dict, config: dict) -> list:
     return kept
 
 
-def _block_reason(project_root: str, changed: list, language=doc_common.DEFAULT_LANGUAGE) -> str:
+def _block_reason(project_root: str, changed: list, language=doc_common.DEFAULT_LANGUAGE,
+                  flow_gaps=None) -> str:
     """构造 stop 拦截时回给 Claude 的 `reason` 文字。
 
     第一行报变更集大小；其下列出最多 10 个相对路径，超过 10 个时追加一行
@@ -868,6 +869,13 @@ def _block_reason(project_root: str, changed: list, language=doc_common.DEFAULT_
     lines.append(messages.t("hooks.stop.instructions", language))
     lines.append(messages.t("hooks.stop.temp_hint", language,
                             python=sys.executable, script=os.path.abspath(__file__)))
+    if flow_gaps:
+        lines.append("")
+        lines.append(messages.t("hooks.stop.flow_gaps", language,
+                                count=len(flow_gaps),
+                                items="\n".join("  - %s：%s %s" % (
+                                    item["id"], item["hint"], item.get("path") or "")
+                                    for item in flow_gaps)))
     return "\n".join(lines)
 
 
@@ -1261,6 +1269,40 @@ def _post_tool(payload: dict) -> tuple:
     return (2, "", messages.t("hooks.post_tool_prefix", language) + "\n".join(lines))
 
 
+def _flow_gaps(project_root: str, config: dict) -> list:
+    """如果当前任务用 doc-kit flow 管着，返回产物检查里的错误项。
+
+    Stop 只做只读检查：没有 `.doc-kit/flow.json`、任务找不到、检查内部异常
+    都返回空列表，绝不因为 flow 的问题挡住收尾。返回值是
+    `doc_flow.check_project` 里 level=error 且 status=fail 的条目。
+    """
+    try:
+        import doc_flow
+
+        flow_state = doc_flow.load_state(project_root)
+        if not flow_state:
+            return []
+        task = doc_flow.discover_task(project_root, config, flow_state.get("task"))
+        findings = doc_flow.check_project(project_root, config, flow_state, task)
+        return [item for item in findings
+                if item["level"] == "error" and item["status"] == "fail"]
+    except Exception:
+        # 检查本身出错不能改变 Stop 的放行/拦截结果：返回空，按没有缺口处理。
+        return []
+
+
+def _flow_gap_text(project_root: str, config: dict, gaps: list) -> str:
+    """把 flow 缺口渲染成给用户看的一段文字；普通路径用相对项目根。"""
+    items = []
+    for item in gaps:
+        path = item.get("path") or ""
+        if path:
+            path = relative(project_root, os.path.join(project_root, path)) or path
+        items.append("  - %s：%s %s" % (item["id"], item["hint"], path))
+    return messages.t("hooks.stop.flow_gaps", doc_common.language_of(config),
+                      count=len(gaps), items="\n".join(items))
+
+
 def _stop(payload: dict) -> tuple:
     """stop：轮次收尾时的进度守卫（设计 5.8 的八步）。
 
@@ -1315,6 +1357,11 @@ def _stop(payload: dict) -> tuple:
         close_turn(session_id)
         return (0, "", "")
 
+    # 当前任务若由 doc-kit flow 管着，顺带做一次只读的产物检查；缺口写进
+    # 拦截原因或收尾提示，不新增阻断类型。
+    flow_gaps = _flow_gaps(project_root, config)
+    flow_text = _flow_gap_text(project_root, config, flow_gaps) if flow_gaps else ""
+
     turn_start = state.get("turn_start")
     try:
         progress_mtime = os.path.getmtime(progress_path(project_root, config))
@@ -1324,6 +1371,8 @@ def _stop(payload: dict) -> tuple:
             and isinstance(turn_start, (int, float)) and not isinstance(turn_start, bool)
             and progress_mtime >= turn_start):
         close_turn(session_id)
+        if flow_text:
+            return (0, json.dumps({"systemMessage": flow_text}, ensure_ascii=False), "")
         return (0, "", "")
 
     max_blocks = guard.get("max_blocks", 1)
@@ -1334,13 +1383,16 @@ def _stop(payload: dict) -> tuple:
         blocks = 0
     if blocks >= max_blocks:
         close_turn(session_id)
-        message = {"systemMessage": messages.t(
-            "hooks.stop.max_blocks", doc_common.language_of(config), count=len(changed))}
-        return (0, json.dumps(message, ensure_ascii=False), "")
+        text = messages.t("hooks.stop.max_blocks",
+                          doc_common.language_of(config), count=len(changed))
+        if flow_text:
+            text = text + "\n\n" + flow_text
+        return (0, json.dumps({"systemMessage": text}, ensure_ascii=False), "")
 
     state["blocks"] = blocks + 1
     save_state(state)
-    decision = {"decision": "block", "reason": _block_reason(project_root, changed, doc_common.language_of(config))}
+    decision = {"decision": "block", "reason": _block_reason(
+        project_root, changed, doc_common.language_of(config), flow_gaps)}
     return (0, json.dumps(decision, ensure_ascii=False), "")
 
 

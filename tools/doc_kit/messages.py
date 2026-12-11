@@ -920,6 +920,9 @@ MESSAGES = {
         "zh": "收尾前把本轮进展写入进度记忆：重写「正在执行」，在「已执行」顶部新增一条（可用 /doc-kit-sync）。",
         "en": "Before finishing, write this turn's progress into the progress memory: rewrite "
               "\"In progress\" and add an entry at the top of \"Completed\" (/doc-kit-sync can do it)."},
+    "hooks.stop.flow_gaps": {
+        "zh": "产物检查还有 %(count)d 个缺口：\n%(items)s",
+        "en": "Artifact checks still have %(count)d gap(s):\n%(items)s"},
     "hooks.stop.temp_hint": {
         "zh": "用户已说明这是临时任务 → 执行 `%(python)s %(script)s skip-once` 后即可结束。",
         "en": "The user said this is a temporary task -> run `%(python)s %(script)s skip-once` "

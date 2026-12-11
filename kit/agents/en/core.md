@@ -198,7 +198,7 @@ Five hooks are installed (`doc_hooks.py`):
 2. Submit prompt (UserPromptSubmit): recognize temporary tasks and phrases like "context is running out".
 3. Check after write (PostToolUse, Edit|Write): run lint once immediately after a document is saved.
 4. Before compaction (PreCompact): remind you to write key progress back to the documentation.
-5. Wrap-up guard (Stop): when code changed this turn but progress memory did not, block once and remind you.
+5. Wrap-up guard (Stop): when code changed this turn but progress memory did not, block once and remind you; when the task is managed by `doc-kit flow`, it also runs a read-only artifact check and lists the gaps.
 
 Reminders you will see: the "In progress" summary at the start of a session; lint issues right after saving a document; the progress guard reminder at wrap-up.
 
