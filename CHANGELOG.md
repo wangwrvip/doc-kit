@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 
 - Stop 钩子在当前任务由 `doc-kit flow` 管理时顺带运行只读产物检查，把缺口写进拦截
@@ -19,6 +21,8 @@
 
 - `doc-kit-task` 的「开工交接」改为调用 `doc-kit flow start`；`doc-kit-sync` 增加
   `doc-kit flow check` / `close` 的衔接：收尾优先用 flow close 检查并写「已执行」骨架。
+- 本仓库启用 `flow.modules`：`install.py` 与 `tools/doc_kit/*.py` 逐个映射到模块
+  详细设计；补齐 `doc_flow`、`doc_symbols`、`messages` 三份设计文档，并加用例守护映射。
 
 ## [1.0.1] - 2026-12-10
 

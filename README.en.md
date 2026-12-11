@@ -273,7 +273,7 @@ module mappings, a non-git project or absent configuration degrade to warnings.
 
 ## Developing the kit
 
-- Run all tests: `python3 -m unittest discover -s tests` (589 tests, 2 skipped
+- Run all tests: `python3 -m unittest discover -s tests` (591 tests, 2 skipped
   on Linux). Single file: `python3 -m unittest tests.test_docs -v`.
 - Scenario harness: `python3 tests/skill_scenarios.py prepare <scenario>` builds
   a seeded project with the kit installed and prints the temp directory and a
