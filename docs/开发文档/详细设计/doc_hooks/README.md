@@ -1,13 +1,15 @@
 # doc_hooks 模块详细设计
 
-更新日期：2026-12-10
+更新日期：2026-12-11
 
 ## 模块概述
 
 `tools/doc_kit/doc_hooks.py` 把 Claude Code 的钩子事件变成五个自动动作：会话启动注入
 「正在执行」摘要、提示词提交识别临时任务与上下文不足、文件写完立刻做单文档检查、
-压缩前提醒写回进度、收尾守卫检查代码改动是否同步进度记忆。它同时提供安装器生成
-settings.json 片段的函数，以及 `selftest` / `skip-once` / `guard-on` 三个人工子命令。
+压缩前提醒写回进度、收尾守卫检查代码改动是否同步进度记忆。存在 `.doc-kit/flow.json`
+时，收尾守卫还会只读运行一次 `doc_flow.check_project()`，把任务产物缺口写进拦截原因或
+收尾提示。它同时提供安装器生成 settings.json 片段的函数，以及 `selftest` /
+`skip-once` / `guard-on` 三个人工子命令。
 
 ## 职责与边界
 
@@ -17,6 +19,7 @@ settings.json 片段的函数，以及 `selftest` / `skip-once` / `guard-on` 三
 - 五个事件的输出与退出码；三个维护子命令。
 - 轮次状态（改动的文件快照、临时任务标记、拦截次数）的读写与清理。
 - 生成跨平台钩子命令与 settings 片段；识别本套件的钩子条目。
+- 收尾时读取 flow 状态，汇总强项缺口；不写 flow 状态、不改变拦截次数。
 
 不负责：
 
@@ -53,6 +56,11 @@ dict load_state(session_id: str) / None save_state(state: dict)
 
 bool hooks_enabled(config, environ=None)
   说明：环境变量 DOC_KIT_HOOKS=off 或 config.hooks.enabled=false 时关闭
+
+list[dict] _flow_gaps(project_root, config)
+  参数：项目根与完整配置
+  返回：flow 强项缺口（id / level / status / path / hint）；无状态、非 git、
+        任务文档缺失或任何异常时返回空列表（fail-open）
 ```
 
 ## 数据结构
@@ -65,7 +73,7 @@ bool hooks_enabled(config, environ=None)
 | `prompt-submit` | 用户提交提示词 | 记录轮次起点与 git 快照；命中临时关键词注入「不更新进度」；命中上下文关键词提醒写回 |
 | `post-tool` | Edit/Write 之后 | 单文档 lint；有 error 时写 stderr 并退出 2，否则放行 |
 | `pre-compact` | 压缩前 | 配置的压缩提醒 + 三个记忆文件相对路径 |
-| `stop` | 一轮结束 | 代码改动未同步进度时输出 `{"decision":"block","reason":...}`；第二次放行并给 systemMessage |
+| `stop` | 一轮结束 | 代码改动未同步进度时输出 `{"decision":"block","reason":...}`；第二次放行并给 systemMessage；存在 flow 状态时把强项缺口并入 reason / systemMessage，不新增拦截 |
 
 ### 轮次状态
 
@@ -83,6 +91,7 @@ main(argv)
             ├─ post-tool：按被改文件定位项目根，lint_files，只看 error
             ├─ stop：prompt-submit 记录的轮次 → changed_set（git 快照 + 当前状态）
             │         → 进度文件 mtime >= turn_start 则放行，否则 block
+            │         → 有 .doc-kit/flow.json 时追加 flow 强项缺口（只读）
             └─ 其余：resolve_project → 事件处理 → 输出
 ```
 
@@ -103,6 +112,7 @@ main(argv)
 - 进度守卫：改代码未更新 / 更新后放行 / 新增与删除文件 / 重命名 / 新目录 / 超过 10 个文件折叠 / 临时任务 / scope。
 - post-tool：AGENTS.md、文档根外文件、排除项、基线、Windows 风格路径。
 - 状态与子命令：skip-once、guard-on、selftest、旧状态清理。
+- flow 缺口：拦截原因包含缺口、已同步进度时走 systemMessage、无状态时返回空且不报错。
 - 设置片段：shell / exec form、自定义解释器、幂等合并。
 - 用例：`tests/test_hooks.py`。
 
@@ -113,3 +123,5 @@ main(argv)
 | 2026-12-03 | 0.1.0 | 初版：五个事件、三个人工子命令、fail-open |
 | 2026-12-09 | 0.2.1 | stdin 读取加 2 秒上限，避免钩子超时 |
 | 2026-12-10 | 0.4.0 | A1：记忆路径与进度章节改用语言剖面 |
+| 2026-12-11 | 1.0.0 | 进度守卫使用 flow 的改动口径 |
+| 2026-12-11 | 1.1.0 | Stop 钩子只读运行 flow 检查，缺口写入拦截原因 / systemMessage |

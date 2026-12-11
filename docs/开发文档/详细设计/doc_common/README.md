@@ -1,6 +1,6 @@
 # doc_common 模块详细设计
 
-更新日期：2026-12-10
+更新日期：2026-12-11
 
 ## 模块概述
 
@@ -15,8 +15,9 @@
 
 - 读取并校验 `tools/doc_kit/config.json`，与按语言选择的默认配置合并。
 - 提供 `profile(language)`：文档根、骨架清单、排除项、模板前缀、记忆路径、规则 glob、
-  章节名、条目正则与默认关键词。
+  章节名、条目正则与默认关键词，以及 `doc-kit flow` 用的任务 / 测试产物路径与标题。
 - 提供文档根的绝对路径、路径归一化、通配匹配与「未排除的 .md 清单」。
+- 提供 `flow` 的默认配置（模块映射、测试路径、严格开关），供 `doc_flow` 与安装器读取。
 
 不负责：
 
@@ -83,14 +84,20 @@ bool fnmatch_path(path: str, pattern: str)
 | `d01_globs` / `check_doc_glob` | 规则范围 | 中文目录 | 英文目录 |
 | `experience_chapters` / `progress_chapters` | 记忆章节名 | 四章 / 三章 | 英文四章 / 三章 |
 | `memory_entry_re` / `progress_entry_res` | 条目正则 | 全角冒号 / 三种写法 | ASCII 冒号 / 一种写法 |
+| `task_dir` / `task_index` / `task_suffix` / `task_headings` | 任务文档位置、索引、后缀与必需标题 | `任务列表/tasks`、`任务列表/index.md`、`任务.md`、六个标题 | `tasks/list`、`tasks/index.md`、`-task.md`、五个标题 |
+| `module_change_log_title` | 模块设计里的修改日志标题 | `修改日志` | `Change log` |
+| `test_design` / `test_design_module_title` | 测试设计与模块索引标题 | `详细设计/测试设计/README.md`、`模块索引` | `detailed-design/test-design/README.md`、`Module index` |
+| `test_case_log` / `test_log` / `test_report` / `test_report_section` | 测试记录三份文件与报告章节 | `测试记录/*.md`、`阶段报告` | `test-records/*.md`、`Phase reports` |
 | `memory_keywords` 等 | 默认关键词与压缩提醒 | 中文 | 英文 |
 
 ### 配置（`load_config()` 的返回值）
 
 `version`、`language`、`docs_root`、`rules`、`limits`、`memory_keywords`、`exclude`、
 `guard`（scope / ignore / max_blocks / temp_keywords / temp_idle_seconds / context_keywords）、
-`hooks`（enabled）、`pre_compact_text`。`rules` 的级别只能是 `error` / `warning` / `off`；
-`limits` 的已知键必须是正整数。
+`hooks`（enabled）、`flow`（modules / test_paths / require_report / strict）、
+`pre_compact_text`。`rules` 的级别只能是 `error` / `warning` / `off`；
+`limits` 的已知键必须是正整数。`flow.modules` 的每项是
+`{"name", "paths", "design"}`，默认空列表。
 
 ## 流程
 
@@ -125,3 +132,5 @@ load_config(project_root)
 | --- | --- | --- |
 | 2026-12-03 | 0.1.0 | 初版：配置、路径、排除项、文档发现、骨架清单 |
 | 2026-12-10 | 0.4.0 | A1：语言剖面、按语言默认配置与排除项 |
+| 2026-12-11 | 1.0.0 | 新增 `flow` 默认配置与任务 / 测试产物剖面键 |
+| 2026-12-11 | 1.1.0 | 本仓库配置 `flow.modules` 映射；`guard.ignore` 不再排除套件代码 |

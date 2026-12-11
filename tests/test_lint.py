@@ -926,9 +926,23 @@ class TestCli(unittest.TestCase):
         self.assertEqual(res["findings"], [])
 
     def test_kit_config_matches_defaults(self):
+        """本仓库配置除自举项外必须与产品默认值一致。
+
+        自举项有两处，且都只属于本仓库、不会随安装写进用户项目：
+        - `flow.modules` 启用模块映射（产品默认空列表）；
+        - `guard.ignore` 去掉 `tools/doc_kit/**`，让进度守卫与 flow 看到套件自身
+          代码的改动（产品默认忽略整个套件目录）。
+        其余键仍要求逐项相等，防止升级时默认配置漂移。
+        """
         self.assertTrue(os.path.isfile(
             os.path.join(kitpath.KIT_ROOT, "tools", "doc_kit", "config.json")))
-        self.assertEqual(doc_common.load_config(kitpath.KIT_ROOT), doc_common.default_config())
+        config = doc_common.load_config(kitpath.KIT_ROOT)
+        default = doc_common.default_config()
+        self.assertTrue(config["flow"]["modules"])
+        self.assertNotIn("tools/doc_kit/**", config["guard"]["ignore"])
+        config["flow"]["modules"] = []
+        config["guard"]["ignore"] = default["guard"]["ignore"]
+        self.assertEqual(config, default)
 
 
 # 英文剖面的自洽夹具：index 链接两份记忆，experience 四必备章齐全且 Contents

@@ -26,7 +26,6 @@
     "scope": "code",
     "ignore": [
       "docs/开发文档/**",
-      "tools/doc_kit/**",
       ".claude/**"
     ],
     "max_blocks": 1,
@@ -44,6 +43,48 @@
   },
   "hooks": {
     "enabled": true
+  },
+  "flow": {
+    "modules": [
+      {
+        "name": "install",
+        "paths": ["install.py"],
+        "design": "详细设计/install/README.md"
+      },
+      {
+        "name": "doc_common",
+        "paths": ["tools/doc_kit/doc_common.py", "tools/doc_kit/config.json"],
+        "design": "详细设计/doc_common/README.md"
+      },
+      {
+        "name": "doc_lint",
+        "paths": ["tools/doc_kit/doc_lint.py"],
+        "design": "详细设计/doc_lint/README.md"
+      },
+      {
+        "name": "doc_hooks",
+        "paths": ["tools/doc_kit/doc_hooks.py"],
+        "design": "详细设计/doc_hooks/README.md"
+      },
+      {
+        "name": "doc_flow",
+        "paths": ["tools/doc_kit/doc_flow.py"],
+        "design": "详细设计/doc_flow/README.md"
+      },
+      {
+        "name": "doc_symbols",
+        "paths": ["tools/doc_kit/doc_symbols.py", "tools/doc_kit/doc_symbols.json"],
+        "design": "详细设计/doc_symbols/README.md"
+      },
+      {
+        "name": "messages",
+        "paths": ["tools/doc_kit/messages.py"],
+        "design": "详细设计/messages/README.md"
+      }
+    ],
+    "test_paths": ["tests/**", "test/**", "**/test_*.py", "**/*_test.py"],
+    "require_report": false,
+    "strict": false
   },
   "pre_compact_text": "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；用户在本会话里给出的设定与纠正。压缩后恢复工作时先读进度记忆的「正在执行」。"
 }

@@ -29,6 +29,9 @@
 | [doc_common](详细设计/doc_common/README.md) | 配置、路径、排除项、文档发现与语言剖面。 |
 | [doc_lint](详细设计/doc_lint/README.md) | 20 条文档规则、全量 / 单文件检查、基线与命令行。 |
 | [doc_hooks](详细设计/doc_hooks/README.md) | 五个钩子事件、轮次状态与进度守卫。 |
+| [doc_flow](详细设计/doc_flow/README.md) | 任务开始 / 产物检查 / 收尾，`.doc-kit/flow.json` 状态。 |
+| [doc_symbols](详细设计/doc_symbols/README.md) | 按规则表核对文档声明的符号。 |
+| [messages](详细设计/messages/README.md) | 双语运行时消息目录与取词函数。 |
 | [install](详细设计/install/README.md) | 安装 / 升级 / 卸载、受管块、清单与源码映射。 |
 
 新增模块时按下面的写法补一行：

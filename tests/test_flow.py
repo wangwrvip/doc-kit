@@ -243,6 +243,41 @@ class TestClose(FlowCase):
         self.assertNotIn("- 1（", progress)
 
 
+class TestRepoMapping(unittest.TestCase):
+    """守护本仓库自己的 `flow.modules`：映射必须覆盖运行时代码且设计文档齐全。"""
+
+    MODULES = (
+        "install.py",
+        "tools/doc_kit/doc_common.py",
+        "tools/doc_kit/doc_lint.py",
+        "tools/doc_kit/doc_hooks.py",
+        "tools/doc_kit/doc_flow.py",
+        "tools/doc_kit/doc_symbols.py",
+        "tools/doc_kit/messages.py",
+    )
+
+    def setUp(self):
+        # tests/ 的上一级就是仓库根；测试里不依赖当前工作目录。
+        self.root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.config = doc_common.load_config(self.root)
+        self.modules = self.config["flow"]["modules"]
+        self.droot = doc_common.docs_root(self.root, self.config)
+
+    def test_every_runtime_module_is_mapped(self):
+        mapped = [path for module in self.modules for path in module["paths"]]
+        missing = [path for path in self.MODULES if path not in mapped]
+        self.assertEqual(missing, [], "运行时代码未纳入 flow.modules")
+
+    def test_mapped_design_documents_exist_with_change_log(self):
+        for module in self.modules:
+            design = module["design"]
+            path = os.path.join(self.droot, *design.split("/"))
+            self.assertTrue(os.path.isfile(path), design)
+            text = doc_common.read_text(path) or ""
+            self.assertIn("## 模块概述", text, design)
+            self.assertIn("## 修改日志", text, design)
+
+
 class TestDefaults(unittest.TestCase):
     def test_flow_defaults_are_disabled_and_empty(self):
         flow = doc_common.default_config()["flow"]

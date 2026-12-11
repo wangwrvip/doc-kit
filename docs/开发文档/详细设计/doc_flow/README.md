@@ -1,0 +1,134 @@
+# doc_flow 模块详细设计
+
+更新日期：2026-12-11
+
+## 模块概述
+
+`tools/doc_kit/doc_flow.py` 实现 `doc-kit flow` 的轻量产物流程：任务开始时记录当前
+任务并重写进度记忆的「正在执行」；收尾前按映射表做确定性检查；通过后写「已执行」
+骨架并清除状态。它只判断「产物是否存在、是否在本轮更新」，不判断文档内容质量，
+也不阻断任何写入。
+
+## 职责与边界
+
+负责：
+
+- 任务发现：按语言剖面在任务目录里匹配 `<N>.<名称>任务.md`（英文 `<N>.<name>-task.md`）。
+- 状态文件：`.doc-kit/flow.json` 的原子读写；`start` 记录任务、起点日期与 `base_ref`。
+- 改动路径收集：`git diff --name-only <base>` 加 `git status --porcelain -z -uall`；
+  非 git 或没有 `base_ref` 时返回 `None`，相关检查降级为提醒。
+- 检查项：任务文档与必需标题、索引登记、「正在执行」指向、模块设计与修改日志、
+  测试设计模块行、用例执行记录、测试日志、测试报告、未映射改动。
+- 进度记忆写入：`start` 重写「正在执行」；`close` 以「现有最大条目编号 + 1」插入
+  「已执行」骨架。
+- `--json` 机器输出与 `--strict` 把提醒升级为错误。
+
+不负责：
+
+- 不实现文档结构规则（`doc_lint.py`）与符号核对（`doc_symbols.py`）。
+- 不判断设计是否描述实现、测试是否充分（`doc-kit-audit`）。
+- 不在钩子里阻断写入；Stop 钩子只调用 `check_project()` 读取缺口。
+
+## 接口定义
+
+```text
+int main(argv=None)
+  参数：argv 默认取 sys.argv[1:]
+  返回：0 强项全过；1 有强项失败；2 配置 / 输入 / git 状态错误
+
+dict | None discover_task(root, config, number=None)
+  参数：项目根、完整配置、任务编号（None 取最大编号）
+  返回：{"number", "name", "file", "rel", "path"}；找不到返回 None
+
+str task_title(task, text)
+  参数：任务字典与任务文档正文
+  返回：H1 去掉「任务 N：」后的标题；取不到时回落到文件名里的名称
+
+dict | None load_state(root) / None save_state(root, state) / None clear_state(root)
+  参数：项目根；state 为完整状态字典
+  返回：读不到或版本不符时 load_state 返回 None
+
+list[str] | None changed_paths(root, base_ref)
+  参数：项目根与起点提交（None 表示没有起点）
+  返回：相对项目根的改动路径（已跟踪改动 + 未跟踪文件）；非 git 时为 None
+
+list[dict] check_project(root, config, state, task, closing=False)
+  参数：项目根、配置、状态、任务字典；closing 保留给收尾检查
+  返回：[{id, level, status, path, hint}]，level 为 error / warning
+
+None replace_progress_section(root, config, title, body)
+  参数：项目根、配置、章节名、章节正文
+  返回：无；找不到章节时返回 False，由调用方转成退出码 2
+
+int next_progress_number(root, config) / bool insert_progress_entry(root, config, entry)
+  参数：项目根、配置、已执行条目文本
+  返回：下一个可用编号 / 是否写入成功
+```
+
+## 数据结构
+
+### 状态文件 `.doc-kit/flow.json`
+
+| 字段 | 含义 |
+| --- | --- |
+| `version` | 状态格式版本，当前为 1 |
+| `task` | 任务编号 |
+| `task_doc` | 任务文档相对项目根的路径 |
+| `name` | 文件名中的任务名 |
+| `title` | 任务文档 H1 中的标题 |
+| `started_at` / `start_date` | UTC 起点时间与本地日期；日期用于修改日志比较 |
+| `base_ref` | `git rev-parse HEAD` 的结果；非 git 为 `null` |
+| `language` | 开始任务时的语言 |
+
+### 检查项 id
+
+`task-document`、`task-headings`、`task-index`、`progress-in-progress`、
+`module-design:<name>`、`module-log:<name>`、`test-design:<name>`、`case-log`、
+`test-log`、`test-report`、`changes`、`modules`、`unmapped`。前六项与 `case-log`
+在失败时是 error，其余默认 warning。
+
+## 流程
+
+```text
+flow start
+  ├─ load_config → discover_task → 读 H1 标题
+  ├─ git rev-parse HEAD 记 base_ref
+  ├─ 原子写 .doc-kit/flow.json
+  └─ 重写进度「正在执行」为任务行 + 关注文件 + 待决策占位
+
+flow check
+  ├─ 读状态与任务；没有任务文档时记 task-document 失败
+  ├─ 任务标题 / 索引 / 正在执行
+  ├─ changed_paths：去掉文档根、.doc-kit/ 与 guard.ignore
+  ├─ 命中 flow.modules 的模块 → 设计文件存在 + 修改日志日期 ≥ 起点
+  ├─ 改动测试文件 → 用例执行记录必须含起点之后的日期
+  └─ 汇总输出；error 失败时退出 1
+
+flow close
+  ├─ 先跑 check；有 error 直接退出 1，不改文件
+  └─ 通过后取最大条目编号 + 1 插入「已执行」骨架，删除状态文件
+```
+
+## 依赖
+
+- Python 标准库：`argparse`、`json`、`os`、`re`、`sys`、`time`。
+- 同目录：`doc_common`（配置、剖面、通配）、`doc_lint`（`git_output`）、`messages`。
+- 被 `install.py` 以延迟导入方式路由；被 `doc_hooks.py` 延迟导入以提供 Stop 缺口。
+- 只读检查不写状态；写文件只有 `start` 的状态与进度、`close` 的进度条目。
+
+## 测试要点
+
+- `start`：中文 / 英文路径、未知编号、`base_ref`、进度章节重写。
+- `check`：任务标题与索引、模块设计 / 修改日志、用例记录、strict、JSON。
+- `close`：强项失败不写条目；通过后编号接现有最大值；状态被清除。
+- 默认配置：`flow.modules` 为空、`require_report` / `strict` 关闭。
+- 仓库映射：每个 `flow.modules` 的设计文件存在且含「修改日志」。
+- 用例：`tests/test_flow.py`、`tests/test_hooks.py` 的 `TestStopFlowGaps`。
+
+## 修改日志
+
+| 日期 | 版本 | 说明 |
+| --- | --- | --- |
+| 2026-12-11 | 1.0.0 | 初版：状态、start / check / close、产物映射检查 |
+| 2026-12-11 | 1.0.1 | 收尾条目编号改为现有最大值 + 1 |
+| 2026-12-11 | 1.1.0 | 本仓库启用模块映射；Stop 钩子接入只读缺口检查 |
