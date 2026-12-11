@@ -762,6 +762,73 @@ def cmd_close(args) -> int:
     return 0
 
 
+def cmd_context(args) -> int:
+    """按代码路径输出「改这个模块前该读哪些文档」。
+
+    先按 `flow.modules[].paths` 匹配模块；再取当前任务的追溯链接。匹配到
+    模块时用模块的详细设计覆盖任务里的设计路径。没有模块命中时只提示，
+    仍返回 0；`--json` 时输出固定结构的 JSON。
+    """
+    root = project_root(args.target)
+    try:
+        config = load_config(root)
+    except doc_common.ConfigError as exc:
+        print(messages.t("flow.err.config", doc_common.DEFAULT_LANGUAGE, error=exc),
+              file=sys.stderr)
+        return 2
+    lang = language(config)
+    flow = config.get("flow") if isinstance(config.get("flow"), dict) else {}
+    modules = flow.get("modules") if isinstance(flow.get("modules"), list) else []
+    # 路径统一成相对项目根的 POSIX 形式，映射表与 git 输出使用同一口径。
+    # 相对路径按项目根解释，不按当前工作目录解释，避免测试 / 钩子在不同
+    # 目录下调用时给出不同的匹配结果。
+    given = args.path
+    if not os.path.isabs(given):
+        given = os.path.join(root, given)
+    rel = doc_common.to_posix(os.path.relpath(os.path.abspath(given), root))
+    matched = None
+    for module in modules:
+        if not isinstance(module, dict):
+            continue
+        if any(doc_common.fnmatch_path(rel, pattern)
+               for pattern in (module.get("paths") or [])):
+            matched = module
+            break
+    state, task = _state_for_check(root, config, args)
+    links = dict(task.get("links") or {}) if task else {}
+    if matched and matched.get("design"):
+        links["design"] = matched.get("design")
+
+    if getattr(args, "json", False):
+        data = {
+            "path": rel,
+            "module": (matched or {}).get("name") or "",
+            "task": ({"number": task["number"], "title": task["name"]}
+                     if task else None),
+            "links": links,
+        }
+        print(json.dumps(data, ensure_ascii=False))
+        return 0
+
+    if matched is None:
+        print(messages.t("flow.msg.context_no_module", lang, path=rel))
+        return 0
+    # 固定顺序：任务、模块、需求、设计、用例、审核、计划。
+    if task:
+        print(messages.t("flow.msg.context", lang,
+                         number=task["number"], title=task["name"]))
+    else:
+        print(messages.t("flow.msg.context_no_task", lang))
+    print(messages.t("flow.msg.context_module", lang,
+                     name=matched.get("name") or matched.get("design") or "module"))
+    for key in _LINK_KEYS:
+        path = links.get(key) or ""
+        if path:
+            print(messages.t("flow.msg.context_link", lang,
+                             kind=messages.t(_LINK_KIND_KEYS[key], lang), path=path))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="doc-kit flow",
                                      description="任务开始 / 检查 / 收尾")
@@ -782,6 +849,12 @@ def build_parser() -> argparse.ArgumentParser:
     close.add_argument("--task", type=int, default=None)
     close.add_argument("--target", default=".")
     close.add_argument("--json", action="store_true")
+
+    context = sub.add_parser("context", help="按代码路径查关联文档")
+    context.add_argument("path", help="代码路径（相对项目根或绝对路径）")
+    context.add_argument("--task", type=int, default=None)
+    context.add_argument("--target", default=".")
+    context.add_argument("--json", action="store_true")
     return parser
 
 
@@ -792,6 +865,8 @@ def main(argv=None) -> int:
         return cmd_start(args)
     if args.command == "close":
         return cmd_close(args)
+    if args.command == "context":
+        return cmd_context(args)
     return cmd_check(args)
 
 

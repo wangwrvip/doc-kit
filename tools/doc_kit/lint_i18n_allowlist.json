@@ -501,6 +501,16 @@
       "file": "tools/doc_kit/doc_common.py",
       "value": "无",
       "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "代码路径（相对项目根或绝对路径）",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "按代码路径查关联文档",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
     }
   ]
 }

@@ -285,6 +285,37 @@ class TestTraceCheck(FlowCase):
         self.assertNotIn("trace-review", out)
 
 
+class TestContext(FlowCase):
+    def test_context_prints_links_for_changed_module(self):
+        self.make(files={"任务列表/index.md": REGISTRY},
+                  config={"flow": {"modules": [
+                      {"name": "auth", "paths": ["src/auth/**"],
+                       "design": "详细设计/auth/README.md"}]}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("context", "src/auth/login.py")
+        self.assertEqual(code, 0, out)
+        self.assertIn("TASK-001", out)
+        self.assertIn("需求分析/REQ-001-登录验证码.md", out)
+        self.assertIn("详细设计/auth/README.md", out)
+
+    def test_context_without_module_match_warns(self):
+        self.make()
+        code, out, _ = self.run_flow("context", "src/other/x.py")
+        self.assertEqual(code, 0)
+        self.assertIn("未匹配", out)
+
+    def test_context_json(self):
+        self.make(files={"任务列表/index.md": REGISTRY},
+                  config={"flow": {"modules": [
+                      {"name": "auth", "paths": ["src/auth/**"],
+                       "design": "详细设计/auth/README.md"}]}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("context", "src/auth/login.py", "--json")
+        data = json.loads(out)
+        self.assertEqual(data["module"], "auth")
+        self.assertEqual(data["task"]["number"], 1)
+
+
 class TestClose(FlowCase):
     def test_close_writes_completed_entry(self):
         self.make()
