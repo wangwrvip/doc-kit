@@ -1,5 +1,5 @@
 {
-  "kit_version": "1.1.0",
+  "kit_version": "1.1.1",
   "installed_at": "2026-12-10T03:25:15Z",
   "language": "zh",
   "docs_root": "docs/开发文档",
@@ -16,19 +16,19 @@
     ".claude/skills/doc-kit-init/SKILL.md": "301d83c69931ff5931579d4482112df335053523dd130020e7c3a50ca849b313",
     ".claude/skills/doc-kit-memory/SKILL.md": "d496e4fd3b4348e3271ab272279fc7366a8c9355d3a058f7b677e6bf68d2f216",
     ".claude/skills/doc-kit-organize/SKILL.md": "ab5f616137371fbe043682b8337688cafdd2d460e892f821bb7d5c15b22bdcd6",
-    ".claude/skills/doc-kit-plan/SKILL.md": "f9aa1b19fb339b21118deca47aa2e3de1fdb237fc182cf53e79e86906bffc17a",
+    ".claude/skills/doc-kit-plan/SKILL.md": "08dee07d34d45bde2884bdd3c73f0499fe86efbb5dc0cc66a64d0ef97db72f8f",
     ".claude/skills/doc-kit-release/SKILL.md": "2c9d97a840ca2e2a122c6a3c2953378466da5cc4f5d8f088289f3ef61f21ddcd",
-    ".claude/skills/doc-kit-resume/SKILL.md": "ea1e54ba0e2a3f74a003c9fd063a2dc2ae475d22a09b82f0f21dcb83e6a9974a",
-    ".claude/skills/doc-kit-sync/SKILL.md": "5227e4095e7a89a4551c65ef985eda9eacd2d9ac7df29a4f2fa16c9b4e5fd2b8",
-    ".claude/skills/doc-kit-task/SKILL.md": "9fe31193d2223f76d53cd8f12a722dbe6826a0c8aeff6241f329770f41456397",
+    ".claude/skills/doc-kit-resume/SKILL.md": "7117c0341ec9ff82a55ab0fd488c75db700a4851f758856f137525cda1c3bad4",
+    ".claude/skills/doc-kit-sync/SKILL.md": "497efa5984f7d5b5525496919c4b7f0fe5ee21c63088857e8359845592b4e9ce",
+    ".claude/skills/doc-kit-task/SKILL.md": "09c6fef317bf4212709e4e2eae43a8a293ceee950073dc4a3b920d2ae0ebc2d8",
     ".claude/skills/doc-kit-triage/SKILL.md": "bffdd1c1f5ef21adcb23279a4fd77ab4a247fc389ba0190254726926fb78f647",
-    "tools/doc_kit/config.json": "c830ce1bccfc143d2a49910341f69130e8dc4790bd1d365634843ca4cbddaaa9",
-    "tools/doc_kit/doc_common.py": "a31f36a589c5d911808208ec2b83d278e3b525553b75b898e36342c7ca6fd42f",
-    "tools/doc_kit/doc_flow.py": "f2a2fa7ebd5836d4545681bbe21cad4449ebd2da42908f0bf934ef502b296b78",
-    "tools/doc_kit/doc_hooks.py": "bc56287ad626dc7039e13bae65ef602850912843905cf6c8d1f6652c36ea86f4",
+    "tools/doc_kit/config.json": "92a01f3aa4e49c99203a790d9fee7b013160f5a158d5ea034660d0973f6effb3",
+    "tools/doc_kit/doc_common.py": "bf4374f03ba41e080c6e4fdb0144607dd1cee5e405134faa75d29d60060a770e",
+    "tools/doc_kit/doc_flow.py": "002be351a77f49773d00585fc83d257b66c059140072b178e411e23429fca6c8",
+    "tools/doc_kit/doc_hooks.py": "7df23b5044ccaade6558607d7362dcafee189888a991f59036b651f0e9628ba2",
     "tools/doc_kit/doc_lint.py": "fd6dae0c5175ecb0cbd22aaedd12b05cb91219f1a1a201792b66019be6f8f561",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
     "tools/doc_kit/doc_symbols.py": "01c1cf3fec633f820b3cb0b7dcfb5a32e055bb59e2e79d622390113034d1cfc6",
-    "tools/doc_kit/messages.py": "0dee7940c6c2b08ca2d82a81acfe668bd872a64a6ef6fc2d2a88d1600deffa64"
+    "tools/doc_kit/messages.py": "5bc74d90276675f85174a84b577921811126629e0ff5e7337b5773460850c821"
   }
 }

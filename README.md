@@ -132,62 +132,61 @@ python3 /path/to/doc-kit/install.py --target <项目>
 
 ## 使用流程：从开工到收尾
 
-装好并完成 `/doc-kit-init` 后，一个正常需求只需要记住两个 skill：**开工
-`doc-kit-task`，收尾 `doc-kit-sync`**。`doc-kit flow start/check/close` 由这两个 skill
-调用，不需要你手动执行。
+装好并完成 `/doc-kit-init` 后，正常需求只需记住两个 skill：**开工 `doc-kit-task`，
+收尾 `doc-kit-sync`**。`doc-kit flow start/check/close` 由这两个 skill 调用。
 
 | 阶段 | 你说什么 | skill | 自动发生的事 | 你要做的 |
 | --- | --- | --- | --- | --- |
-| 开工 | 「建个任务文档，需求是……，现在开始做」 | `doc-kit-task` | 建任务文档并登记索引；确认开工后运行 `flow start`，记录任务起点，把「正在执行」切到本任务 | 确认需求边界与是否现在开工 |
+| 开工 | 「把这个需求写成任务，现在开始做」 | `doc-kit-task` | 在任务导航表登记 TASK 行；必要时建需求卡；确认开工后运行 `flow start` | 确认需求边界与是否现在开工 |
 | 开发 | —— | —— | —— | 先改设计/文档，再改代码；写测试；有经验时用 `doc-kit-memory` |
-| 收尾 | 「同步进度」 | `doc-kit-sync` | 有 flow 状态时先跑 `flow check`；通过后 `flow close` 写「已执行」骨架；再跑 `doc_lint` | 按缺口补文档，补骨架的结论与验证，确认设计与索引已同步 |
+| 收尾 | 「同步进度」 | `doc-kit-sync` | `flow check` → 按缺口补文档 → `flow close` 写带 TASK 编号的条目 → `doc_lint` | 补结论与验证，确认设计与索引已同步 |
+
+任务层只有两份东西：`任务列表/index.md` 的导航表与 `记忆/进度记忆.md` 的总账。
+需求、设计、用例、测试记录、代码审核各自独立，靠编号与链接追溯：
+
+| 文档 | 位置 | 回答什么问题 |
+| --- | --- | --- |
+| 需求 | `需求分析/REQ-xxx.md` | 为什么做、验收标准是什么 |
+| 任务 | 任务导航表 + 进度记忆 | 谁在做、进展到哪 |
+| 设计 | `详细设计/<模块>/README.md` | 模块怎么实现 |
+| 用例 | `详细设计/测试设计/用例/<模块>.md` | 怎么验证 |
+| 测试结果 / 审核 | `测试记录/`、`代码检查/` | 跑过什么、审查结论 |
 
 最小闭环：
 
 ```text
-你：建个任务文档，需求是登录页加验证码，现在开始做
-Claude：doc-kit-task → 任务文档 + 索引登记 + flow start
+你：把这个需求写成任务，现在开始做
+Claude：doc-kit-task → 导航表登记 + 必要时建 REQ → flow start
 
 （开发、写测试、补文档）
 
 你：同步进度
-Claude：doc-kit-sync → flow check → 按缺口补文档 → flow close
-        → 补「已执行」的结论与验证 → doc_lint
+Claude：doc-kit-sync → flow check → 补缺口 → flow close → doc_lint
 ```
 
-- 只说「先记个任务」、没有说现在开工：任务文档会建，但不会执行 `flow start`；以后确认开工时再跑。
-- 没有 flow 状态也能收尾：`doc-kit-sync` 会直接重写「正在执行」并在「已执行」补条目，只是少了脚本检查。
-- 手工命令：`doc-kit flow start --task N`；用源码目录时是
-  `python3 install.py flow start --task N`。
+- 只说「先记个任务」、没说现在开工：只登记，不执行 `flow start`。
+- 没有 flow 状态也能收尾：直接重写「正在执行」并在「已执行」补条目。
+- 手工命令：`doc-kit flow start --task N`；源码目录用
+  `python3 install.py flow start --task N`。改某模块前可跑
+  `doc-kit flow context <路径>` 查该读的文档。
 
 收尾检查项：
 
 | 检查 | 失败级别 | 触发条件 |
 | --- | --- | --- |
-| 任务文档、索引登记、「正在执行」 | 强 | 始终 |
+| 任务导航行、「正在执行」 | 强 | 始终 |
 | 模块详细设计与修改日志 | 强 | 改动命中 `flow.modules` |
 | 用例执行记录 | 强 | 本轮改过测试文件 |
+| 需求 / 设计 / 用例 / 审核链接 | 提醒（`trace_level`） | 导航行填了链接但文件不存在 |
 | 测试设计模块行、测试日志、测试报告 | 提醒 | 对应产物存在时 |
-| 未映射的代码改动 | 提醒 | 有代码改动但没命中任何模块 |
 
 `--strict` 把提醒升级为错误，`--json` 给脚本读；退出码 0 通过、1 强项失败、2 状态或
 配置错误。映射配置与细节见下方「流程检查」。
 
-按需插入的 skill：
-
-| 场景 | skill |
-| --- | --- |
-| 记经验、用户设定、踩坑结论 | `doc-kit-memory` |
-| 按规范检查一段代码 | `doc-kit-check` |
-| 审核文档与代码是否一致 | `doc-kit-audit` |
-| 把任务拆成实施计划 | `doc-kit-plan` |
-| 会话中断后恢复工作 | `doc-kit-resume` |
-| 分流 lint 发现 | `doc-kit-triage` |
-| 中英资产同步 | `doc-kit-i18n` |
-| 整理经验／进度记忆 | `doc-kit-organize` |
-| 发版 | `doc-kit-release` |
-
-会话中断后先 `/doc-kit-resume`，再继续未完成的任务；发版在收尾之后走
+按需 skill：`doc-kit-memory`（经验）、`doc-kit-check`（代码检查）、`doc-kit-audit`
+（文档审核）、`doc-kit-plan`（实施计划）、`doc-kit-resume`（恢复）、`doc-kit-triage`
+（分流 lint）、`doc-kit-i18n`（中英同步）、`doc-kit-organize`（整理记忆）、
+`doc-kit-release`（发版）。会话中断后先 `/doc-kit-resume`；发版在收尾之后走
 `/doc-kit-release`。
 
 ## 怎么关

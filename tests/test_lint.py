@@ -208,7 +208,10 @@ class TestS01(unittest.TestCase):
         files = {p: t for p, t in ALL_MD.items() if "_模板" not in p}
         res = doc_lint.lint_project(self.project(files), only={"S01"})
         self.assertEqual([f["file"] for f in res["findings"]],
-                         ["docs/开发文档/代码检查/src/_模板_代码检查.md", "docs/开发文档/详细设计/_模板_模块README.md"])
+                         ["docs/开发文档/代码检查/src/_模板_代码检查.md",
+                          "docs/开发文档/详细设计/_模板_模块README.md",
+                          "docs/开发文档/详细设计/测试设计/用例/_模板_模块用例.md",
+                          "docs/开发文档/需求分析/_模板_需求卡.md"])
         self.assertEqual({f["level"] for f in res["findings"]}, {"warning"})
 
     def test_level_can_be_downgraded(self):

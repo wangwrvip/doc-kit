@@ -285,8 +285,10 @@ ZH_EXPECTED = {
 # 中文骨架与默认值的冻结副本：逐字写死，不再从被测试的常量自引用，
 # 否则同时改常量和剖面时用例仍会通过，钉不住真实漂移。
 ZH_SKELETON = (
-    "index.md", "概要设计.md", "记忆/经验记忆.md", "记忆/进度记忆.md",
+    "index.md", "概要设计.md", "需求分析/index.md", "需求分析/_模板_需求卡.md",
+    "记忆/经验记忆.md", "记忆/进度记忆.md",
     "记忆/草稿本.md", "详细设计/_模板_模块README.md", "详细设计/测试设计/README.md",
+    "详细设计/测试设计/用例/_模板_模块用例.md",
     "代码检查/index.md", "代码检查/src/_模板_代码检查.md", "任务列表/index.md",
     "任务列表/tasks/.gitkeep", "任务列表/res/.gitkeep", "错误修正/index.md",
     "错误修正/list/.gitkeep", "错误修正/res/.gitkeep", "规范/文档审核.md",
@@ -300,11 +302,14 @@ ZH_PRE_COMPACT = (
     "已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；"
     "用户在本会话里给出的设定与纠正。压缩后恢复工作时先读进度记忆的「正在执行」。")
 
-# 英文骨架的 24 条路径：设计附录 B 的逐字映射，顺序与中文骨架一一对应。
+# 英文骨架的 27 条路径：设计附录 B 的逐字映射，顺序与中文骨架一一对应。
 EN_SKELETON = (
-    "index.md", "overview-design.md", "memory/experience.md", "memory/progress.md",
+    "index.md", "overview-design.md", "requirements/index.md",
+    "requirements/_template_requirement.md", "memory/experience.md", "memory/progress.md",
     "memory/scratchpad.md", "detailed-design/_template_module-README.md",
-    "detailed-design/test-design/README.md", "code-review/index.md",
+    "detailed-design/test-design/README.md",
+    "detailed-design/test-design/cases/_template_module-cases.md",
+    "code-review/index.md",
     "code-review/src/_template_code-review.md", "tasks/index.md", "tasks/list/.gitkeep",
     "tasks/res/.gitkeep", "bug-fixes/index.md", "bug-fixes/list/.gitkeep",
     "bug-fixes/res/.gitkeep", "standards/doc-review.md", "standards/coding-standards.md",

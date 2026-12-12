@@ -84,7 +84,8 @@
     ],
     "test_paths": ["tests/**", "test/**", "**/test_*.py", "**/*_test.py"],
     "require_report": false,
-    "strict": false
+    "strict": false,
+    "trace_level": "warning"
   },
   "pre_compact_text": "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；已完成与未完成的步骤；待用户决策的问题（保留用户原话）；已跑过的验证命令与结果；用户在本会话里给出的设定与纠正。压缩后恢复工作时先读进度记忆的「正在执行」。"
 }

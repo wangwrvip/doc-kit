@@ -13,15 +13,18 @@
 
 负责：
 
-- 任务发现：按语言剖面在任务目录里匹配 `<N>.<名称>任务.md`（英文 `<N>.<name>-task.md`）。
+- 任务发现：先读 `任务列表/index.md` 的导航表（`TASK-xxx` 行，带需求 / 设计 / 用例 /
+  审核 / 计划链接）；没有命中时回落到旧任务目录的 `<N>.<名称>任务.md`。
 - 状态文件：`.doc-kit/flow.json` 的原子读写；`start` 记录任务、起点日期与 `base_ref`。
 - 改动路径收集：`git diff --name-only <base>` 加 `git status --porcelain -z -uall`；
   非 git 或没有 `base_ref` 时返回 `None`，相关检查降级为提醒。
-- 检查项：任务文档与必需标题、索引登记、「正在执行」指向、模块设计与修改日志、
-  测试设计模块行、用例执行记录、测试日志、测试报告、未映射改动。
-- 进度记忆写入：`start` 重写「正在执行」；`close` 以「现有最大条目编号 + 1」插入
-  「已执行」骨架。
-- `--json` 机器输出与 `--strict` 把提醒升级为错误。
+- 检查项：登记表任务的「正在执行」指向与追溯链（`trace-requirement` / `trace-design` /
+  `trace-test_case` / `trace-review` / `trace-plan`）；旧任务文档另查必需标题与索引登记；
+  模块设计与修改日志、测试设计模块行、用例执行记录、测试日志、测试报告、未映射改动。
+- `flow context <路径>`：按 `flow.modules` 匹配模块，输出任务与关联文档路径。
+- 进度记忆写入：`start` 重写「正在执行」并带关联路径；`close` 以「现有最大条目编号 + 1」
+  插入带 TASK 编号与关联路径的「已执行」骨架。
+- `--json` 机器输出；`--strict` 把提醒升级为错误；`flow.trace_level` 单独控制追溯链级别。
 
 不负责：
 
@@ -118,10 +121,11 @@ flow close
 
 ## 测试要点
 
-- `start`：中文 / 英文路径、未知编号、`base_ref`、进度章节重写。
-- `check`：任务标题与索引、模块设计 / 修改日志、用例记录、strict、JSON。
-- `close`：强项失败不写条目；通过后编号接现有最大值；状态被清除。
-- 默认配置：`flow.modules` 为空、`require_report` / `strict` 关闭。
+- `start`：登记表任务与旧任务文档回落、中文 / 英文路径、未知编号、`base_ref`、进度章节重写、关联路径写入。
+- `check`：登记表跳过任务标题 / 索引、追溯链 warning 与 `trace_level=error`、模块设计 / 修改日志、用例记录、strict、JSON。
+- `context`：按路径匹配模块、无模块提示、JSON 形状。
+- `close`：强项失败不写条目；通过后编号接现有最大值；TASK 编号与关联路径写入条目；状态被清除。
+- 默认配置：`flow.modules` 为空、`require_report` / `strict` 关闭、`trace_level=warning`。
 - 仓库映射：每个 `flow.modules` 的设计文件存在且含「修改日志」。
 - 用例：`tests/test_flow.py`、`tests/test_hooks.py` 的 `TestStopFlowGaps`。
 
@@ -132,3 +136,4 @@ flow close
 | 2026-12-11 | 1.0.0 | 初版：状态、start / check / close、产物映射检查 |
 | 2026-12-11 | 1.0.1 | 收尾条目编号改为现有最大值 + 1 |
 | 2026-12-11 | 1.1.0 | 本仓库启用模块映射；Stop 钩子接入只读缺口检查 |
+| 2026-12-12 | 1.1.1 | 任务发现改读导航表；新增追溯链检查与 `flow context` |

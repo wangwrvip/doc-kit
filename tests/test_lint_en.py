@@ -201,7 +201,7 @@ class TestEnglishRules(EnglishRuleCase):
         root = self.project({})
         findings = self.findings(root, "S01")
         self.assert_single_rule(findings, "S01")
-        # 英文骨架共 24 项，其中 18 份 .md；6 个 .gitkeep 不算文档。
+        # 英文骨架共 27 项，其中 21 份 .md；6 个 .gitkeep 不算文档。
         self.assertEqual(len(findings), len(EN_SKELETON_MD))
         errors = {finding["file"] for finding in findings if finding["level"] == "error"}
         self.assertEqual(errors, {
@@ -215,10 +215,10 @@ class TestEnglishRules(EnglishRuleCase):
         optional = [finding for finding in findings if finding["level"] == "warning"]
         self.assertTrue(all("Required skeleton document is missing" in f["message"] for f in required))
         self.assertTrue(all("Skeleton document is missing" in f["message"] for f in optional))
-        self.assertEqual((len(required), len(optional)), (3, 15))
+        self.assertEqual((len(required), len(optional)), (3, 18))
 
     def test_s01_complete_english_skeleton_is_clean(self):
-        """S01 反例：18 份英文骨架齐全时不报。"""
+        """S01 反例：21 份英文骨架齐全时不报。"""
         root = self.project(EN_SKELETON_MD)
         self.assertEqual(self.findings(root, "S01"), [])
 

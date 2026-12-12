@@ -52,10 +52,11 @@ Docs root: `{{DOCS_ROOT}}` (configurable at install time). The common core is ma
 
 - `{{DOCS_ROOT}}/index.md`: the single entry point for documentation
 - `{{DOCS_ROOT}}/overview-design.md`: system overview
+- `{{DOCS_ROOT}}/requirements/`: requirement cards and the requirement index (REQ IDs, acceptance criteria, change log)
 - `{{DOCS_ROOT}}/memory/`: experience memory, progress memory, scratchpad
-- `{{DOCS_ROOT}}/detailed-design/`: module READMEs (copied from `_template_module-README.md`), test design overview
+- `{{DOCS_ROOT}}/detailed-design/`: module READMEs (copied from `_template_module-README.md`), the test design overview and per-module test cases (`test-design/cases/`)
 - `{{DOCS_ROOT}}/code-review/`: rule checklist and result index, issue documents mirroring code paths
-- `{{DOCS_ROOT}}/tasks/`: task documents and evidence
+- `{{DOCS_ROOT}}/tasks/`: task navigation table and evidence (the task ledger lives in `memory/progress.md`)
 - `{{DOCS_ROOT}}/bug-fixes/`: issue documents and evidence
 - `{{DOCS_ROOT}}/standards/`: documentation review standards, coding standards
 - `{{DOCS_ROOT}}/test-records/`: test logs, execution records, defects and exceptions, test reports

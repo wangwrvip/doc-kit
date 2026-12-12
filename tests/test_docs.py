@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitpath  # noqa: E402
+import doc_common  # noqa: E402
 
 import re  # noqa: E402
 import unittest  # noqa: E402
@@ -34,3 +35,18 @@ class TestReadme(unittest.TestCase):
     def test_unverified_things_are_stated(self):
         for needle in ("Windows", "macOS", "没有实测", "2.1.332"):
             self.assertIn(needle, self.text)
+
+
+class TestStandardDocModel(unittest.TestCase):
+    def setUp(self):
+        self.root = doc_common.docs_root(kitpath.KIT_ROOT,
+                                         doc_common.load_config(kitpath.KIT_ROOT))
+
+    def test_root_index_links_requirement_analysis(self):
+        text = doc_common.read_text(os.path.join(self.root, "index.md"))
+        self.assertIn("需求分析/index.md", text)
+
+    def test_repo_task_index_is_navigation(self):
+        text = doc_common.read_text(os.path.join(self.root, "任务列表", "index.md"))
+        self.assertNotIn("## 任务文档模板", text)
+        self.assertIn("| 编号 | 标题 | 需求 |", text)
