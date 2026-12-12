@@ -41,11 +41,14 @@ int main(argv=None)
 
 dict | None discover_task(root, config, number=None)
   参数：项目根、完整配置、任务编号（None 取最大编号）
-  返回：{"number", "name", "file", "rel", "path"}；找不到返回 None
+  返回：{"number", "name", "file", "rel", "path", "kind", "links"}；
+        kind 为 "registry" 或 "legacy"，links 含 requirement / design /
+        test_case / review / plan 五个路径（没有为空串）；找不到返回 None
 
 str task_title(task, text)
-  参数：任务字典与任务文档正文
-  返回：H1 去掉「任务 N：」后的标题；取不到时回落到文件名里的名称
+  参数：旧任务字典与任务文档正文
+  返回：H1 去掉「任务 N：」后的标题；取不到时回落到文件名里的名称。
+        登记表任务直接使用导航行的标题，不调用本函数。
 
 dict | None load_state(root) / None save_state(root, state) / None clear_state(root)
   参数：项目根；state 为完整状态字典
@@ -66,6 +69,10 @@ None replace_progress_section(root, config, title, body)
 int next_progress_number(root, config) / bool insert_progress_entry(root, config, entry)
   参数：项目根、配置、已执行条目文本
   返回：下一个可用编号 / 是否写入成功
+
+int cmd_context(args)
+  参数：args.path（相对项目根或绝对路径）、args.json、args.target
+  返回：0 表示输出成功（含无模块命中）；2 为配置错误
 ```
 
 ## 数据结构
@@ -85,23 +92,28 @@ int next_progress_number(root, config) / bool insert_progress_entry(root, config
 
 ### 检查项 id
 
-`task-document`、`task-headings`、`task-index`、`progress-in-progress`、
-`module-design:<name>`、`module-log:<name>`、`test-design:<name>`、`case-log`、
-`test-log`、`test-report`、`changes`、`modules`、`unmapped`。前六项与 `case-log`
-在失败时是 error，其余默认 warning。
+`task-document`（仅旧任务文档）、`task-headings`（仅旧任务文档）、`task-index`
+（仅旧任务文档）、`progress-in-progress`、`trace-requirement`、`trace-design`、
+`trace-test_case`、`trace-review`、`trace-plan`、`module-design:<name>`、
+`module-log:<name>`、`test-design:<name>`、`case-log`、`test-log`、`test-report`、
+`changes`、`modules`、`unmapped`。`task-*`、`progress-in-progress`、`module-*`、
+`case-log` 在失败时是 error；`trace-*` 默认 warning（`flow.trace_level=error`
+时升级），其余默认 warning。
 
 ## 流程
 
 ```text
 flow start
-  ├─ load_config → discover_task → 读 H1 标题
+  ├─ load_config → discover_task（先导航表，再回落旧任务文档）
+  ├─ 登记表任务直接用导航行标题；旧任务文档读 H1
   ├─ git rev-parse HEAD 记 base_ref
   ├─ 原子写 .doc-kit/flow.json
-  └─ 重写进度「正在执行」为任务行 + 关注文件 + 待决策占位
+  └─ 重写「正在执行」为任务行 + 关联路径 + 关注文件 + 待决策占位
 
 flow check
-  ├─ 读状态与任务；没有任务文档时记 task-document 失败
-  ├─ 任务标题 / 索引 / 正在执行
+  ├─ 读状态与任务；找不到任务时记 task-document 失败（仅旧任务文档）
+  ├─ 登记表任务：查「正在执行」指向 + trace-* 链接存在性
+  ├─ 旧任务文档：另查必需标题与索引登记
   ├─ changed_paths：去掉文档根、.doc-kit/ 与 guard.ignore
   ├─ 命中 flow.modules 的模块 → 设计文件存在 + 修改日志日期 ≥ 起点
   ├─ 改动测试文件 → 用例执行记录必须含起点之后的日期
@@ -109,13 +121,20 @@ flow check
 
 flow close
   ├─ 先跑 check；有 error 直接退出 1，不改文件
-  └─ 通过后取最大条目编号 + 1 插入「已执行」骨架，删除状态文件
+  └─ 通过后取最大条目编号 + 1 插入带 TASK 编号与关联路径的「已执行」骨架，
+     删除状态文件
+
+flow context <路径>
+  ├─ 路径按 --target 项目根解析
+  ├─ 按 flow.modules 匹配模块（fnmatch），用模块设计覆盖任务设计链接
+  └─ 输出任务、模块与需求 / 设计 / 用例 / 审核 / 计划路径；--json 给脚本
 ```
 
 ## 依赖
 
-- Python 标准库：`argparse`、`json`、`os`、`re`、`sys`、`time`。
-- 同目录：`doc_common`（配置、剖面、通配）、`doc_lint`（`git_output`）、`messages`。
+- Python 标准库：`argparse`、`json`、`os`、`posixpath`、`re`、`sys`、`time`。
+- 同目录：`doc_common`（配置、剖面、通配）、`doc_lint`（`git_output`、
+  `strip_code`）、`messages`。
 - 被 `install.py` 以延迟导入方式路由；被 `doc_hooks.py` 延迟导入以提供 Stop 缺口。
 - 只读检查不写状态；写文件只有 `start` 的状态与进度、`close` 的进度条目。
 

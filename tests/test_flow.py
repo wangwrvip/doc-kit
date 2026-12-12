@@ -220,6 +220,19 @@ REGISTRY = """# 任务列表
 | TASK-001 | 登录验证码 | [REQ-001](../需求分析/REQ-001-登录验证码.md) | [设计](../详细设计/auth/README.md) | — | — | auth | 进行中 | — |
 """
 
+FENCED_INDEX = """# 任务列表
+
+```markdown
+| 编号 | 标题 |
+| --- | --- |
+| TASK-099 | 示例任务 |
+```
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 真实任务 | — | — | — | — | m | 进行中 | — |
+"""
+
 
 class TestRegistryTask(FlowCase):
     def test_discover_registry_task(self):
@@ -241,6 +254,28 @@ class TestRegistryTask(FlowCase):
         self.make(files={"任务列表/index.md": "# 任务列表\n"})
         task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
         self.assertEqual(task["kind"], "legacy")
+
+    def test_skeleton_placeholder_is_not_a_task(self):
+        index = doc_common.read_text(os.path.join(
+            kitpath.KIT_ROOT, "kit", "docs", "zh", "任务列表", "index.md"))
+        root = kitpath.make_project({"任务列表/index.md": index,
+                                     "记忆/进度记忆.md": PROGRESS})
+        self.addCleanup(__import__("shutil").rmtree, root, True)
+        self.assertIsNone(doc_flow.discover_task(root, doc_common.load_config(root)))
+
+    def test_fenced_table_is_ignored(self):
+        root = kitpath.make_project({"任务列表/index.md": FENCED_INDEX,
+                                     "记忆/进度记忆.md": PROGRESS})
+        self.addCleanup(__import__("shutil").rmtree, root, True)
+        task = doc_flow.discover_task(root, doc_common.load_config(root))
+        self.assertEqual(task["number"], 1)
+
+    def test_anchor_is_stripped_from_links(self):
+        registry = REGISTRY.replace("[设计](../详细设计/auth/README.md)",
+                                    "[设计](../详细设计/auth/README.md#接口)")
+        self.make(files={"任务列表/index.md": registry})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual(task["links"]["design"], "详细设计/auth/README.md")
 
     def test_close_writes_links_into_completed_entry(self):
         self.make(files={"任务列表/index.md": REGISTRY})

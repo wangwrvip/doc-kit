@@ -114,10 +114,10 @@ def golden_task(folder):
     lines, inserted = [], False
     for line in read(index).splitlines():
         lines.append(line)
-        if not inserted and line.startswith("| TASK-001 |"):
+        if not inserted and line.startswith("| TASK-<"):
             lines.append("| TASK-004 | 除法函数 | — | — | — | — | 计算 | 进行中 | — |")
             inserted = True
-    assert inserted, "任务导航表里没有 TASK-001 行"
+    assert inserted, "任务导航表里没有占位行"
     put(index, "\n".join(lines) + "\n")
     import doc_flow
     self_code = doc_flow.main(["start", "--task", "4", "--target", proj(folder)])

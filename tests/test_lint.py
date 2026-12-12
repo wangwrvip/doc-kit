@@ -530,6 +530,7 @@ class TestI02(RuleCase, unittest.TestCase):
         ("全文超预算另报一条", {"index.md": ("x" * 100 + "\n") * 250}, [("I02", None)]),
         ("上限可配", {"index.md": "x" * 11 + "\n"}, [("I02", None)], {"limits": {"index_line_chars": 10}}),
         ("全文上限可配", {"index.md": "x" * 11 + "\n"}, [("I02", None)], {"limits": {"index_file_chars": 10}}),
+        ("任务导航数据行不参与行宽预算", {"index.md": "| TASK-001 | " + "x" * 220 + " |\n"}, []),
     ]
 
 

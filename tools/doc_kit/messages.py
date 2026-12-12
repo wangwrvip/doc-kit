@@ -486,6 +486,9 @@ MESSAGES = {
         "en": "The migration source does not exist: %(source)s"},
     "install.msg.migrated": {"zh": "已迁移文档根：%(old)s → %(new)s",
                              "en": "Migrated docs root: %(old)s -> %(new)s"},
+    "install.migrate.requirement_block": {
+        "zh": "\n## 需求分析\n\n- [需求分析](%(path)s)\n",
+        "en": "\n## Requirements\n\n- [Requirements](%(path)s)\n"},
     "install.version.unknown": {"zh": "未知", "en": "unknown"},
     # ---- doc-kit flow：任务开始 / 检查 / 收尾 ----
     "flow.err.config": {"zh": "读取配置失败：%(error)s",

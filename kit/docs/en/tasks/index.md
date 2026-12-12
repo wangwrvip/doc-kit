@@ -19,9 +19,11 @@ Add one row for a new task; keep the three views in sync.
 
 | ID | Title | Requirement | Design | Test case | Review | Module | Status | Document |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-001 | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | <plan> / — |
+| TASK-<three digits> | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | <plan> / — |
 
-Write paths relative to the docs root; write `—` when absent. Pure refactors and chores write `—` in the Requirement column.
+Write docs-root-relative plain-text paths; write `—` when absent. If you use a
+Markdown link, it resolves against this file's directory, so use `../` to reach
+the docs root. Pure refactors and chores write `—` in the Requirement column.
 
 ### By implementation order
 

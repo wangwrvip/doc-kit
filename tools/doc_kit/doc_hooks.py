@@ -1174,6 +1174,8 @@ def _session_start(project_root: str, config: dict) -> tuple:
         selected = []      # 已选中的正文行（已截断）
         # 累计长度包含经验指针；selected 为空时，经验指针后要算一个换行。
         total = len(experience) if experience else 0
+        # 经验指针占一行，正文行预算相应减一，保证注入正文总行数 ≤ 20。
+        line_budget = SESSION_MAX_LINES - (1 if experience else 0)
         started = False    # 是否已经遇到第一个非空行
         for line in all_lines[body[0] - 1:body[1]]:
             if not started:
@@ -1182,7 +1184,7 @@ def _session_start(project_root: str, config: dict) -> tuple:
                 started = True
             line = line[:SESSION_MAX_LINE_CHARS]
             addition = len(line) + (1 if (selected or experience) else 0)
-            if len(selected) >= SESSION_MAX_LINES or total + addition > SESSION_MAX_TOTAL_CHARS:
+            if len(selected) >= line_budget or total + addition > SESSION_MAX_TOTAL_CHARS:
                 break
             selected.append(line)
             total += addition

@@ -60,7 +60,7 @@ bool hooks_enabled(config, environ=None)
 list[dict] _flow_gaps(project_root, config)
   参数：项目根与完整配置
   返回：flow 强项缺口（id / level / status / path / hint）；无状态、非 git、
-        任务文档缺失或任何异常时返回空列表（fail-open）
+        任务缺失或任何异常时返回空列表（fail-open）
 ```
 
 ## 数据结构
@@ -69,7 +69,7 @@ list[dict] _flow_gaps(project_root, config)
 
 | 事件 | 触发时机 | 输出 |
 | --- | --- | --- |
-| `session-start` | 启动 / 恢复 / 压缩后 | 首行提示 + 进度记忆「正在执行」摘要（最多 20 行、每行 200 字符、总 1200 字符） |
+| `session-start` | 启动 / 恢复 / 压缩后 | 首行提示 + 指针 + 经验指针 + 进度记忆「正在执行」摘要（正文含经验指针最多 20 行、每行 200 字符、总 1200 字符） |
 | `prompt-submit` | 用户提交提示词 | 记录轮次起点与 git 快照；命中临时关键词注入「不更新进度」；命中上下文关键词提醒写回 |
 | `post-tool` | Edit/Write 之后 | 单文档 lint；有 error 时写 stderr 并退出 2，否则放行 |
 | `pre-compact` | 压缩前 | 配置的压缩提醒 + 三个记忆文件相对路径 |

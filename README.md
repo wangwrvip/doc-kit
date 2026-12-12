@@ -179,14 +179,14 @@ Claude：doc-kit-sync → flow check → 补缺口 → flow close → doc_lint
 | 用例执行记录 | 强 | 本轮改过测试文件 |
 | 需求 / 设计 / 用例 / 审核链接 | 提醒（`trace_level`） | 导航行填了链接但文件不存在 |
 | 测试设计模块行、测试日志、测试报告 | 提醒 | 对应产物存在时 |
+| 未映射的代码改动 | 提醒 | 有代码改动但没命中任何模块 |
 
 `--strict` 把提醒升级为错误，`--json` 给脚本读；退出码 0 通过、1 强项失败、2 状态或
 配置错误。映射配置与细节见下方「流程检查」。
 
-按需 skill：`doc-kit-memory`（经验）、`doc-kit-check`（代码检查）、`doc-kit-audit`
-（文档审核）、`doc-kit-plan`（实施计划）、`doc-kit-resume`（恢复）、`doc-kit-triage`
-（分流 lint）、`doc-kit-i18n`（中英同步）、`doc-kit-organize`（整理记忆）、
-`doc-kit-release`（发版）。会话中断后先 `/doc-kit-resume`；发版在收尾之后走
+按需 skill：`doc-kit-memory`、`doc-kit-check`、`doc-kit-audit`、`doc-kit-plan`、
+`doc-kit-resume`、`doc-kit-triage`、`doc-kit-i18n`、`doc-kit-organize`、
+`doc-kit-release`。会话中断后先 `/doc-kit-resume`；发版在收尾之后走
 `/doc-kit-release`。
 
 ## 怎么关

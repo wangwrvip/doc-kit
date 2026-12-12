@@ -121,7 +121,7 @@ SKELETON_FILES = (
 # DEFAULT_CONFIG，避免同一份文案出现两处来源。
 _ZH_PROFILE = {
     "docs_root": DEFAULT_DOCS_ROOT,            # 文档根（相对项目根）
-    "skeleton_files": SKELETON_FILES,          # 24 项骨架（含 .gitkeep 占位）
+    "skeleton_files": SKELETON_FILES,          # 27 项骨架（含 .gitkeep 占位）
     "builtin_excludes": BUILTIN_EXCLUDES,      # 不算文档的内置排除项
     "template_prefix": TEMPLATE_PREFIX,        # 模板文件名前缀
     "memory_experience": "记忆/经验记忆.md",    # 经验记忆（相对文档根）
@@ -331,9 +331,9 @@ def language_of(config: dict) -> str:
 def skeleton_files(language: str = DEFAULT_LANGUAGE) -> tuple:
     """返回指定语言的文档骨架清单（相对文档根，含 .gitkeep 占位）。
 
-    骨架清单属于语言剖面的一部分：中文是 0.4.0 的 24 条中文路径，英文是
-    设计附录 B 的 24 条英文路径。调用方（安装器、lint 的 S01、测试夹具）
-    统一从这里取，不再自己写死中文路径。
+    骨架清单属于语言剖面的一部分：中文是 0.4.0 的 24 条中文路径加 1.1.1 的
+    需求分析与用例模板，英文是设计附录 B 的对应路径。调用方（安装器、lint 的
+    S01、测试夹具）统一从这里取，不再自己写死中文路径。
 
     参数：language —— 语言代码，取 LANGUAGES 之一；默认 DEFAULT_LANGUAGE（zh）
     返回：tuple[str, ...]，该语言的骨架相对路径

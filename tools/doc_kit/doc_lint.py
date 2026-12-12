@@ -1337,6 +1337,16 @@ def _i01(ctx, path=None):
             yield (doc, None, ctx.t(_I01_MESSAGE), "error")
 
 
+def _is_task_registry_row(line):
+    """任务导航表的数据行是否应跳过 I02 行宽预算。
+
+    新模型一行要放需求 / 设计 / 用例 / 审核 / 计划五个链接，天然可能超过
+    200 字符；这是数据行而不是索引正文，按行宽限制会逼用户拆行或删链接。
+    只认以 `| TASK-` 开头的数据行，普通索引行与表头仍受预算约束。
+    """
+    return bool(re.match(r"^\s*\|\s*TASK-", line))
+
+
 def _i02(ctx, path=None):
     """I02 索引体量预算：每个 index.md 的行长与全文体量不超过上限。
 
@@ -1358,7 +1368,8 @@ def _i02(ctx, path=None):
         text = ctx.text(doc)
         if text is None:
             continue
-        lengths = [len(line) for line in text.split("\n")]
+        lengths = [len(line) for line in text.split("\n")
+                   if not _is_task_registry_row(line)]
         over = [length for length in lengths if length > line_max]
         if over:
             yield (doc, None, ctx.t("lint.i02.long_lines", count=len(over),

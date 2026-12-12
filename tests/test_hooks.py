@@ -1184,3 +1184,16 @@ class TestSessionStartExperience(unittest.TestCase):
         out = doc_hooks._session_start(root, doc_common.load_config(root))[1]
         body = "\n".join(out.splitlines()[2:])
         self.assertLessEqual(len(body), 1200)
+
+    def test_experience_pointer_counts_toward_twenty_lines(self):
+        body = "".join("- \u767b\u5f55 \u7b2c %d \u884c\n" % i for i in range(30))
+        root = kitpath.make_project({
+            "\u8bb0\u5fc6/\u7ecf\u9a8c\u8bb0\u5fc6.md": (
+                "# \u7ecf\u9a8c\u8bb0\u5fc6\n\n## \u4e3b\u9898\u8def\u7531\u8868\uff08\u6309\u573a\u666f\u8df3\u8f6c\uff09\n\n"
+                "| \u4f60\u6b63\u5728\u505a / \u9047\u5230 | \u5148\u8bfb | \u518d\u6df1\u5165 |\n| --- | --- | --- |\n"
+                "| \u767b\u5f55 | \u8ba4\u8bc1\u7ecf\u9a8c | \u6743\u9650\u6a21\u578b |\n"),
+            "\u8bb0\u5fc6/\u8fdb\u5ea6\u8bb0\u5fc6.md": "# \u8fdb\u5ea6\u8bb0\u5fc6\n\n## \u6b63\u5728\u6267\u884c\n\n" + body,
+        })
+        self.addCleanup(shutil.rmtree, root, True)
+        out = doc_hooks._session_start(root, doc_common.load_config(root))[1]
+        self.assertLessEqual(len(out.splitlines()[2:]), 20)

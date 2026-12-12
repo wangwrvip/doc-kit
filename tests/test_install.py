@@ -1792,3 +1792,25 @@ class TestBootstrap(unittest.TestCase):
         self.assertEqual(json.loads(tpl.read(os.path.join(kit, *install.MANIFEST.split("/"))))["files"], after)
         self.assertEqual(doc_lint.lint_project(kit)["findings"], [])      # 自举后的套件目录：lint 干净
         self.assertEqual(run_install(kit, kit, "--dry-run")[0], 0)        # 再装一次（升级）也走得通
+
+
+class TestUpgradeAddsRequirementIndexLink(InstallCase):
+    """1.1.0 升级迁移：新增的需求分析索引要能从根索引到达，否则 I01 失败。"""
+
+    def test_upgrade_appends_requirement_link_once(self):
+        self.assertEqual(self.install()[0], 0)
+        rel = "docs/开发文档/index.md"
+        original = self.text(rel)
+        stripped = "\n".join(line for line in original.splitlines()
+                             if "需求分析/index.md" not in line) + "\n"
+        with open(self.path(rel), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(stripped)
+        self.assertNotIn("需求分析/index.md", self.text(rel))
+
+        self.assertEqual(self.install()[0], 0)
+        upgraded = self.text(rel)
+        self.assertEqual(upgraded.count("需求分析/index.md"), 1)
+        self.assertTrue(upgraded.startswith(stripped.rstrip("\n")))
+
+        self.assertEqual(self.install()[0], 0)          # 幂等：不再追加
+        self.assertEqual(self.text(rel).count("需求分析/index.md"), 1)

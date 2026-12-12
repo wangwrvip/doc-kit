@@ -2488,6 +2488,20 @@ def run_install(args) -> int:
         plan.add(L("add"), dest_rel, "add",
                  lambda rel=dest_rel, content=content: _write_with_backup(target, rel, content, language))
 
+    # 升级迁移：1.1.1 新增了需求分析索引。骨架循环只补缺失文件，不会改写存量
+    # 项目的根索引；若不补链接，I01 会让它们一升级就 lint 失败。只在升级、
+    # 根索引存在且尚无该链接时追加一段；只增不改，重复执行幂等。
+    if is_upgrade:
+        root_index_rel = effective_docs_root + "/index.md"
+        root_index_text = read_raw(os.path.join(target, *root_index_rel.split("/")), language)
+        requirement_rel = doc_common.profile(language)["requirement_index"]
+        if root_index_text is not None and requirement_rel not in root_index_text:
+            block = messages.t("install.migrate.requirement_block", language,
+                               path=requirement_rel)
+            new_text = root_index_text.rstrip("\n") + "\n" + block
+            plan.add(L("migrate"), root_index_rel, "replace",
+                     lambda: _write_with_backup(target, root_index_rel, new_text, language))
+
     # AGENTS.md：核心块升级时替换，约定块归项目、首次安装才写。
     core_rel = kit_source_path("kit/agents/core.md", language)
     core_body = render_template(_read_text(os.path.join(KIT_ROOT, *core_rel.split("/"))),

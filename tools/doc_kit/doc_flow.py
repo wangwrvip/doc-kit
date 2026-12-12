@@ -2,19 +2,22 @@
 
 职责：
 - `flow start`：记录当前任务（`.doc-kit/flow.json`）并把进度记忆的「正在执行」
-  切到本任务；
-- `flow check`：按映射表检查产物是否在该在的地方（任务文档、索引、模块修改日志、
-  测试设计、测试记录、测试报告、「已执行」），只做确定性判断；
-- `flow close`：先跑检查，强项通过后写一条「已执行」骨架并删除状态。
+  切到本任务；任务优先从 `任务列表/index.md` 的导航表发现，找不到再回落旧
+  `tasks/*.md`；
+- `flow check`：按映射表检查产物是否在该在的地方（「正在执行」指向、追溯链、
+  模块修改日志、测试设计、测试记录、测试报告、「已执行」），只做确定性判断；
+- `flow close`：先跑检查，强项通过后写一条「已执行」骨架并删除状态；
+- `flow context`：按代码路径查该模块的需求 / 设计 / 用例 / 审核文档。
 
 不负责：判断文档内容质量（交给 `doc-kit-audit`）、阻断写入（钩子仍 fail-open）、
-替代 `doc_lint.py` 的结构规则。所有路径与章节名都从语言剖面取，不写死中文。
+替代 `doc_lint.py` 的结构规则。所有路径、章节名与表头都从语言剖面取，不写死中文。
 
 用法：
 
     python3 tools/doc_kit/doc_flow.py start [--task N] [--target DIR]
     python3 tools/doc_kit/doc_flow.py check [--task N] [--json] [--strict]
     python3 tools/doc_kit/doc_flow.py close [--task N]
+    python3 tools/doc_kit/doc_flow.py context <路径> [--json] [--target DIR]
 """
 from __future__ import annotations
 
@@ -144,7 +147,8 @@ def _registry_rows(text: str, number_header: str, title_header: str):
     的那一行。列名由语言剖面给出，避免在规则里写死中文。多个表按出现顺序
     返回，数据行跳过表头与分隔线。
     """
-    lines = (text or "").splitlines()
+    # 代码块里的示例表不算登记表：先挖掉围栏代码块与行内代码，行号保持不变。
+    lines = doc_lint.strip_code(text or "").splitlines()
     rows = []
     index = 0
     while index + 1 < len(lines):
@@ -171,8 +175,10 @@ def _task_number(value: str):
 def _cell_target(cell: str, base_rel: str, empty_cells) -> str:
     """把关联单元格归一成相对文档根的路径。
 
-    支持 `[文字](路径)` 与反引号 / 纯文本路径；`./`、`../` 按登记表所在目录
-    解析，其他路径按文档根解析。空、`—`、`无`、`TBD` 与外链返回空串。
+    支持 `[文字](路径)` 与反引号 / 纯文本路径。纯文本路径按文档根解析；
+    Markdown 链接按登记表所在目录解析（`./`、`../`），因此从 `任务列表/`
+    指回文档根要写 `../`；以 `/` 开头视为文档根绝对路径。锚点 `#...` 会被
+    去掉，只保留文件部分参与存在性检查。空、`—`、`无`、`TBD` 与外链返回空串。
     `empty_cells` 由语言剖面给出，兼容中文的「无」与英文的 none。
     """
     cell = (cell or "").strip()
@@ -181,6 +187,8 @@ def _cell_target(cell: str, base_rel: str, empty_cells) -> str:
     match = re.search(r"\]\(\s*([^)]+?)\s*\)", cell)
     target = match.group(1) if match else cell
     target = target.strip().strip("`").strip()
+    # 锚点不参与文件存在性判断；`#section` 这种纯锚点视为没有目标。
+    target = target.split("#", 1)[0].strip()
     if target.lower() in empty_cells:
         return ""
     if re.match(r"(?i)^(?:[a-z][a-z0-9+.-]*://|mailto:)", target) or target.startswith("#"):

@@ -77,14 +77,16 @@ bool fnmatch_path(path: str, pattern: str)
 | 键 | 含义 | 中文取值 | 英文取值 |
 | --- | --- | --- | --- |
 | `docs_root` | 文档根 | `docs/开发文档` | `docs` |
-| `skeleton_files` | 24 项骨架 | 中文路径 | 设计附录 B 的英文路径 |
+| `skeleton_files` | 27 项骨架 | 中文路径 | 设计附录 B 的英文路径 |
 | `builtin_excludes` | 内置排除项 | `**/res/**`、`**/证据/**`、`资料/**`、`**/草稿本.md` | `**/res/**`、`**/evidence/**`、`references/**`、`**/scratchpad.md` |
 | `template_prefix` | 模板前缀 | `_模板` | `_template` |
 | `memory_experience` / `memory_progress` / `memory_scratch` | 三个记忆文件（相对文档根） | `记忆/*.md` | `memory/*.md` |
 | `d01_globs` / `check_doc_glob` | 规则范围 | 中文目录 | 英文目录 |
 | `experience_chapters` / `progress_chapters` | 记忆章节名 | 四章 / 三章 | 英文四章 / 三章 |
 | `memory_entry_re` / `progress_entry_res` | 条目正则 | 全角冒号 / 三种写法 | ASCII 冒号 / 一种写法 |
-| `task_dir` / `task_index` / `task_suffix` / `task_headings` | 任务文档位置、索引、后缀与必需标题 | `任务列表/tasks`、`任务列表/index.md`、`任务.md`、六个标题 | `tasks/list`、`tasks/index.md`、`-task.md`、五个标题 |
+| `task_dir` / `task_index` / `task_suffix` / `task_headings` | 旧任务文档位置、索引、后缀与必需标题 | `任务列表/tasks`、`任务列表/index.md`、`任务.md`、六个标题 | `tasks/list`、`tasks/index.md`、`-task.md`、五个标题 |
+| `requirement_dir` / `requirement_index` / `requirement_prefix` / `test_case_dir` | 需求分析目录、需求索引、编号前缀、按模块的用例目录 | `需求分析`、`需求分析/index.md`、`REQ-`、`详细设计/测试设计/用例` | `requirements`、`requirements/index.md`、`REQ-`、`detailed-design/test-design/cases` |
+| `task_registry_headers` / `empty_link_cells` | 任务导航表头与「没有关联」的写法 | 编号 / 标题 / 需求 / 设计 / 用例 / 审核 / 模块 / 状态 / 文档；含 `无` | ID / Title / Requirement / Design / Test case / Review / Module / Status / Document；none / n/a / tbd |
 | `module_change_log_title` | 模块设计里的修改日志标题 | `修改日志` | `Change log` |
 | `test_design` / `test_design_module_title` | 测试设计与模块索引标题 | `详细设计/测试设计/README.md`、`模块索引` | `detailed-design/test-design/README.md`、`Module index` |
 | `test_case_log` / `test_log` / `test_report` / `test_report_section` | 测试记录三份文件与报告章节 | `测试记录/*.md`、`阶段报告` | `test-records/*.md`、`Phase reports` |
@@ -94,7 +96,7 @@ bool fnmatch_path(path: str, pattern: str)
 
 `version`、`language`、`docs_root`、`rules`、`limits`、`memory_keywords`、`exclude`、
 `guard`（scope / ignore / max_blocks / temp_keywords / temp_idle_seconds / context_keywords）、
-`hooks`（enabled）、`flow`（modules / test_paths / require_report / strict）、
+`hooks`（enabled）、`flow`（modules / test_paths / require_report / strict / trace_level）、
 `pre_compact_text`。`rules` 的级别只能是 `error` / `warning` / `off`；
 `limits` 的已知键必须是正整数。`flow.modules` 的每项是
 `{"name", "paths", "design"}`，默认空列表。
