@@ -1,10 +1,18 @@
 # doc-kit 使用速查
 
 更新日期：2026-12-14
-适用版本：doc-kit 1.1.1
+适用版本：doc-kit 1.1.2
 
 一句话：**装进项目 → `/doc-kit-init` 一次 → 日常只记两个 skill：`doc-kit-task` 开工、
 `doc-kit-sync` 收尾。**
+
+> **1.1.2 与 1.1.1 相比，日常流程和文档结构不变**；使用上能感知的变化：
+>
+> - 重复 TASK 编号：`flow start` 告警，`flow check` 出现 `duplicate-task` warning，保留第一行。
+> - `flow context` 支持 `--task N`，有 flow 状态时也能指定任务。
+> - `flow` 段配置类型写错会直接报配置错误，不再静默降级。
+> - 升级迁移按 Markdown 链接识别需求分析入口（支持锚点 / URL 编码），标题跟随根索引语言。
+> - `doc_symbols` 拒绝项目外源文件；非 UTF-8 / GBK 源文件按「读不出」报错。
 
 ## 1. 安装与初始化
 
@@ -68,7 +76,7 @@ doc-kit flow start --task 3               # 开工，记录起点并切「正在
 doc-kit flow check                        # 检查产物
 doc-kit flow check --strict --json        # 提醒升级为错误 / 机器输出
 doc-kit flow close                        # 检查通过后写「已执行」骨架
-doc-kit flow context src/auth/login.py    # 改这个模块前该读哪些文档
+doc-kit flow context src/auth/login.py [--task N]  # 改这个模块前该读哪些文档
 
 python3 tools/doc_kit/doc_lint.py         # 文档结构检查，要求 0 error / 0 warning
 python3 tools/doc_kit/doc_symbols.py      # 文档声明的符号核对
@@ -96,10 +104,12 @@ doc-kit doctor                            # 安装健康检查
 doc-kit upgrade        # 或 python3 install.py --target <项目>
 ```
 
-1.1.1 的升级行为：
+1.1.1 / 1.1.2 的升级行为：
 
 - 只新增缺失骨架（需求分析、用例模板等），不改已有任务 / 设计正文。
 - 根 `index.md` 缺少需求分析链接时，会在末尾幂等追加一段，避免 `doc_lint` 报 I01。
+- 1.1.2 起，需求分析链接按 Markdown 链接解析（支持锚点 / URL 编码）；追加段标题跟随
+  根索引语言（中文索引用 `## 需求分析`，英文索引用 `## Requirements`）。
 - 旧 `tasks/*.md` 继续可读；`flow` 保留回落。
 - 升级后跑一次 `doc-kit status` 与 `doc_lint` 确认。
 
@@ -123,6 +133,9 @@ Claude：doc-kit-sync → flow check → 补缺口 → flow close
 | --- | --- |
 | `flow start` 找不到任务 | 先在 `任务列表/index.md` 导航表登记 `TASK-xxx`；或确认旧任务文档编号 |
 | `flow check` 报 `trace-*` | 导航行的链接文件不存在；补文档或把空项写 `—` |
+| `flow check` 报 `duplicate-task` | 导航表里有重复 TASK 编号；保留第一行并提示，删掉重复行 |
+| `flow` 配置加载报错 | 检查 `flow.modules` / `flow.test_paths` 是否为列表、`flow.trace_level` 是否为 warning / error |
+| `doc_symbols` 报源文件在项目根之外 | 规则里的 `file` 不能指向项目外；改回项目内路径 |
 | `doc_lint` 报 I01 | 新文档没有从 `index.md`（或所在目录索引）链接到 |
 | 钩子没反应 | 先跑 `doc-kit doctor`；临时关闭用 `DOC_KIT_HOOKS=off` |
 | 不想自动提交 | 套件不会自动提交；提交必须由用户允许 |
