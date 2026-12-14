@@ -27,8 +27,7 @@
 
 ## 当前结论
 
-无高 / 中严重度问题；M1 已修复并加回归用例；3 个低等问题待用户决定是否修复。flow
-行为测试与文档自检均通过。
+无高 / 中严重度问题；所有低等问题已修复并加回归用例。
 
 ## 中
 
@@ -48,25 +47,25 @@
 
 ## 低
 
-### L1 `_task_number()` 会把 `REQ-001` 解析成任务 1（低）【待决策】
+### L1 `_task_number()` 会把 `REQ-001` 解析成任务 1（低）【已修复】
 
 - 位置：`tools/doc_kit/doc_flow.py:169-172`，`_task_number()`。
 - 现象：正则允许任意末尾数字，`REQ-001` 也能解析出 1。正常导航行不会这么写，但编号列
   一旦填错，可能悄悄匹配到别的任务。
 - 影响：配置错误被吞掉，而不是提示「编号格式不对」。
 - 建议：只接受 `TASK-<数字>` 或纯数字，其他形式返回 `None`。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复（见文末「低问题修复记录」）。
 
-### L2 旧任务也会写「关联：（登记表未填）」（低）【待决策】
+### L2 旧任务也会写「关联：（登记表未填）」（低）【已修复】
 
 - 位置：`tools/doc_kit/doc_flow.py:602-616`，`_in_progress_body()`。
 - 现象：legacy 任务没有登记表，也没有 links，仍会生成一行
   `- 关联：（登记表未填）`。
 - 影响：「正在执行」多一行无意义提示，容易被误读为登记表缺失。
 - 建议：legacy 任务不写关联行；只有登记表任务在 links 为空时写 `no_links`。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复（见文末「低问题修复记录」）。
 
-### L3 `flow context --task` 在有状态时被忽略（低）【待决策】
+### L3 `flow context --task` 在有状态时被忽略（低）【已修复】
 
 - 位置：`tools/doc_kit/doc_flow.py:688`（`_state_for_check`）与 `:773`（`cmd_context`）。
 - 现象：存在 `.doc-kit/flow.json` 时，`_state_for_check` 直接使用状态里的任务，
@@ -74,7 +73,7 @@
 - 影响：用户以为可以用 `--task` 指定任务，实际不会生效。
 - 建议：`context` 在状态存在且显式给出 `--task` 时优先使用参数，或在参数说明里写明
   「仅无状态时生效」。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复（见文末「低问题修复记录」）。
 
 ## 修复轮复检
 
@@ -88,3 +87,11 @@
 - 状态文件用 `write_text_atomic` 原子写；非 git 或缺 `base_ref` 时改动相关检查降级为
   warning，符合设计。
 - `trace_level` 默认 warning，`--strict` 统一升级；空单元格与 `—` 不参与追溯检查。
+
+## 低问题修复记录（2026-12-14）
+
+| 编号 | 处理与回归 |
+| --- | --- |
+| L1 | _task_number 只接受 TASK-/纯数字；`TestTaskNumber.test_accepts_task_and_digits_only` |
+| L2 | legacy 任务不写关联行；`TestStart.test_start_writes_state_and_in_progress` |
+| L3 | context --task 优先于状态；`TestContext.test_context_task_flag_overrides_state` |

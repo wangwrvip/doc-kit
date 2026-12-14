@@ -113,6 +113,7 @@ class TestStart(FlowCase):
         self.assertIn("当前任务：任务 1", progress)
         self.assertIn("1.示例任务.md", progress)
         self.assertIn("已开始任务 1", out)
+        self.assertNotIn("关联：", progress)      # legacy 任务不写关联行
 
     def test_start_rejects_unknown_task(self):
         self.make()
@@ -241,6 +242,16 @@ DUPLICATE_REGISTRY = """# 任务列表
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-001 | 第一个任务 | — | — | — | — | m | 进行中 | — |
 | TASK-001 | 第二个任务 | — | — | — | — | m | 进行中 | — |
+"""
+
+TWO_TASKS = """# 任务列表
+
+## 任务导航
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 登录验证码 | [REQ-001](../需求分析/REQ-001-登录验证码.md) | [设计](../详细设计/auth/README.md) | — | — | auth | 进行中 | — |
+| TASK-002 | 权限校验 | — | — | — | — | auth | 进行中 | — |
 """
 
 
@@ -375,6 +386,26 @@ class TestContext(FlowCase):
         data = json.loads(out)
         self.assertEqual(data["module"], "auth")
         self.assertEqual(data["task"]["number"], 1)
+
+    def test_context_task_flag_overrides_state(self):
+        self.make(files={"任务列表/index.md": TWO_TASKS},
+                  config={"flow": {"modules": [
+                      {"name": "auth", "paths": ["src/auth/**"],
+                       "design": "详细设计/auth/README.md"}]}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("context", "src/auth/login.py", "--task", "2")
+        self.assertEqual(code, 0, out)
+        self.assertIn("TASK-002", out)
+        self.assertNotIn("TASK-001", out)
+
+
+class TestTaskNumber(unittest.TestCase):
+    def test_accepts_task_and_digits_only(self):
+        self.assertEqual(doc_flow._task_number("TASK-001"), 1)
+        self.assertEqual(doc_flow._task_number("TASK-1"), 1)
+        self.assertEqual(doc_flow._task_number("1"), 1)
+        self.assertIsNone(doc_flow._task_number("REQ-001"))
+        self.assertIsNone(doc_flow._task_number("任务 1"))
 
 
 class TestClose(FlowCase):

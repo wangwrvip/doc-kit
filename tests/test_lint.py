@@ -531,6 +531,8 @@ class TestI02(RuleCase, unittest.TestCase):
         ("上限可配", {"index.md": "x" * 11 + "\n"}, [("I02", None)], {"limits": {"index_line_chars": 10}}),
         ("全文上限可配", {"index.md": "x" * 11 + "\n"}, [("I02", None)], {"limits": {"index_file_chars": 10}}),
         ("任务导航数据行不参与行宽预算", {"index.md": "| TASK-001 | " + "x" * 220 + " |\n"}, []),
+        ("TASK 行仍计入全文预算", {"index.md": "| TASK-001 | " + "x" * 200 + " |\n"},
+         [("I02", None)], {"limits": {"index_file_chars": 100}}),
     ]
 
 
@@ -1131,3 +1133,21 @@ class TestPerformance(unittest.TestCase):
         start = time.time()
         doc_lint.lint_files(self.ROOT, [target])
         self.assertLess(time.time() - start, 1.0)
+
+
+class TestGitTimeout(unittest.TestCase):
+    def test_git_timeout_returns_failure_code(self):
+        """git 卡住时要按命令失败返回，而不是让 CLI 无限等待。"""
+        with mock.patch("subprocess.run",
+                        side_effect=subprocess.TimeoutExpired(["git"], 1)):
+            code, out, _err = doc_lint.git_output("/tmp")
+        self.assertEqual((code, out), (124, ""))
+
+
+class TestFindChapterPublic(unittest.TestCase):
+    def test_find_chapter_is_public(self):
+        """hooks 不应依赖 doc_lint 的私有章节查找函数。"""
+        text = "## 主题路由表（按场景跳转）\n\n正文\n"
+        found = doc_lint.find_chapter(text, "主题路由表")
+        self.assertEqual(found[0], "主题路由表（按场景跳转）")
+        self.assertIsNotNone(found[2])

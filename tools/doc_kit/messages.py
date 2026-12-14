@@ -59,6 +59,21 @@ MESSAGES = {
     "common.config.bad_guard": {
         "zh": "配置文件里的 guard 必须是对象：%(value)r（%(path)s）",
         "en": "Config guard must be an object: %(value)r (%(path)s)"},
+    "common.config.bad_flow": {
+        "zh": "配置文件里的 flow 必须是对象：%(value)r（%(path)s）",
+        "en": "Config flow must be an object: %(value)r (%(path)s)"},
+    "common.config.bad_flow_modules": {
+        "zh": "配置文件里的 flow.modules 必须是列表：%(value)r（%(path)s）",
+        "en": "Config flow.modules must be a list: %(value)r (%(path)s)"},
+    "common.config.bad_flow_test_paths": {
+        "zh": "配置文件里的 flow.test_paths 必须是字符串列表：%(value)r（%(path)s）",
+        "en": "Config flow.test_paths must be a list of strings: %(value)r (%(path)s)"},
+    "common.config.bad_flow_trace_level": {
+        "zh": "配置文件里的 flow.trace_level 只能是 warning / error：%(value)r（%(path)s）",
+        "en": "Config flow.trace_level must be warning or error: %(value)r (%(path)s)"},
+    "common.config.bad_flow_bool": {
+        "zh": "配置文件里的 flow.%(option)s 必须是布尔值：%(value)r（%(path)s）",
+        "en": "Config flow.%(option)s must be a boolean: %(value)r (%(path)s)"},
     "common.config.bad_rules": {
         "zh": "配置文件里的 rules 必须是对象：%(path)s",
         "en": "Config rules must be an object: %(path)s"},
@@ -147,6 +162,9 @@ MESSAGES = {
     "symbols.check.doc_symbol_missing_file": {
         "zh": "文档 %(doc)s 的符号 %(name)s 缺少字符串字段 file",
         "en": "Symbol %(name)s in document %(doc)s is missing the string field file"},
+    "symbols.check.source_outside": {
+        "zh": "源文件在项目根之外：%(file)s",
+        "en": "Source file is outside the project root: %(file)s"},
     "symbols.check.doc_symbol_unknown_type": {
         "zh": "文档 %(doc)s 的符号 %(name)s 使用了未知类型：%(type)r",
         "en": "Symbol %(name)s in document %(doc)s uses an unknown type: %(type)r"},
@@ -1004,4 +1022,8 @@ def t(key: str, language: str = DEFAULT_LANGUAGE, **kwargs) -> str:
     if language not in LANGUAGES:
         language = DEFAULT_LANGUAGE
     template = values[language]
-    return template % kwargs if kwargs else template
+    try:
+        return template % kwargs if kwargs else template
+    except (KeyError, TypeError) as exc:
+        # 把消息键带进错误里：调用点参数与模板不一致时，报错直接指向要改的那条。
+        raise KeyError("%s: %s" % (key, exc)) from exc

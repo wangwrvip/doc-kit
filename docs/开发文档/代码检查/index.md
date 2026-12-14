@@ -157,13 +157,13 @@
 
 | 日期 | 模块 | 文档 | 回归测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；1 中已修复，1 低待决策 |
-| 2026-12-14 | doc_lint | [tools/doc_kit/doc_lint.py](src/tools/doc_kit/doc_lint.py.md) | `python3 -m unittest tests.test_lint tests.test_lint_en -v` 通过 | 已完成；2 低待决策 |
-| 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；1 中已修复，3 低待决策 |
-| 2026-12-14 | doc_hooks | [tools/doc_kit/doc_hooks.py](src/tools/doc_kit/doc_hooks.py.md) | `python3 -m unittest tests.test_hooks -v` 通过 | 已完成；3 低待决策 |
-| 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；3 低待决策 |
-| 2026-12-14 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；2 低待决策 |
-| 2026-12-14 | install | [install.py](src/install.py.md) | `python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过 | 已完成；2 低待决策 |
+| 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；2 项均已修复 |
+| 2026-12-14 | doc_lint | [tools/doc_kit/doc_lint.py](src/tools/doc_kit/doc_lint.py.md) | `python3 -m unittest tests.test_lint tests.test_lint_en -v` 通过 | 已完成；2 项均已修复 |
+| 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；4 项均已修复 |
+| 2026-12-14 | doc_hooks | [tools/doc_kit/doc_hooks.py](src/tools/doc_kit/doc_hooks.py.md) | `python3 -m unittest tests.test_hooks -v` 通过 | 已完成；3 项均已修复 |
+| 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；3 项均已修复 |
+| 2026-12-14 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；2 项均已修复 |
+| 2026-12-14 | install | [install.py](src/install.py.md) | `python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过 | 已完成；2 项均已修复 |
 
 行写法示例（把尖括号内容换成实际值）：
 
@@ -171,28 +171,28 @@
 | <YYYY-MM-DD> | <模块名> | [<模块文档>](src/<镜像代码路径>.md) | <回归命令与结果> | <状态与一句话结论> |
 ```
 
-## 待决策汇总
+## 问题修复汇总
 
-以下问题来自 2026-12-14 的模块审核。2 个中等问题（doc_common M1、doc_flow M1）已修复并
-加回归用例；其余低等问题待决策，可批量评估后修 / 接受 / 另开任务。
+以下 18 条发现来自 2026-12-14 的模块审核，现已全部修复并加回归用例；逐项见下表与
+各模块审核文档的「低问题修复记录」。
 
 | 模块 | 编号 | 问题 | 级别 | 建议 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | doc_common | M1 | `profile()` 浅拷贝暴露嵌套表头字典 | 中 | 返回深拷贝或不可变 mapping | 已修复 |
-| doc_common | L1 | `load_config()` 不校验 `flow` 段类型 | 低 | 在 `load_config` 补类型校验 | 待决策 |
-| doc_lint | L1 | `git_output` 没有超时 | 低 | 给 `subprocess.run` 加超时 | 待决策 |
-| doc_lint | L2 | I02 全文预算漏掉 `TASK-` 数据行 | 低 | 全文预算用全部行长度 | 待决策 |
+| doc_common | L1 | `load_config()` 不校验 `flow` 段类型 | 低 | 在 `load_config` 补类型校验 | 已修复 |
+| doc_lint | L1 | `git_output` 没有超时 | 低 | 给 `subprocess.run` 加超时 | 已修复 |
+| doc_lint | L2 | I02 全文预算漏掉 `TASK-` 数据行 | 低 | 全文预算用全部行长度 | 已修复 |
 | doc_flow | M1 | 重复 TASK 编号静默后者覆盖 | 中 | 保留第一行并告警 | 已修复 |
-| doc_flow | L1 | `_task_number()` 接受 `REQ-001` | 低 | 只接受 `TASK-` 或纯数字 | 待决策 |
-| doc_flow | L2 | 旧任务也写「关联：（登记表未填）」 | 低 | legacy 不写关联行 | 待决策 |
-| doc_flow | L3 | `flow context --task` 在有状态时被忽略 | 低 | 显式参数优先或说明限制 | 待决策 |
-| doc_hooks | L1 | session-start 任务指针只认 `tasks/*.md` | 低 | 识别 `TASK-xxx` | 待决策 |
-| doc_hooks | L2 | 经验指针依赖 `doc_lint._find_chapter` | 低 | 提升为公开 helper | 待决策 |
-| doc_hooks | L3 | 双字 / 词重叠匹配会误命中 | 低 | 停用词或要求双片段 | 待决策 |
-| doc_symbols | L1 | `_source_path()` 不限制源文件在项目内 | 低 | 用 `rel_posix` 校验 | 待决策 |
-| doc_symbols | L2 | `_write_json()` 不是原子写 | 低 | 临时文件 + 替换 | 待决策 |
-| doc_symbols | L3 | 解码失败回落 Latin-1 可能误导 | 低 | 输出 warning 或允许指定编码 | 待决策 |
-| messages | L1 | 字典字面量重复键静默丢失 | 低 | 增加 AST 重复键检查 | 待决策 |
-| messages | L2 | `t()` 不校验占位符与调用参数 | 低 | 启动期或测试校验 | 待决策 |
-| install | L1 | 迁移用子串判断需求分析链接 | 低 | 改为链接解析 | 待决策 |
-| install | L2 | 迁移标题按配置语言而非索引语言 | 低 | 按索引语言或只加链接 | 待决策 |
+| doc_flow | L1 | `_task_number()` 接受 `REQ-001` | 低 | 只接受 `TASK-` 或纯数字 | 已修复 |
+| doc_flow | L2 | 旧任务也写「关联：（登记表未填）」 | 低 | legacy 不写关联行 | 已修复 |
+| doc_flow | L3 | `flow context --task` 在有状态时被忽略 | 低 | 显式参数优先或说明限制 | 已修复 |
+| doc_hooks | L1 | session-start 任务指针只认 `tasks/*.md` | 低 | 识别 `TASK-xxx` | 已修复 |
+| doc_hooks | L2 | 经验指针依赖 `doc_lint._find_chapter` | 低 | 提升为公开 helper | 已修复 |
+| doc_hooks | L3 | 双字 / 词重叠匹配会误命中 | 低 | 停用词或要求双片段 | 已修复 |
+| doc_symbols | L1 | `_source_path()` 不限制源文件在项目内 | 低 | 用 `rel_posix` 校验 | 已修复 |
+| doc_symbols | L2 | `_write_json()` 不是原子写 | 低 | 临时文件 + 替换 | 已修复 |
+| doc_symbols | L3 | 解码失败回落 Latin-1 可能误导 | 低 | 输出 warning 或允许指定编码 | 已修复 |
+| messages | L1 | 字典字面量重复键静默丢失 | 低 | 增加 AST 重复键检查 | 已修复 |
+| messages | L2 | `t()` 不校验占位符与调用参数 | 低 | 启动期或测试校验 | 已修复 |
+| install | L1 | 迁移用子串判断需求分析链接 | 低 | 改为链接解析 | 已修复 |
+| install | L2 | 迁移标题按配置语言而非索引语言 | 低 | 按索引语言或只加链接 | 已修复 |

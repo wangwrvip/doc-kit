@@ -511,6 +511,51 @@
       "file": "tools/doc_kit/doc_flow.py",
       "value": "按代码路径查关联文档",
       "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "设计",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "任务",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "文档",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "开发",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "模块",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "接口",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "系统",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "代码",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_hooks.py",
+      "value": "测试",
+      "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
     }
   ]
 }

@@ -341,6 +341,15 @@ def _find_chapter(text, prefix):
     return None
 
 
+def find_chapter(text, prefix):
+    """公开的按前缀查找二级章节，返回 `(完整标题, 标题行号, 正文范围)`。
+
+    与 `_find_chapter` 行为一致；`doc_hooks` 等外部模块用这个公开入口，
+    不直接依赖下划线私有函数。找不到时返回 None。
+    """
+    return _find_chapter(text, prefix)
+
+
 def memory_chapters(text, prof=None):
     """列出经验记忆的主题章节：必备章之外的二级标题。
 
@@ -1080,7 +1089,11 @@ def git_output(project_root, *args):
         proc = subprocess.run(
             ["git", "-C", project_root, "--no-optional-locks"] + list(args),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, encoding="utf-8", errors="replace")
+            text=True, encoding="utf-8", errors="replace", timeout=10)
+    except subprocess.TimeoutExpired:
+        # git 在索引锁 / 网络文件系统 / 凭证提示下可能卡住；按命令失败处理，
+        # 让调用方降级，而不是让 CLI 无限等待。
+        return (124, "", "timeout")
     except OSError:   # git 不在 PATH 上：按「命令失败」处理，由调用方决定跳过
         return (127, "", "")
     return (proc.returncode, proc.stdout, proc.stderr)
@@ -1374,7 +1387,8 @@ def _i02(ctx, path=None):
         if over:
             yield (doc, None, ctx.t("lint.i02.long_lines", count=len(over),
                                     limit=line_max, longest=max(over)), "warning")
-        total = sum(lengths)
+        # 全文预算按全部行计算：TASK 数据行只是免行宽，不应绕过文件体量上限。
+        total = sum(len(line) for line in text.split("\n"))
         if total > file_max:
             yield (doc, None, ctx.t("lint.i02.too_large",
                                     total=total, limit=file_max), "warning")

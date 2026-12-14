@@ -167,8 +167,8 @@ def _registry_rows(text: str, number_header: str, title_header: str):
 
 
 def _task_number(value: str):
-    """从编号单元格取整数：接受 `TASK-001`、`TASK-1`、`1`；取不到返回 None。"""
-    match = re.search(r"(?i)(?:TASK[-\s]*)?0*(\d+)\s*$", (value or "").strip())
+    """从编号单元格取整数：只接受 `TASK-001`、`TASK-1`、`1`；其他返回 None。"""
+    match = re.fullmatch(r"(?i)(?:TASK[-\s]*)?0*(\d+)\s*", (value or "").strip())
     return int(match.group(1)) if match else None
 
 
@@ -620,15 +620,23 @@ def _in_progress_body(task: dict, language_code: str) -> str:
         line = messages.t("flow.progress.line", language_code,
                           number=task["number"], name=task["name"], path=task["rel"])
     parts = _link_parts(task, language_code)
-    if parts:
-        links_line = messages.t("flow.progress.links", language_code,
-                                links=messages.t("flow.progress.link_sep",
-                                                 language_code).join(parts))
+    if task.get("kind") == "registry":
+        if parts:
+            links_line = messages.t("flow.progress.links", language_code,
+                                    links=messages.t("flow.progress.link_sep",
+                                                     language_code).join(parts))
+        else:
+            links_line = messages.t("flow.progress.no_links", language_code)
     else:
-        links_line = messages.t("flow.progress.no_links", language_code)
+        # 旧任务本来就没有登记表，写「关联：（登记表未填）」会误导读者。
+        links_line = None
     files = messages.t("flow.progress.files", language_code)
     decisions = messages.t("flow.progress.decisions", language_code)
-    return "\n".join([line, links_line, files, decisions])
+    lines = [line]
+    if links_line is not None:
+        lines.append(links_line)
+    lines.extend([files, decisions])
+    return "\n".join(lines)
 
 
 def cmd_start(args) -> int:
@@ -819,6 +827,11 @@ def cmd_context(args) -> int:
             matched = module
             break
     state, task = _state_for_check(root, config, args)
+    # `context --task N` 显式指定任务时优先于状态文件；check 仍沿用状态里的任务。
+    if getattr(args, "task", None) is not None:
+        chosen = discover_task(root, config, args.task)
+        if chosen is not None:
+            task = chosen
     links = dict(task.get("links") or {}) if task else {}
     if matched and matched.get("design"):
         links["design"] = matched.get("design")

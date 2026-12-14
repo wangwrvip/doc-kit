@@ -1029,6 +1029,8 @@ def _selftest() -> tuple:
 # 以 `.md` 结尾。中英文项目共用；`任务列表/` 只是中文项目路径的一段。
 _TASK_DOC_RE = re.compile(
     r"[^\s`'\"()（）<>，,；;：:]+/tasks/[^\s`'\"()（）<>，,；;：:]+?\.md")
+# 登记表任务的指针只带编号；`TASK-001` 这类写法在「正在执行」里直接可见。
+_TASK_ID_RE = re.compile(r"\bTASK-\d{3,}\b")
 
 
 def _task_doc_from_text(text: str) -> Optional[str]:
@@ -1046,25 +1048,51 @@ def _task_doc_from_text(text: str) -> Optional[str]:
     return match.group(0) if match else None
 
 
+def _task_pointer_from_text(text: str) -> Optional[str]:
+    """从「正在执行」正文里找任务指针：优先旧任务文档路径，其次 TASK 编号。
+
+    新模型的任务事实在 `任务列表/index.md`，没有任务文档；此时返回
+    `TASK-001` 这样的编号，比笼统的「见进度记忆」更有用。
+    """
+    doc = _task_doc_from_text(text)
+    if doc:
+        return doc
+    if not text:
+        return None
+    match = _TASK_ID_RE.search(text)
+    return match.group(0) if match else None
+
+
+# 过于通用的双字词不作为经验路由的命中依据，避免「设计」「文档」这类词
+# 把不相关的路由行也带进来。只影响提示，不参与门禁。
+_TRIGGER_STOPWORDS = frozenset((
+    "设计", "任务", "文档", "开发", "模块", "接口", "系统", "代码", "测试",
+))
+
+
 def _matches_trigger(cell: str, text: str) -> bool:
     """判断路由表的场景词是否与正文相关（确定性匹配，不做语义推断）。
 
     先按标点把场景词拆成短语：短语整体出现即命中。中文短语再按相邻两字
     切片（「登录鉴权」→ 登录 / 录鉴 / 鉴权），任一片段出现即命中，用来覆盖
     「登录鉴权」对上「登录验证码」这类部分重合；英文按非字母数字拆词，
-    长度至少 3 的词出现即命中。只用于注入提示，不参与任何门禁判断。
+    长度至少 3 的词出现即命中。通用的双字词（见 `_TRIGGER_STOPWORDS`）不算
+    命中，避免把不相关的路由行带进来。只用于注入提示，不参与任何门禁判断。
     """
     text = text or ""
     for phrase in re.split(r"[、,，;；/]", cell or ""):
         phrase = phrase.strip()
-        if not phrase:
+        if not phrase or phrase in _TRIGGER_STOPWORDS:
             continue
         if phrase in text:
             return True
         if re.search(r"[\u4e00-\u9fff]", phrase):
             chars = [ch for ch in phrase if not ch.isspace()]
             for index in range(len(chars) - 1):
-                if "".join(chars[index:index + 2]) in text:
+                bigram = "".join(chars[index:index + 2])
+                if bigram in _TRIGGER_STOPWORDS:
+                    continue
+                if bigram in text:
                     return True
         else:
             for word in re.split(r"[^A-Za-z0-9_]+", phrase):
@@ -1091,7 +1119,7 @@ def _experience_pointer(project_root: str, config: dict, active_text: str):
         return None
     profile = doc_common.profile(doc_common.language_of(config))
     # 真实标题常带括号说明（「主题路由表（按场景跳转）」），用前缀查找。
-    found = doc_lint._find_chapter(text, profile["routing_title"])
+    found = doc_lint.find_chapter(text, profile["routing_title"])
     if found is None:
         return None
     body = found[2]
@@ -1151,7 +1179,7 @@ def _session_start(project_root: str, config: dict) -> tuple:
     # 第二行是固定指针：用户设定在哪、当前任务文档在哪。任务文档从「正在执行」
     # 正文里的 tasks/*.md 路径提取；提取不到时指向进度记忆本身。
     text = doc_common.read_text(path)
-    task = _task_doc_from_text(text) if text else None
+    task = _task_pointer_from_text(text) if text else None
     lines.append(messages.t(
         "hooks.session_start.pointer", language,
         memory=relative(project_root, memory_path(project_root, config)),

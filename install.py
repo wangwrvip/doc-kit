@@ -39,6 +39,7 @@ if _TOOLS_DIR not in sys.path:
     sys.path.insert(0, _TOOLS_DIR)
 import doc_common  # noqa: E402  （安装器从这里取骨架清单与默认配置）
 import doc_hooks  # noqa: E402  （安装器用它的钩子配置生成 settings.json 片段）
+import doc_lint  # noqa: E402  （迁移时按链接解析根索引）
 import messages  # noqa: E402  （安装器的输出与错误按语言取词）
 
 # 受管块的标记（逐字，设计 5.2 / 5.9）。安装器只认这套标记，项目正文一律不动。
@@ -2214,6 +2215,29 @@ def _update_action(existing, updated, begin: str, end: str,
     return (appended, "add")
 
 
+def _index_links_file(text: str, index_path: str, target_rel: str) -> bool:
+    """根索引是否已有指向 target_rel 的 Markdown 链接。
+
+    按链接解析（支持锚点、URL 编码与 `./`），而不是做子串匹配；这样
+    `[需求分析](%E9%9C%80.../index.md)` 之类的等价写法不会被误判为缺失。
+    """
+    target_abs = os.path.normpath(
+        os.path.join(os.path.dirname(index_path), *target_rel.split("/")))
+    for link in doc_lint.iter_links(text or ""):
+        if doc_lint.is_external(link.target):
+            continue
+        path_part, _anchor = doc_lint.split_target(link.target)
+        resolved = doc_lint.resolve_target(index_path, path_part)
+        if resolved and os.path.normpath(resolved) == target_abs:
+            return True
+    return False
+
+
+def _migration_language(text: str) -> str:
+    """迁移追加段用哪种语言：根索引含中文用 zh，否则用 en。"""
+    return "zh" if re.search(r"[\u4e00-\u9fff]", text or "") else "en"
+
+
 def run_install(args) -> int:
     """执行一次安装或升级：预检 → 规划动作 → 执行 → 写清单 → 钩子自检。
 
@@ -2495,8 +2519,11 @@ def run_install(args) -> int:
         root_index_rel = effective_docs_root + "/index.md"
         root_index_text = read_raw(os.path.join(target, *root_index_rel.split("/")), language)
         requirement_rel = doc_common.profile(language)["requirement_index"]
-        if root_index_text is not None and requirement_rel not in root_index_text:
-            block = messages.t("install.migrate.requirement_block", language,
+        if root_index_text is not None and not _index_links_file(
+                root_index_text, os.path.join(target, *root_index_rel.split("/")),
+                requirement_rel):
+            block_language = _migration_language(root_index_text)
+            block = messages.t("install.migrate.requirement_block", block_language,
                                path=requirement_rel)
             new_text = root_index_text.rstrip("\n") + "\n" + block
             plan.add(L("migrate"), root_index_rel, "replace",

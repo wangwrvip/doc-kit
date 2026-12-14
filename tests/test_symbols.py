@@ -10,6 +10,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import doc_symbols  # noqa: E402
 
@@ -263,3 +264,39 @@ class TestMessages(unittest.TestCase):
                                   passed=1, failed=0, skipped=0, path="p.json")
                 self.assertTrue(text)
                 self.assertNotRegex(text, r"[一-鿿]")
+
+
+class TestLowFindings(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="dockit-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def test_source_outside_project_is_rejected(self):
+        outside = tempfile.mkdtemp(prefix="dockit-out-")
+        self.addCleanup(shutil.rmtree, outside, True)
+        path = os.path.join(outside, "x.py")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("x = 1\n")
+        rel = os.path.relpath(path, self.root).replace(os.sep, "/")
+        results = doc_symbols.check(self.root, [{"doc": "d.md", "symbols": [
+            {"name": "x", "type": "variable", "file": rel}]}])
+        self.assertEqual(results[0]["status"], "FAIL")
+        self.assertIn("项目根", results[0]["message"])
+
+    def test_invalid_utf8_and_gbk_is_unreadable(self):
+        with open(os.path.join(self.root, "x.h"), "wb") as fh:
+            fh.write(b"\xff\xff\xff")
+        results = doc_symbols.check(self.root, [{"doc": "d.md", "symbols": [
+            {"name": "x", "type": "variable", "file": "x.h"}]}])
+        self.assertEqual(results[0]["status"], "FAIL")
+        self.assertIn("读", results[0]["message"])
+
+    def test_json_write_is_atomic(self):
+        path = os.path.join(self.root, "out.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write('{"old": true}\n')
+        with mock.patch("os.replace", side_effect=OSError("boom")):
+            with self.assertRaises(OSError):
+                doc_symbols._write_json(path, [])
+        with open(path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"old": true}\n')

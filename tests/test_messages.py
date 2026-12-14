@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitpath  # noqa: E402
 
+import ast  # noqa: E402
 import messages  # noqa: E402
 
 
@@ -29,6 +30,28 @@ class TestMessages(unittest.TestCase):
     def test_unknown_key_raises(self):
         with self.assertRaises(KeyError):
             messages.t("no.such.key", "zh")
+
+    def test_format_error_names_the_key(self):
+        """模板参数不匹配时，错误里要带消息键，便于直接定位调用点。"""
+        with self.assertRaises(KeyError) as raised:
+            messages.t("test.greeting", "zh", other="x")
+        self.assertIn("test.greeting", str(raised.exception))
+
+    def test_no_duplicate_keys_in_messages_literal(self):
+        """字典字面量重复键会静默覆盖；用 AST 统计原始键，重复即失败。"""
+        path = os.path.join(kitpath.KIT_ROOT, "tools", "doc_kit", "messages.py")
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Assign):
+                continue
+            if not any(isinstance(target, ast.Name) and target.id == "MESSAGES"
+                       for target in node.targets):
+                continue
+            keys = [key.value for key in node.value.keys
+                    if isinstance(key, ast.Constant)]
+            duplicates = {key for key in keys if keys.count(key) > 1}
+            self.assertEqual(duplicates, set(), "MESSAGES 里有重复键")
 
     def test_language_constants_match_doc_common(self):
         import doc_common

@@ -476,6 +476,28 @@ def load_config(project_root: str, config_file: str = None) -> dict:
     if "guard" in data and not isinstance(data["guard"], dict):
         raise ConfigError(t("common.config.bad_guard", language,
                             value=data["guard"], path=path))
+    # flow 段的下游有防御，但类型写错时应当在这里报配置错误，而不是让
+    # doc_flow 静默降级（例如 test_paths 写成字符串会被逐字符迭代）。
+    flow_value = data.get("flow", {})
+    if not isinstance(flow_value, dict):
+        raise ConfigError(t("common.config.bad_flow", language,
+                            value=flow_value, path=path))
+    if "modules" in flow_value and not isinstance(flow_value["modules"], list):
+        raise ConfigError(t("common.config.bad_flow_modules", language,
+                            value=flow_value["modules"], path=path))
+    if "test_paths" in flow_value:
+        test_paths = flow_value["test_paths"]
+        if (not isinstance(test_paths, list)
+                or not all(isinstance(item, str) for item in test_paths)):
+            raise ConfigError(t("common.config.bad_flow_test_paths", language,
+                                value=test_paths, path=path))
+    if "trace_level" in flow_value and flow_value["trace_level"] not in ("warning", "error"):
+        raise ConfigError(t("common.config.bad_flow_trace_level", language,
+                            value=flow_value["trace_level"], path=path))
+    for boolean_key in ("require_report", "strict"):
+        if boolean_key in flow_value and not isinstance(flow_value[boolean_key], bool):
+            raise ConfigError(t("common.config.bad_flow_bool", language,
+                                option=boolean_key, value=flow_value[boolean_key], path=path))
     rules = data.get("rules", {})
     if not isinstance(rules, dict):
         raise ConfigError(t("common.config.bad_rules", language, path=path))

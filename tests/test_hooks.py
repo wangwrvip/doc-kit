@@ -331,6 +331,11 @@ class TestSessionStart(HookCase):
         pointer = self.start()[1].splitlines()[1]
         self.assertIn("docs/开发文档/任务列表/tasks/6.v1.0任务.md", pointer)
 
+    def test_pointer_carries_registry_task_id(self):
+        self.write_progress("# 进度记忆\n\n## 正在执行\n\n- TASK-001 登录验证码\n")
+        pointer = self.start()[1].splitlines()[1]
+        self.assertIn("TASK-001", pointer)
+
     def test_at_most_twenty_lines(self):
         self.write_progress("# 进度记忆\n\n## 正在执行\n\n" + "".join("- 第 %d 行\n" % i for i in range(40)))
         lines = self.start()[1].splitlines()
@@ -1197,3 +1202,15 @@ class TestSessionStartExperience(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root, True)
         out = doc_hooks._session_start(root, doc_common.load_config(root))[1]
         self.assertLessEqual(len(out.splitlines()[2:]), 20)
+
+    def test_generic_trigger_is_ignored(self):
+        root = kitpath.make_project({
+            "\u8bb0\u5fc6/\u7ecf\u9a8c\u8bb0\u5fc6.md": (
+                "# \u7ecf\u9a8c\u8bb0\u5fc6\n\n## \u4e3b\u9898\u8def\u7531\u8868\uff08\u6309\u573a\u666f\u8df3\u8f6c\uff09\n\n"
+                "| \u4f60\u6b63\u5728\u505a / \u9047\u5230 | \u5148\u8bfb | \u518d\u6df1\u5165 |\n| --- | --- | --- |\n"
+                "| \u63a5\u53e3\u8bbe\u8ba1 | \u6a21\u5757\u89c4\u5219 | \u8fb9\u754c |\n"),
+            "\u8bb0\u5fc6/\u8fdb\u5ea6\u8bb0\u5fc6.md": "# \u8fdb\u5ea6\u8bb0\u5fc6\n\n## \u6b63\u5728\u6267\u884c\n\n- \u8bbe\u8ba1\u6587\u6863\u6574\u7406\n",
+        })
+        self.addCleanup(shutil.rmtree, root, True)
+        out = doc_hooks._session_start(root, doc_common.load_config(root))[1]
+        self.assertNotIn("\u6a21\u5757\u89c4\u5219", out)

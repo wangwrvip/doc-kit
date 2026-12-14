@@ -144,6 +144,22 @@ class TestConfig(unittest.TestCase):
                 self.assertIn("配置文件", message)
                 self.assertIn(key, message)
 
+    def test_bad_flow_types_raise_config_error(self):
+        cases = [
+            ({"flow": "x"}, "flow"),
+            ({"flow": {"modules": "x"}}, "modules"),
+            ({"flow": {"test_paths": "tests"}}, "test_paths"),
+            ({"flow": {"trace_level": "loud"}}, "trace_level"),
+            ({"flow": {"require_report": "yes"}}, "require_report"),
+            ({"flow": {"strict": 1}}, "strict"),
+        ]
+        for config, key in cases:
+            with self.subTest(key):
+                kitpath.write_config(self.root, config)
+                with self.assertRaises(doc_common.ConfigError) as raised:
+                    doc_common.load_config(self.root)
+                self.assertIn(key, str(raised.exception))
+
     def test_explicit_config_file(self):
         path = os.path.join(self.root, "c.json")
         with open(path, "w", encoding="utf-8") as fh:

@@ -1814,3 +1814,27 @@ class TestUpgradeAddsRequirementIndexLink(InstallCase):
 
         self.assertEqual(self.install()[0], 0)          # 幂等：不再追加
         self.assertEqual(self.text(rel).count("需求分析/index.md"), 1)
+
+    def test_url_encoded_requirement_link_is_recognized(self):
+        """迁移按链接解析：URL 编码的等价链接不应被当成缺失。"""
+        self.assertEqual(self.install()[0], 0)
+        rel = "docs/开发文档/index.md"
+        original = self.text(rel)
+        encoded = original.replace(
+            "需求分析/index.md",
+            "%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90/index.md")
+        with open(self.path(rel), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(encoded)
+        self.assertEqual(self.install()[0], 0)
+        self.assertNotIn("## 需求分析", self.text(rel))
+
+    def test_english_index_gets_english_heading(self):
+        """根索引是英文时，迁移段也用英文标题。"""
+        self.assertEqual(self.install()[0], 0)
+        rel = "docs/开发文档/index.md"
+        with open(self.path(rel), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("# Documentation\n\n- [Overview](overview-design.md)\n")
+        self.assertEqual(self.install()[0], 0)
+        text = self.text(rel)
+        self.assertIn("## Requirements", text)
+        self.assertNotIn("## 需求分析", text)

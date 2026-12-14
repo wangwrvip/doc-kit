@@ -8,7 +8,7 @@
 
 | 日期 | 状态 | 说明 |
 | --- | --- | --- |
-| 2026-12-14 | 已完成 | 首轮通读与钩子行为测试；记录 3 个低等问题，本轮不修复 |
+| 2026-12-14 | 已完成 | 首轮通读与钩子行为测试；记录 3 个低等问题；后续已修复（见文末） |
 
 ## 检查范围
 
@@ -28,8 +28,7 @@ fail-open 路径、session-start 注入与经验指针。不覆盖 `doc_flow` �
 
 ## 当前结论
 
-无高 / 中严重度问题；3 个低等问题，均待用户决定是否修复。钩子测试通过；所有事件在
-异常路径上都放行。
+无高 / 中严重度问题；所有低等问题已修复并加回归用例。
 
 ## 中
 
@@ -37,16 +36,16 @@ fail-open 路径、session-start 注入与经验指针。不覆盖 `doc_flow` �
 
 ## 低
 
-### L1 session-start 的任务指针只认 `tasks/*.md`（低）【待决策】
+### L1 session-start 的任务指针只认 `tasks/*.md`（低）【已修复】
 
 - 位置：`tools/doc_kit/doc_hooks.py:1034`，`_task_doc_from_text()`。
 - 现象：正则只匹配包含 `tasks/` 且以 `.md` 结尾的路径。新模型的任务在
   `任务列表/index.md` 的导航行里，没有任务文档时指针行会显示「见进度记忆」。
 - 影响：登记表任务的会话启动指针不够具体；用户可以接受，但与新模型不完全一致。
 - 建议：额外识别「正在执行」里的 `TASK-xxx`，把指针指向任务导航表或计划。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复（见文末「低问题修复记录」）。
 
-### L2 经验指针依赖 `doc_lint._find_chapter` 私有函数（低）【待决策】
+### L2 经验指针依赖 `doc_lint._find_chapter` 私有函数（低）【已修复】
 
 - 位置：`tools/doc_kit/doc_hooks.py:1094`。
 - 现象：钩子直接调用 `doc_lint` 的下划线私有函数做章节前缀查找，跨模块耦合到 lint
@@ -55,9 +54,9 @@ fail-open 路径、session-start 注入与经验指针。不覆盖 `doc_flow` �
   顶层异常捕获兜底为放行。
 - 建议：把前缀章节查找提升为 `doc_lint` 的公开函数，或在 `doc_hooks` 里实现一个
   小helper。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复（见文末「低问题修复记录」）。
 
-### L3 经验匹配的双字 / 词重叠会产生误命中（低）【待决策】
+### L3 经验匹配的双字 / 词重叠会产生误命中（低）【已修复】
 
 - 位置：`tools/doc_kit/doc_hooks.py:1049`，`_matches_trigger()`。
 - 现象：中文按相邻两字切片、英文按长度 ≥3 的词匹配，能覆盖「登录鉴权」对「登录验证码」
@@ -65,7 +64,7 @@ fail-open 路径、session-start 注入与经验指针。不覆盖 `doc_flow` �
 - 影响：会话启动多注入一条经验指针；只是提示，不参与门禁。
 - 建议：保留双字匹配，但排除停用词（如「设计」「任务」「文档」）或要求至少两个
   片段同时命中。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复（见文末「低问题修复记录」）。
 
 ## 修复轮复检
 
@@ -78,3 +77,11 @@ fail-open 路径、session-start 注入与经验指针。不覆盖 `doc_flow` �
 - `_read_stdin_payload` 最多等 2 秒；不是文本流或不允许重配时保持原样。
 - session-start 的经验指针计入 20 行与 1200 字符预算；无命中时不插入，旧输出不变。
 - Stop 守卫只拦一次；有 flow 状态时只把缺口并入提示，不新增阻断类型。
+
+## 低问题修复记录（2026-12-14）
+
+| 编号 | 处理与回归 |
+| --- | --- |
+| L1 | 指针识别 TASK 编号；`TestSessionStart.test_pointer_carries_registry_task_id` |
+| L2 | 公开 doc_lint.find_chapter；`TestFindChapterPublic.test_find_chapter_is_public` |
+| L3 | 停用词过滤；`TestSessionStartExperience.test_generic_trigger_is_ignored` |
