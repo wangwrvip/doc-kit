@@ -27,7 +27,7 @@
 | 模块 | 用例文档 | 状态 |
 | --- | --- | --- |
 | `install` | `tests/test_install.py`、`test_scenarios.py`、`test_bootstrap.py`、`test_cli.py` | 已通过 |
-| `doc_common` | `tests/test_common.py` | 已通过 |
+| `doc_common` | [用例/doc_common.md](用例/doc_common.md) | 已通过 |
 | `doc_lint` | `tests/test_lint.py`、`test_lint_en.py`、`test_docs.py` | 已通过 |
 | `doc_hooks` | `tests/test_hooks.py` | 已通过 |
 | `doc_flow` | `tests/test_flow.py` | 已通过 |
