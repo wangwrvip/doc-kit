@@ -30,7 +30,7 @@
 | `doc_common` | [用例/doc_common.md](用例/doc_common.md) | 已通过 |
 | `doc_lint` | [用例/doc_lint.md](用例/doc_lint.md) | 已通过 |
 | `doc_hooks` | `tests/test_hooks.py` | 已通过 |
-| `doc_flow` | `tests/test_flow.py` | 已通过 |
+| `doc_flow` | [用例/doc_flow.md](用例/doc_flow.md) | 已通过 |
 | `doc_symbols` | `tests/test_symbols.py` | 已通过 |
 | `messages` | `tests/test_messages.py`、`test_i18n.py` | 已通过 |
 

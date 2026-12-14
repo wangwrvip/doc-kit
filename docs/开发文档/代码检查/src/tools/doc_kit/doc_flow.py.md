@@ -1,0 +1,86 @@
+# tools/doc_kit/doc_flow.py 模块代码检查
+
+检查日期：2026-12-14
+检查依据：`docs/开发文档/代码检查/index.md`、`docs/开发文档/规范/代码规范.md`
+检查文件：`tools/doc_kit/doc_flow.py`
+
+## 状态日志
+
+| 日期 | 状态 | 说明 |
+| --- | --- | --- |
+| 2026-12-14 | 已完成 | 首轮通读与 flow 行为测试；记录 1 个中等问题、3 个低等问题，本轮不修复 |
+
+## 检查范围
+
+覆盖任务发现（登记表 / 旧任务文档回落）、状态文件读写、`start` / `check` / `close` /
+`context` 四个子命令、改动路径收集、追溯链检查、进度记忆章节重写与「已执行」条目写入。
+不覆盖 `doc_common` 的配置读取与 Stop 钩子的调用方式。
+
+## 检查方法
+
+- 通读 `tools/doc_kit/doc_flow.py`，对照 G1–G8 与项目 Python 约束。
+- 运行 `python3 -m unittest tests.test_flow -v`（全部通过）。
+- 运行 `python3 tools/doc_kit/doc_lint.py`（0 error / 0 warning）。
+- 重点核对：登记表解析（表头、代码块、锚点、重复编号）、路径归一化与 `../` 语义、
+  状态文件原子写、`trace_level` 级别、`context` 的项目根解析、非 git 降级。
+
+## 当前结论
+
+无高严重度问题；1 个中等问题、3 个低等问题，均待用户决定是否修复。本轮只记录，不改
+代码。flow 行为测试与文档自检均通过。
+
+## 中
+
+### M1 重复 TASK 编号静默「后者覆盖前者」（中）【待决策】
+
+- 位置：`tools/doc_kit/doc_flow.py:224`，`_task_from_registry()`。
+- 现象：`candidates[task_number] = values` 遇到同一编号的第二个表行会直接覆盖，不报错、
+  不提示。复制粘贴导航行时很容易产生重复编号。
+- 影响：`flow start/check/close` 可能选中错误的列（标题、链接、状态），而用户看不到任何
+  警告。
+- 建议：发现重复编号时保留第一行并输出 warning；或在 `flow check` 增加
+  `duplicate-task` 提醒。
+- 用户决策：待确认是否修复。
+
+## 低
+
+### L1 `_task_number()` 会把 `REQ-001` 解析成任务 1（低）【待决策】
+
+- 位置：`tools/doc_kit/doc_flow.py:169-172`，`_task_number()`。
+- 现象：正则允许任意末尾数字，`REQ-001` 也能解析出 1。正常导航行不会这么写，但编号列
+  一旦填错，可能悄悄匹配到别的任务。
+- 影响：配置错误被吞掉，而不是提示「编号格式不对」。
+- 建议：只接受 `TASK-<数字>` 或纯数字，其他形式返回 `None`。
+- 用户决策：待确认是否修复。
+
+### L2 旧任务也会写「关联：（登记表未填）」（低）【待决策】
+
+- 位置：`tools/doc_kit/doc_flow.py:602-616`，`_in_progress_body()`。
+- 现象：legacy 任务没有登记表，也没有 links，仍会生成一行
+  `- 关联：（登记表未填）`。
+- 影响：「正在执行」多一行无意义提示，容易被误读为登记表缺失。
+- 建议：legacy 任务不写关联行；只有登记表任务在 links 为空时写 `no_links`。
+- 用户决策：待确认是否修复。
+
+### L3 `flow context --task` 在有状态时被忽略（低）【待决策】
+
+- 位置：`tools/doc_kit/doc_flow.py:688`（`_state_for_check`）与 `:773`（`cmd_context`）。
+- 现象：存在 `.doc-kit/flow.json` 时，`_state_for_check` 直接使用状态里的任务，
+  `args.task` 不生效。`check` 也是同样行为，但 `context` 新暴露了 `--task` 参数。
+- 影响：用户以为可以用 `--task` 指定任务，实际不会生效。
+- 建议：`context` 在状态存在且显式给出 `--task` 时优先使用参数，或在参数说明里写明
+  「仅无状态时生效」。
+- 用户决策：待确认是否修复。
+
+## 修复轮复检
+
+（无。本轮只记录，未改代码；修复后需复跑 `tests/test_flow.py` 与 `doc_lint`。）
+
+## 已核实可接受（不列为问题）
+
+- `discover_task` 先查登记表、再回落旧任务文档：兼容存量项目，测试覆盖占位行、代码块
+  与锚点。
+- `flow context` 的相对路径按 `--target` 项目根解析：不依赖当前工作目录，行为稳定。
+- 状态文件用 `write_text_atomic` 原子写；非 git 或缺 `base_ref` 时改动相关检查降级为
+  warning，符合设计。
+- `trace_level` 默认 warning，`--strict` 统一升级；空单元格与 `—` 不参与追溯检查。
