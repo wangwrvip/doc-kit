@@ -10,15 +10,15 @@
 
 | 编号 | 关联需求 | 前置条件 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- | --- |
-| TC-install-001 | — | 文本含受管块标记 | 调用 `render_block` / `split_block` | 块首尾成对，拆分后正文不变 | `tests/test_install.py::TestBlocks.test_render_block` |
+| TC-install-001 | — | 文本含受管块标记 | 调用 `render_block` | 块首尾成对 | `tests/test_install.py::TestBlocks.test_render_block` |
 | TC-install-002 | — | 已有块前后有项目内容 | 调用 `upsert_block` | 只替换块，块外逐字节保留 | `tests/test_install.py::TestBlocks.test_upsert_replaces_and_keeps_the_rest_byte_for_byte` |
-| TC-install-003 | — | 已有受管块 | 调用 `remove_block` | 块被删除，正文按参数保留或删除 | `tests/test_install.py::TestBlocks.test_remove_block` |
+| TC-install-003 | — | 已有受管块 | 调用 `remove_block` | 块被删除 | `tests/test_install.py::TestBlocks.test_remove_block` |
 | TC-install-004 | — | 首次安装 | 调用 `update_agents_md` | 新建 AGENTS.md，核心块 + 约定块 | `tests/test_install.py::TestAgentsAndClaude.test_new_agents_md` |
 | TC-install-005 | — | 已有 AGENTS.md 且升级 | 调用 `update_agents_md` | 核心块替换，约定块逐字保留 | `tests/test_install.py::TestAgentsAndClaude.test_upgrade_replaces_core_but_never_the_conventions` |
 | TC-install-006 | — | 项目删掉了核心块 | 升级 | 不把删掉的块加回来 | `tests/test_install.py::TestAgentsAndClaude.test_removed_block_is_not_added_back_on_upgrade` |
 | TC-install-007 | — | 首次安装 / 已有 CLAUDE.md | 调用 `update_claude_md` | 首次插入引用块；升级不动已有引用 | `tests/test_install.py::TestAgentsAndClaude.test_new_claude_md` |
 | TC-install-008 | — | 目标项目 | 安装 | `.gitignore` 追加草稿本忽略块 | `tests/test_install.py::TestGitignoreAndName.test_gitignore` |
-| TC-install-009 | — | 预设片段与项目正文 | 调用 `merge_h2_sections` | 只填 TODO 章节，项目正文保留 | `tests/test_install.py::TestCompose.test_merge_h2_sections` |
+| TC-install-009 | — | 预设片段与项目正文 | 调用 `merge_h2_sections` | 只填 TODO 章节，项目正文保留 | `tests/test_install.py::TestCompose.test_merge_h2_sections_fills_only_todo_sections` |
 | TC-install-010 | — | 模板含占位符 | 调用 `render_template` | 项目名与文档根被替换 | `tests/test_install.py::TestCompose.test_render_template` |
 | TC-install-011 | — | settings 文件不存在 | 调用 `read_settings` | 返回空对象 | `tests/test_install.py::TestReadSettings.test_missing_file_is_empty` |
 | TC-install-012 | — | settings 含注释 | 调用 `read_settings` | 按坏文件中止，不猜测 | `tests/test_install.py::TestReadSettings.test_comments_abort` |
@@ -28,6 +28,8 @@
 | TC-install-016 | — | 1.1.0 项目根索引缺需求分析链接 | 升级到 1.1.1 | 幂等追加需求分析链接，已有内容保留 | `tests/test_install.py::TestUpgradeAddsRequirementIndexLink.test_upgrade_appends_requirement_link_once` |
 | TC-install-017 | — | 套件仓库自身 | 自举安装 | 只登记哈希，不重写套件文件 | `tests/test_bootstrap.py::TestBootstrappedKit.test_the_kit_is_its_own_first_project` |
 | TC-install-018 | — | 自举后再次安装 | 升级 | 不产生改动，lint 干净 | `tests/test_bootstrap.py::TestBootstrappedKit.test_reinstall_would_change_nothing_and_lint_is_clean` |
+| TC-install-019 | — | 文本含受管块 | 调用 `split_block` | 返回块内容，块外正文不变 | `tests/test_install.py::TestBlocks.test_split_block` |
+| TC-install-020 | — | 已有受管块 | 调用 `remove_block(keep_body=True)` | 块标记删除，正文保留 | `tests/test_install.py::TestBlocks.test_remove_block_keeping_the_body` |
 
 ## 维护规则
 

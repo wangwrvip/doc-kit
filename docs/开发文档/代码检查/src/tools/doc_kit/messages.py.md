@@ -46,10 +46,10 @@
 ### L2 `t()` 不校验占位符与调用参数是否匹配（低）【待决策】
 
 - 位置：`tools/doc_kit/messages.py:991-1003`，`t()`。
-- 现象：`template % kwargs if kwargs else template` 直接做 `%` 渲染。模板多一个占位符
-  会抛 `KeyError`，少一个或多个无关参数会抛 `TypeError`；钩子有 fail-open 兜底，但
-  CLI 调用点可能直接崩溃。
-- 影响：文案改动与调用点不同步时，问题在运行期才暴露。
+- 现象：`template % kwargs if kwargs else template` 直接做 `%` 渲染。缺少模板所需键会抛
+  `KeyError`；多余键会被 mapping 格式化忽略，不会报错；没有 kwargs 时模板原样返回，
+  占位符不会被检查。钩子有 fail-open 兜底，但 CLI 调用点可能在缺键时崩溃。
+- 影响：文案改动与调用点不同步时，问题在运行期才暴露（缺键 `KeyError`，或占位符原样输出）。
 - 建议：增加一个测试或启动期校验，检查每个模板的占位符集合与调用点传参一致。
 - 用户决策：待确认是否修复。
 

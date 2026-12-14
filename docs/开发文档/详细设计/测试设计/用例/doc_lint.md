@@ -21,11 +21,12 @@
 | TC-lint-009 | — | 骨架齐全 | 只跑 S01 | 无发现 | `tests/test_lint.py::TestS01.test_complete_skeleton_is_clean` |
 | TC-lint-010 | — | 缺两个模板 | 只跑 S01 | 模板缺失按 warning 报，含新增的需求卡与用例模板 | `tests/test_lint.py::TestS01.test_missing_templates_count_as_warning` |
 | TC-lint-011 | — | 索引行超 200 字符 | 只跑 I02 | 普通行报 warning；`TASK-` 数据行豁免 | `tests/test_lint.py::TestI02.test_cases` |
-| TC-lint-012 | — | 围栏代码块与行内代码 | 调用 `strip_code` / `headings` | 代码内容被挖空，行号保持；章节正文范围正确 | `tests/test_lint.py::TestHeadings.test_section_body` |
-| TC-lint-013 | — | 代码块中的标题与链接 | 调用 `headings` / `iter_links` | 代码块内标题与链接不计入 | `tests/test_lint.py::TestHeadings.test_strip_code_keeps_line_numbers` |
+| TC-lint-012 | — | 围栏代码块与行内代码 | 调用 `strip_code` | 代码内容被挖空，行号保持 | `tests/test_lint.py::TestHeadings.test_strip_code_keeps_line_numbers` |
+| TC-lint-013 | — | 代码块中包含标题 | 调用 `headings` | 代码块内标题不计入 | `tests/test_lint.py::TestHeadings.test_headings_skip_code_blocks` |
 | TC-lint-014 | — | 英文项目 | 跑英文规则表 | 规则表被全覆盖，英文骨架缺失按英文路径报 | `tests/test_lint_en.py::TestEnglishRules.test_rule_table_is_fully_covered` |
 | TC-lint-015 | — | 英文骨架缺失 | 只跑 S01 | 入口与两份记忆 error，其余 warning；计数与英文骨架一致 | `tests/test_lint_en.py::TestEnglishRules.test_s01_missing_english_skeleton` |
 | TC-lint-016 | — | 英文项目含已登记 issue ID | 跑 C01 / C02 | 重复 ID 与缺失引用按英文消息报 | `tests/test_lint_en.py::TestEnglishRules.test_c01_duplicate_english_issue_id` |
+| TC-lint-017 | — | 二级标题下有正文与子标题 | 调用 `section_body` | 返回正确的正文行号范围 | `tests/test_lint.py::TestHeadings.test_section_body` |
 
 ## 维护规则
 

@@ -16,7 +16,7 @@
 | TC-symbols-004 | — | 规则含字段 / 字段函数 | 运行 `check` | 向上找到所属结构体 / typedef | `tests/test_symbols.py::TestFieldLikeTypes.test_cases` |
 | TC-symbols-005 | — | 变量名是另一符号的前缀 | 运行 `check` | 要求词边界，不误命中 | `tests/test_symbols.py::TestVariableBoundary.test_extern_name_requires_word_boundary` |
 | TC-symbols-006 | — | 规则表结构非法 | 加载规则 | 抛规则错误，消息指出下标与字段 | `tests/test_symbols.py::TestErrorsAndRobustness.test_rule_errors_name_the_index` |
-| TC-symbols-007 | — | 规则指向的源文件不存在 | 运行 `check` | 该文件全部符号 fail | `tests/test_symbols.py::TestErrorsAndRobustness.test_missing_source_file_fails_all_its_symbols` |
+| TC-symbols-007 | — | 规则指向的源文件不存在 | 运行 `check` | 已知缺失符号 FAIL；未知类型 SKIP | `tests/test_symbols.py::TestErrorsAndRobustness.test_missing_source_file_fails_all_its_symbols` |
 | TC-symbols-008 | — | 字段名部分为空 | 运行 `check` | 不匹配任何行，给出失败 | `tests/test_symbols.py::TestErrorsAndRobustness.test_empty_field_part_does_not_match_any_line` |
 | TC-symbols-009 | — | 源文件是 GBK | 运行 `check` | 能解码并匹配符号 | `tests/test_symbols.py::TestErrorsAndRobustness.test_gbk_source_is_readable` |
 | TC-symbols-010 | — | 有 pass / fail / skip | 走命令行 | 退出码 1，`--json-out` 输出 summary 与 results | `tests/test_symbols.py::TestErrorsAndRobustness.test_cli_exit_codes_and_json_out` |

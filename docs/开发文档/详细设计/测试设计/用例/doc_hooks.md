@@ -27,7 +27,7 @@
 | TC-hooks-015 | — | 进度记忆缺失 | 运行 session-start | 只输出首行提示 | `tests/test_hooks.py::TestSessionStart.test_missing_progress_injects_the_path_only` |
 | TC-hooks-016 | — | 经验记忆路由表命中任务 | 运行 session-start | 注入先读 / 再深入经验指针 | `tests/test_hooks.py::TestSessionStartExperience.test_routing_row_matching_active_text_is_injected` |
 | TC-hooks-017 | — | 经验指针 + 30 行正文 | 运行 session-start | 经验行占用一行，正文总计 ≤20 行 | `tests/test_hooks.py::TestSessionStartExperience.test_experience_pointer_counts_toward_twenty_lines` |
-| TC-hooks-018 | — | 本轮改了代码但没同步进度 | 运行 stop | 第一次 block，第二次放行并给 systemMessage | `tests/test_hooks.py::TestStopGuard.test_progress_update_releases_and_closes_the_turn` |
+| TC-hooks-018 | — | 本轮改了代码但没同步进度 | 运行 stop | 第一次 block，第二次放行并给 systemMessage | `tests/test_hooks.py::TestStopGuard.test_code_change_without_progress_is_blocked_once` |
 | TC-hooks-019 | — | 已有 flow 状态且有缺口 | 运行 stop | 缺口并入拦截原因，不新增阻断 | `tests/test_hooks.py::TestStopFlowGaps.test_gaps_are_part_of_the_block_reason` |
 
 ## 维护规则

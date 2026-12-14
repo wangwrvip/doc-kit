@@ -146,3 +146,28 @@ class TestTraceabilityDocs(unittest.TestCase):
                 text = read(rel)
                 for token in ("<模块名>", "<YYYY-MM-DD>", "<前缀>", "<序号>"):
                     self.assertNotIn(token, text, rel)
+
+    def test_known_automation_mappings(self):
+        """复核发现错配的几行必须指向真正覆盖该行为的测试。
+
+        守护测试只能证明引用存在，证明不了「引用的测试覆盖了这一行的预期」；
+        这里把复核确认过的关键映射钉死，防止再次错配。
+        """
+        expected = {
+            ("doc_hooks", "TC-hooks-018"): "test_code_change_without_progress_is_blocked_once",
+            ("doc_lint", "TC-lint-012"): "test_strip_code_keeps_line_numbers",
+            ("doc_lint", "TC-lint-013"): "test_headings_skip_code_blocks",
+            ("install", "TC-install-009"): "test_merge_h2_sections_fills_only_todo_sections",
+        }
+        for (module, tc), method in expected.items():
+            text = read(self.case_rel(module))
+            row = next(line for line in text.splitlines()
+                       if line.startswith("| %s |" % tc))
+            self.assertIn(method, row, "%s %s" % (module, tc))
+
+    def test_messages_review_does_not_claim_typeerror(self):
+        """审核记录不能把「多余键」说成 TypeError：mapping 格式化会忽略多余键。"""
+        text = read(self.review_rel("messages"))
+        self.assertNotIn("多个无关参数会抛 `TypeError`", text)
+        self.assertIn("多余键会被 mapping 格式化忽略", text)
+
