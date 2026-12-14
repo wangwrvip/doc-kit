@@ -28,7 +28,7 @@
 | TASK-007 | 产物流程检查（doc-kit flow） | — | 详细设计/doc_flow/README.md | — | — | doc_flow | 已完成 | [计划](../../superpowers/plans/2026-12-11-doc-kit-flow-check.md) |
 | TASK-008 | 模块映射与 1.1.0 发布 | — | 详细设计/doc_common/README.md | — | — | config、详细设计 | 已完成 | [原文](tasks/8.模块映射与1.1.0发布任务.md) |
 | TASK-009 | 标准开发文档模型 | — | 详细设计/doc_flow/README.md | — | — | tools/doc_kit | 已完成 | [计划](../../superpowers/plans/2026-12-11-standard-doc-model.md) |
-| TASK-010 | 补齐模块用例与代码审核记录 | — | 详细设计/测试设计/README.md | — | 代码检查/index.md | doc_common、doc_lint、doc_flow、doc_hooks、doc_symbols、messages、install | 待开始 | [计划](plans/TASK-010.md) |
+| TASK-010 | 补齐模块用例与代码审核记录 | — | 详细设计/测试设计/README.md | — | 代码检查/index.md | doc_common、doc_lint、doc_flow、doc_hooks、doc_symbols、messages、install | 已完成 | [计划](plans/TASK-010.md) |
 
 > TASK-001~009 为历史任务，均为内部开发，需求列统一写 `—`；没有单独写用例文档与
 > 代码审核记录，用例以 `tests/` 与 `测试记录/` 为证据，审核结论见进度记忆与 git 历史。
