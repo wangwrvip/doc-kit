@@ -155,6 +155,7 @@
 | 日期 | 模块 | 文档 | 回归测试 | 状态 |
 | --- | --- | --- | --- | --- |
 | 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；1 中 1 低待决策 |
+| 2026-12-14 | doc_lint | [tools/doc_kit/doc_lint.py](src/tools/doc_kit/doc_lint.py.md) | `python3 -m unittest tests.test_lint tests.test_lint_en -v` 通过 | 已完成；2 低待决策 |
 
 行写法示例（把尖括号内容换成实际值）：
 
