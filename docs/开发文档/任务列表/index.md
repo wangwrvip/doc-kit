@@ -3,7 +3,7 @@
 | 属性 | 值 |
 | --- | --- |
 | 当前版本 | 1.1.1 |
-| 更新日期 | 2026-12-11 |
+| 更新日期 | 2026-12-14 |
 
 ## 命名与证据目录
 
@@ -19,47 +19,36 @@
 
 | 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-009 | 标准开发文档模型 | — | 详细设计/doc_flow/README.md | — | — | tools/doc_kit | 进行中 | [计划](../../superpowers/plans/2026-12-11-standard-doc-model.md) |
+| TASK-001 | 文档检查脚本（计划 1） | — | 详细设计/doc_lint/README.md | — | — | doc_lint、doc_symbols | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-1-lint-symbols.md) |
+| TASK-002 | 钩子与进度守卫（计划 2） | — | 详细设计/doc_hooks/README.md | — | — | doc_hooks | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-2-hooks.md) |
+| TASK-003 | 安装器、模板与预设（计划 3） | — | 详细设计/install/README.md | — | — | install、kit | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-3-install-templates.md) |
+| TASK-004 | 七个 skills 与自举（计划 4） | — | — | — | — | skills、自举 | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-4-skills-bootstrap.md) |
+| TASK-005 | 平台化增强 0.2.0~0.4.0 | — | 详细设计/install/README.md | — | — | install、打包 | 已完成 | [原文](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| TASK-006 | doc-kit v1.0 通用化发布 | — | 详细设计/doc_common/README.md | — | — | doc_common、doc_lint、doc_hooks、install | 已完成 | [设计](../../superpowers/specs/2026-12-10-doc-kit-general-release-design.md) |
+| TASK-007 | 产物流程检查（doc-kit flow） | — | 详细设计/doc_flow/README.md | — | — | doc_flow | 已完成 | [计划](../../superpowers/plans/2026-12-11-doc-kit-flow-check.md) |
+| TASK-008 | 模块映射与 1.1.0 发布 | — | 详细设计/doc_common/README.md | — | — | config、详细设计 | 已完成 | [原文](tasks/8.模块映射与1.1.0发布任务.md) |
+| TASK-009 | 标准开发文档模型 | — | 详细设计/doc_flow/README.md | — | — | tools/doc_kit | 已完成 | [计划](../../superpowers/plans/2026-12-11-standard-doc-model.md) |
+| TASK-010 | 补齐模块用例与代码审核记录 | — | 详细设计/测试设计/README.md | — | 代码检查/index.md | doc_common、doc_lint、doc_flow、doc_hooks、doc_symbols、messages、install | 待开始 | [计划](plans/TASK-010.md) |
 
-TASK-009 是纯内部重构，没有独立需求卡；用例与审核记录在后续回归时补齐。
+> TASK-001~009 为历史任务，均为内部开发，需求列统一写 `—`；没有单独写用例文档与
+> 代码审核记录，用例以 `tests/` 与 `测试记录/` 为证据，审核结论见进度记忆与 git 历史。
+> TASK-005 / TASK-008 没有独立计划，文档列指向旧任务原文。
+> TASK-010 的目标就是补齐各模块的用例文档与代码审核记录。
 
-## 历史任务（旧格式，只读）
+## 历史原文（旧格式，只读）
 
-旧格式任务文档保留在 `tasks/`，下面的视图只用于追溯，不再按此格式新增。
+旧格式任务文档保留在 `tasks/`，只用于追溯，不再按此格式新增。
 
-### 按实施顺序
-
-| 序号 | 任务 | 状态 | 文档 |
-| --- | --- | --- | --- |
-| 1 | 文档检查脚本（计划 1） | 已完成 | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md) |
-| 2 | 钩子与进度守卫（计划 2） | 已完成 | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
-| 3 | 安装器、模板与预设（计划 3） | 已完成 | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
-| 4 | 七个 skills 与自举（计划 4） | 已完成 | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
-| 5 | 平台化增强 0.2.0~0.4.0 | 已完成 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
-| 6 | doc-kit v1.0 通用化发布 | 已完成 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
-| 7 | 产物流程检查（doc-kit flow） | 已完成 | [7.文档产物流程检查任务.md](tasks/7.文档产物流程检查任务.md) |
-| 8 | 模块映射与 1.1.0 发布 | 已完成 | [8.模块映射与1.1.0发布任务.md](tasks/8.模块映射与1.1.0发布任务.md) |
-
-### 按模块
-
-| 模块 | 任务 | 文档 |
+| 编号 | 标题 | 原文 |
 | --- | --- | --- |
-| `tools/doc_kit/doc_lint`、`doc_symbols` | 文档检查脚本（计划 1） | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md) |
-| `tools/doc_kit/doc_hooks` | 钩子与进度守卫（计划 2） | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
-| `install.py`、`kit/**` | 安装器、模板与预设（计划 3） | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
-| `.claude/skills/**`、自举 | 七个 skills 与自举（计划 4） | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
-| `tools/doc_kit/doc_flow` | 产物流程检查（doc-kit flow） | [7.文档产物流程检查任务.md](tasks/7.文档产物流程检查任务.md) |
-| `tools/doc_kit/config.json`、`详细设计/**` | 模块映射与 1.1.0 发布 | [8.模块映射与1.1.0发布任务.md](tasks/8.模块映射与1.1.0发布任务.md) |
-| 打包、安装交互、doc-kit-init | 平台化增强 0.2.0~0.4.0 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
-| `doc_common`、`doc_lint`、`doc_hooks`、`kit/**` | doc-kit v1.0 通用化发布 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
-
-### 按阶段
-
-| 阶段 | 任务 | 文档 |
-| --- | --- | --- |
-| 套件四份计划 | 1~4 | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md)、[2.计划2钩子任务.md](tasks/2.计划2钩子任务.md)、[3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md)、[4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
-| 0.2.0~0.4.0 平台化 | 5 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
-| v1.0 通用化发布 | 6 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
+| TASK-001 | 文档检查脚本（计划 1） | [1.计划1文档检查脚本任务.md](tasks/1.计划1文档检查脚本任务.md) |
+| TASK-002 | 钩子与进度守卫（计划 2） | [2.计划2钩子任务.md](tasks/2.计划2钩子任务.md) |
+| TASK-003 | 安装器、模板与预设（计划 3） | [3.计划3安装模板任务.md](tasks/3.计划3安装模板任务.md) |
+| TASK-004 | 七个 skills 与自举（计划 4） | [4.计划4skills与自举任务.md](tasks/4.计划4skills与自举任务.md) |
+| TASK-005 | 平台化增强 0.2.0~0.4.0 | [5.平台化增强0.2.0-0.4.0任务.md](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| TASK-006 | doc-kit v1.0 通用化发布 | [6.doc-kit-v1.0通用化发布任务.md](tasks/6.doc-kit-v1.0通用化发布任务.md) |
+| TASK-007 | 产物流程检查（doc-kit flow） | [7.文档产物流程检查任务.md](tasks/7.文档产物流程检查任务.md) |
+| TASK-008 | 模块映射与 1.1.0 发布 | [8.模块映射与1.1.0发布任务.md](tasks/8.模块映射与1.1.0发布任务.md) |
 
 ## 历史任务导入记录
 
