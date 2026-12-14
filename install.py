@@ -2233,8 +2233,14 @@ def _index_links_file(text: str, index_path: str, target_rel: str) -> bool:
     return False
 
 
-def _migration_language(text: str) -> str:
-    """迁移追加段用哪种语言：根索引含中文用 zh，否则用 en。"""
+def _migration_language(text: str, configured: str) -> str:
+    """迁移追加段用哪种语言：英文项目恒用 en；中文项目看根索引是否含中文。
+
+    英文项目里出现中文项目名时仍应追加英文标题，所以先看配置语言；只有
+    中文项目才按根索引内容判断（英文索引追加 `## Requirements`）。
+    """
+    if configured == "en":
+        return "en"
     return "zh" if re.search(r"[\u4e00-\u9fff]", text or "") else "en"
 
 
@@ -2522,7 +2528,7 @@ def run_install(args) -> int:
         if root_index_text is not None and not _index_links_file(
                 root_index_text, os.path.join(target, *root_index_rel.split("/")),
                 requirement_rel):
-            block_language = _migration_language(root_index_text)
+            block_language = _migration_language(root_index_text, language)
             block = messages.t("install.migrate.requirement_block", block_language,
                                path=requirement_rel)
             new_text = root_index_text.rstrip("\n") + "\n" + block

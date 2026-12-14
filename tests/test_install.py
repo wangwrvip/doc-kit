@@ -1838,3 +1838,14 @@ class TestUpgradeAddsRequirementIndexLink(InstallCase):
         text = self.text(rel)
         self.assertIn("## Requirements", text)
         self.assertNotIn("## 需求分析", text)
+
+    def test_english_config_keeps_english_heading_even_with_cjk_name(self):
+        """英文项目名里带中文时，迁移段仍用英文标题。"""
+        self.assertEqual(self.install("--language", "en")[0], 0)
+        rel = "docs/index.md"
+        with open(self.path(rel), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("# Docs 中文名\n")
+        self.assertEqual(self.install("--language", "en")[0], 0)
+        text = self.text(rel)
+        self.assertIn("## Requirements", text)
+        self.assertNotIn("## 需求分析", text)

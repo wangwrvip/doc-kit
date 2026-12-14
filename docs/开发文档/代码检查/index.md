@@ -157,13 +157,13 @@
 
 | 日期 | 模块 | 文档 | 回归测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；2 项均已修复 |
+| 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；3 项均已修复（含追加 nit） |
 | 2026-12-14 | doc_lint | [tools/doc_kit/doc_lint.py](src/tools/doc_kit/doc_lint.py.md) | `python3 -m unittest tests.test_lint tests.test_lint_en -v` 通过 | 已完成；2 项均已修复 |
-| 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；4 项均已修复 |
-| 2026-12-14 | doc_hooks | [tools/doc_kit/doc_hooks.py](src/tools/doc_kit/doc_hooks.py.md) | `python3 -m unittest tests.test_hooks -v` 通过 | 已完成；3 项均已修复 |
-| 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；3 项均已修复 |
+| 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；7 项均已修复（含 M2 与 2 nit） |
+| 2026-12-14 | doc_hooks | [tools/doc_kit/doc_hooks.py](src/tools/doc_kit/doc_hooks.py.md) | `python3 -m unittest tests.test_hooks -v` 通过 | 已完成；5 项均已修复（含 M2 与 nit） |
+| 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；5 项均已修复（含 2 nit） |
 | 2026-12-14 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；2 项均已修复 |
-| 2026-12-14 | install | [install.py](src/install.py.md) | `python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过 | 已完成；2 项均已修复 |
+| 2026-12-14 | install | [install.py](src/install.py.md) | `python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过 | 已完成；3 项均已修复（含 nit） |
 
 行写法示例（把尖括号内容换成实际值）：
 
@@ -173,8 +173,8 @@
 
 ## 问题修复汇总
 
-以下 18 条发现来自 2026-12-14 的模块审核，现已全部修复并加回归用例；逐项见下表与
-各模块审核文档的「低问题修复记录」。
+以下 27 条发现来自 2026-12-14 的模块审核（18 条首轮 + 2 个追加中等 + 7 个复核 nit），
+现已全部修复并加回归用例；逐项见下表与各模块审核文档的「修复记录 / 追加问题」。
 
 | 模块 | 编号 | 问题 | 级别 | 建议 | 状态 |
 | --- | --- | --- | --- | --- | --- |
@@ -183,12 +183,14 @@
 | doc_lint | L1 | `git_output` 没有超时 | 低 | 给 `subprocess.run` 加超时 | 已修复 |
 | doc_lint | L2 | I02 全文预算漏掉 `TASK-` 数据行 | 低 | 全文预算用全部行长度 | 已修复 |
 | doc_flow | M1 | 重复 TASK 编号静默后者覆盖 | 中 | 保留第一行并告警 | 已修复 |
+| doc_flow | M2 | 「历史原文」表被当成登记表 | 中 | 只解析带关联列的主表 | 已修复 |
 | doc_flow | L1 | `_task_number()` 接受 `REQ-001` | 低 | 只接受 `TASK-` 或纯数字 | 已修复 |
 | doc_flow | L2 | 旧任务也写「关联：（登记表未填）」 | 低 | legacy 不写关联行 | 已修复 |
 | doc_flow | L3 | `flow context --task` 在有状态时被忽略 | 低 | 显式参数优先或说明限制 | 已修复 |
 | doc_hooks | L1 | session-start 任务指针只认 `tasks/*.md` | 低 | 识别 `TASK-xxx` | 已修复 |
 | doc_hooks | L2 | 经验指针依赖 `doc_lint._find_chapter` | 低 | 提升为公开 helper | 已修复 |
 | doc_hooks | L3 | 双字 / 词重叠匹配会误命中 | 低 | 停用词或要求双片段 | 已修复 |
+| doc_hooks | M2 | session-start 指针扫描整份进度记忆 | 中 | 只看「正在执行」正文 | 已修复 |
 | doc_symbols | L1 | `_source_path()` 不限制源文件在项目内 | 低 | 用 `rel_posix` 校验 | 已修复 |
 | doc_symbols | L2 | `_write_json()` 不是原子写 | 低 | 临时文件 + 替换 | 已修复 |
 | doc_symbols | L3 | 解码失败回落 Latin-1 可能误导 | 低 | 输出 warning 或允许指定编码 | 已修复 |
@@ -196,3 +198,10 @@
 | messages | L2 | `t()` 不校验占位符与调用参数 | 低 | 启动期或测试校验 | 已修复 |
 | install | L1 | 迁移用子串判断需求分析链接 | 低 | 改为链接解析 | 已修复 |
 | install | L2 | 迁移标题按配置语言而非索引语言 | 低 | 按索引语言或只加链接 | 已修复 |
+| doc_common | N1 | flow.modules[].paths 未校验 | 低 | paths 必须是字符串列表 | 已修复 |
+| doc_flow | N1 | 重复编号消息硬编码中文分隔符 | 低 | 按语言取分隔符 | 已修复 |
+| doc_flow | N2 | context --task 未知编号静默沿用状态 | 低 | 报错退出 2 | 已修复 |
+| doc_hooks | N1 | TASK 编号正则不认 CJK 边界 | 低 | 用 lookaround | 已修复 |
+| doc_symbols | N1 | Latin-1 注释与文档未同步 | 低 | 改为 UTF-8→GBK | 已修复 |
+| doc_symbols | N2 | JSON 临时文件名并发风险 | 低 | mkstemp 唯一临时文件 | 已修复 |
+| install | N1 | 迁移语言按任意 CJK 判断 | 低 | 英文项目恒用 en | 已修复 |

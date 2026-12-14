@@ -4,7 +4,7 @@
 - `load_rules` 读取规则文件并做完整校验（顶层结构、每组的 `doc` / `symbols`、
   每条符号的 `name` / `type` / `file`、类型是否认识、`regex` 的 `pattern`、
   `field` / `field_func` 的 `Struct.field` 写法）；
-- `read_source` 按 UTF-8（含 BOM）→ GBK → Latin-1 的顺序解码源文件；
+- `read_source` 按 UTF-8（含 BOM）→ GBK 的顺序解码源文件；都失败按读不出处理；
 - `check` 逐组、逐条检查符号，产出统一的 Result 字典；
 - `format_report` 生成人读报告；`main` 是命令行入口。
 
@@ -31,6 +31,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 # 以脚本方式运行时禁止写 .pyc：安装到目标项目后，任何运行方式都不应新增文件
 # （全局约束只允许显式的 --json-out 写文件）。必须在 `import doc_common` 之前
@@ -49,8 +50,8 @@ PASS = "PASS"
 FAIL = "FAIL"
 SKIP = "SKIP"
 
-# 源文件解码顺序：先 UTF-8（utf-8-sig 顺带去掉 BOM），再 GBK，最后 Latin-1
-# （Latin-1 对任意字节都能解码，是最后的兜底）。
+# 源文件解码顺序：先 UTF-8（utf-8-sig 顺带去掉 BOM），再 GBK；都失败按读不出
+# 处理，不用 Latin-1 兜底，避免把未知编码解成乱码后给出误导性结果。
 _SOURCE_ENCODINGS = ("utf-8-sig", "gbk")
 
 # example 类型不检查，直接计 SKIP。
@@ -151,7 +152,7 @@ def read_source(project_root, rel):
             break
         except UnicodeDecodeError:
             continue
-    if text is None:  # Latin-1 不会失败，这里只是防御性兜底
+    if text is None:  # 两种编码都失败：返回 None，由调用方报「读不出」
         return None
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
@@ -662,19 +663,26 @@ def _write_json(path, results):
     parent = os.path.dirname(os.path.abspath(path))
     if parent and not os.path.isdir(parent):
         os.makedirs(parent, exist_ok=True)
-    # 先写同目录临时文件再 os.replace；中途失败不会留下半截 JSON。
-    temp = path + ".tmp"
+    # 先写同目录唯一临时文件再 os.replace；中途失败不会留下半截 JSON，
+    # 也不会覆盖用户已有的 <path>.tmp。
+    temp = None
     try:
+        fd, temp = tempfile.mkstemp(
+            prefix=os.path.basename(path) + ".", suffix=".tmp",
+            dir=parent or ".")
+        os.close(fd)
         with open(temp, "w", encoding="utf-8", newline="\n") as fh:
             json.dump({"summary": summary, "results": results}, fh,
                       ensure_ascii=False, indent=2)
             fh.write("\n")
         os.replace(temp, path)
+        temp = None
     except OSError:
-        try:
-            os.remove(temp)
-        except OSError:
-            pass
+        if temp is not None:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
         raise
 
 

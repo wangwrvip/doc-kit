@@ -482,9 +482,20 @@ def load_config(project_root: str, config_file: str = None) -> dict:
     if not isinstance(flow_value, dict):
         raise ConfigError(t("common.config.bad_flow", language,
                             value=flow_value, path=path))
-    if "modules" in flow_value and not isinstance(flow_value["modules"], list):
-        raise ConfigError(t("common.config.bad_flow_modules", language,
-                            value=flow_value["modules"], path=path))
+    if "modules" in flow_value:
+        modules_value = flow_value["modules"]
+        if not isinstance(modules_value, list):
+            raise ConfigError(t("common.config.bad_flow_modules", language,
+                                value=modules_value, path=path))
+        for module in modules_value:
+            if not isinstance(module, dict):
+                raise ConfigError(t("common.config.bad_flow_module", language,
+                                    value=module, path=path))
+            paths = module.get("paths", [])
+            if (not isinstance(paths, list)
+                    or not all(isinstance(item, str) for item in paths)):
+                raise ConfigError(t("common.config.bad_flow_module_paths", language,
+                                    value=paths, path=path))
     if "test_paths" in flow_value:
         test_paths = flow_value["test_paths"]
         if (not isinstance(test_paths, list)

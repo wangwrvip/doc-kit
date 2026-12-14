@@ -1030,7 +1030,8 @@ def _selftest() -> tuple:
 _TASK_DOC_RE = re.compile(
     r"[^\s`'\"()（）<>，,；;：:]+/tasks/[^\s`'\"()（）<>，,；;：:]+?\.md")
 # 登记表任务的指针只带编号；`TASK-001` 这类写法在「正在执行」里直接可见。
-_TASK_ID_RE = re.compile(r"\bTASK-\d{3,}\b")
+# 用前后 lookaround 而不是 `\b`：CJK 也是 \w，`TASK-001登录` 里没有 ASCII 边界。
+_TASK_ID_RE = re.compile(r"(?<![A-Za-z0-9])TASK-\d{3,}(?![A-Za-z0-9])")
 
 
 def _task_doc_from_text(text: str) -> Optional[str]:
@@ -1159,7 +1160,9 @@ def _session_start(project_root: str, config: dict) -> tuple:
     """session-start：注入「恢复工作时先读进度记忆」的提示与「正在执行」摘要。
 
     第一行固定是提示加进度记忆的相对路径；第二行是指针（用户设定 / 当前
-    任务）；其后是经验指针与「正在执行」正文。正文按 `SESSION_MAX_LINES` /
+    任务）；其后是经验指针与「正在执行」正文。任务指针只从「正在执行」正文
+    提取（`tasks/*.md` 路径或 `TASK-xxx`），不会读到「已执行」里的旧任务。
+    正文按 `SESSION_MAX_LINES` /
     `SESSION_MAX_LINE_CHARS` / `SESSION_MAX_TOTAL_CHARS` 截取：跳过开头的
     空行，每行截到 200 个字符，最多 20 行，累计长度（含行间换行与经验指针）
     不超过 1200 个字符。进度记忆不存在、读不出来、没有「正在执行」一章，或
@@ -1176,22 +1179,21 @@ def _session_start(project_root: str, config: dict) -> tuple:
     active_title = profile["progress_chapters"][0]
     lines = [messages.t("hooks.session_start.first", language,
                         path=relative(project_root, path))]
-    # 第二行是固定指针：用户设定在哪、当前任务文档在哪。任务文档从「正在执行」
-    # 正文里的 tasks/*.md 路径提取；提取不到时指向进度记忆本身。
     text = doc_common.read_text(path)
-    task = _task_pointer_from_text(text) if text else None
+    body = doc_lint.section_body(text, active_title) if text is not None else None
+    all_lines = []
+    active_text = ""
+    if body is not None:
+        all_lines = text.split("\n")
+        active_text = "\n".join(all_lines[body[0] - 1:body[1]])
+    # 第二行是固定指针：用户设定在哪、当前任务在哪。任务指针只看「正在执行」
+    # 正文；不能扫整份进度记忆，否则「已执行」里的旧 TASK 会被当成当前任务。
+    task = _task_pointer_from_text(active_text) if active_text else None
     lines.append(messages.t(
         "hooks.session_start.pointer", language,
         memory=relative(project_root, memory_path(project_root, config)),
         chapter=profile["experience_chapters"][3],
         task=task or messages.t("hooks.session_start.no_task", language)))
-
-    body = doc_lint.section_body(text, active_title) if text is not None else None
-    active_text = ""
-    all_lines = []
-    if body is not None:
-        all_lines = text.split("\n")
-        active_text = "\n".join(all_lines[body[0] - 1:body[1]])
     # 经验指针：按主题路由表匹配当前任务；没有命中就不插入，旧输出保持不变。
     experience = _experience_pointer(project_root, config, active_text) if active_text else None
     if experience:

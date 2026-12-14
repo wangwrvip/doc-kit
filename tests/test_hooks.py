@@ -336,6 +336,20 @@ class TestSessionStart(HookCase):
         pointer = self.start()[1].splitlines()[1]
         self.assertIn("TASK-001", pointer)
 
+    def test_pointer_recognizes_task_id_without_ascii_boundary(self):
+        """TASK 编号后面直接跟中文时也要识别；`\\b` 在 CJK 前不成立。"""
+        self.write_progress("# 进度记忆\n\n## 正在执行\n\n- TASK-001登录验证码\n")
+        pointer = self.start()[1].splitlines()[1]
+        self.assertIn("TASK-001", pointer)
+
+    def test_pointer_ignores_task_ids_in_completed_section(self):
+        """指针只看「正在执行」；「已执行」里的旧 TASK 不能当成当前任务。"""
+        self.write_progress("# 进度记忆\n\n## 正在执行\n\n（无）\n\n## 已执行\n\n"
+                            "- 3（2026-12-01）**TASK-006 旧任务**\n")
+        pointer = self.start()[1].splitlines()[1]
+        self.assertNotIn("TASK-006", pointer)
+        self.assertNotIn("tasks/6", pointer)
+
     def test_at_most_twenty_lines(self):
         self.write_progress("# 进度记忆\n\n## 正在执行\n\n" + "".join("- 第 %d 行\n" % i for i in range(40)))
         lines = self.start()[1].splitlines()

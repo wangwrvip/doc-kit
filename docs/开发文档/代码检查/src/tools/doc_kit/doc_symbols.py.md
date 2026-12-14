@@ -79,3 +79,21 @@
 | L1 | 源文件越界拒绝；`TestLowFindings.test_source_outside_project_is_rejected` |
 | L2 | _write_json 原子写；`TestLowFindings.test_json_write_is_atomic` |
 | L3 | 去掉 Latin-1 兜底；`TestLowFindings.test_invalid_utf8_and_gbk_is_unreadable` |
+
+## 复核 nit（2026-12-14）
+
+### N1 Latin-1 注释与文档未同步（低）【已修复】
+
+- 位置：`tools/doc_kit/doc_symbols.py:7`、`:53-54`、`:155`，以及
+  `详细设计/doc_symbols/README.md` 的编码顺序说明。
+- 现象：代码已去掉 Latin-1 兜底，注释和设计文档仍写着 UTF-8→GBK→Latin-1。
+- 用户决策：已修复。统一改为「UTF-8（含 BOM）→ GBK；都失败按读不出处理」。
+
+### N2 `_write_json` 固定 `.tmp` 文件名有并发风险（低）【已修复】
+
+- 位置：`tools/doc_kit/doc_symbols.py:666`，`_write_json()`。
+- 现象：固定 `path + ".tmp"` 会被并发写同一路径的进程共享，可能互相覆盖或删除，也会
+  破坏用户已有的同名 `.tmp` 文件。
+- 用户决策：已修复。改用 `tempfile.mkstemp()` 在同目录创建唯一临时文件；回归用例
+  `TestLowFindings.test_json_write_does_not_clobber_existing_tmp`。
+

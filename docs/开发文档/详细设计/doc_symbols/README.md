@@ -16,7 +16,7 @@
   `file`，以及 `regex`、`field`、`field_func` 的附加字段。
 - 支持 `file`、`class`、`struct`、`function`、`field`、`field_func`、`variable`、
   `macro`、`enum`、`regex`、`example` 十一种类型；`example` 不检查，直接计 SKIP。
-- 按 UTF-8（含 BOM）→ GBK → Latin-1 解码源文件，并缓存已读文件。
+- 按 UTF-8（含 BOM）→ GBK 解码源文件；都失败按「读不出」处理，并缓存已读文件。
 - 生成人读报告，或用 `--json-out` 写机器结果。
 
 不负责：
@@ -84,7 +84,7 @@ main
 
 - 十一种类型的命中与未命中；`field` / `field_func` 的结构体上下文边界。
 - 规则文件结构错误、未知类型、坏正则都转成 `RuleError` 与退出码 1。
-- 源文件编码顺序：UTF-8 BOM、GBK、Latin-1；缓存不重复读文件。
+- 源文件编码顺序：UTF-8 BOM、GBK；都失败按「读不出」处理；缓存不重复读文件。
 - `--json-out` 写不出去时退出 2；`--quiet` 只输出摘要。
 - 用例：`tests/test_symbols.py`。
 

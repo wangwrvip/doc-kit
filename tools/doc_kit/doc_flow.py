@@ -140,30 +140,38 @@ def _separator_row(line: str) -> bool:
     return bool(cells) and all(set(cell) <= set("-: ") for cell in cells)
 
 
-def _registry_rows(text: str, number_header: str, title_header: str):
+def _registry_rows(text: str, number_header: str, title_header: str, link_headers=()):
     """解析任务导航表，返回 [(表头, 数据行), ...]。
 
     只认表头同时含编号列与标题列的表格；表头行是 `|` 开头、下一行是分隔线
-    的那一行。列名由语言剖面给出，避免在规则里写死中文。多个表按出现顺序
-    返回，数据行跳过表头与分隔线。
+    的那一行。若存在带关联列（需求 / 设计 / 用例 / 审核 / 计划）的表，只解析
+    这些表；否则退回解析所有候选表。这样「历史原文」等只含编号 / 标题的表格
+    不会被当成主登记表，也不会制造重复编号。列名由语言剖面给出。多个表按
+    出现顺序返回，数据行跳过表头与分隔线。
     """
     # 代码块里的示例表不算登记表：先挖掉围栏代码块与行内代码，行号保持不变。
     lines = doc_lint.strip_code(text or "").splitlines()
-    rows = []
+    blocks = []
     index = 0
     while index + 1 < len(lines):
         header = lines[index].strip()
         if header.startswith("|") and _separator_row(lines[index + 1]):
             headers = _cells(header)
             if {number_header, title_header} <= set(headers):
+                rows = []
                 index += 2
                 while index < len(lines) and lines[index].strip().startswith("|"):
                     if not _separator_row(lines[index]):
-                        rows.append((headers, _cells(lines[index])))
+                        rows.append(_cells(lines[index]))
                     index += 1
+                blocks.append((headers, rows))
                 continue
         index += 1
-    return rows
+    if not blocks:
+        return []
+    linked = [block for block in blocks if set(link_headers) & set(block[0])]
+    chosen = linked or blocks
+    return [(headers, row) for headers, rows in chosen for row in rows]
 
 
 def _task_number(value: str):
@@ -206,13 +214,17 @@ def _task_from_registry(root: str, config: dict, number=None):
     rel = prof["task_index"]
     path = os.path.join(docs_root(root, config), *rel.split("/"))
     headers_to_keys = {header: key for key, header in prof["task_registry_headers"].items()}
+    registry_headers = prof["task_registry_headers"]
+    link_headers = tuple(registry_headers[key]
+                         for key in ("requirement", "design", "test_case", "review", "plan"))
     empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
     candidates = {}
     duplicates = set()
     for headers, cells in _registry_rows(
             read_text(path) or "",
-            prof["task_registry_headers"]["number"],
-            prof["task_registry_headers"]["title"]):
+            registry_headers["number"],
+            registry_headers["title"],
+            link_headers):
         values = {}
         for header, cell in zip(headers, cells):
             key = headers_to_keys.get(header)
@@ -497,7 +509,9 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
         if task.get("duplicates"):
             _finding(findings, "duplicate-task", "warning", False, task["rel"],
                      messages.t("flow.hint.duplicate_task", language(config),
-                                numbers="、".join(str(n) for n in task["duplicates"])))
+                                numbers=messages.t("flow.msg.number_sep",
+                                                   language(config)).join(
+                                    str(n) for n in task["duplicates"])))
 
     # 改动路径：非 git 时下面几项降级
     changed = changed_paths(root, state.get("base_ref") if state else None)
@@ -654,7 +668,8 @@ def cmd_start(args) -> int:
         return 2
     if task.get("duplicates"):
         print(messages.t("flow.msg.duplicate_tasks", lang,
-                         numbers="、".join(str(n) for n in task["duplicates"])),
+                         numbers=messages.t("flow.msg.number_sep", lang).join(
+                             str(n) for n in task["duplicates"])),
               file=sys.stderr)
     text = read_text(task["path"]) or ""
     # 登记表任务的标题直接来自表格；旧任务文档才从 H1 取。
@@ -827,11 +842,14 @@ def cmd_context(args) -> int:
             matched = module
             break
     state, task = _state_for_check(root, config, args)
-    # `context --task N` 显式指定任务时优先于状态文件；check 仍沿用状态里的任务。
+    # `context --task N` 显式指定任务时优先于状态文件；找不到就报错，
+    # 不能悄悄沿用状态里的旧任务，避免输出错误任务的文档链接。
     if getattr(args, "task", None) is not None:
         chosen = discover_task(root, config, args.task)
-        if chosen is not None:
-            task = chosen
+        if chosen is None:
+            print(messages.t("flow.err.no_task", lang, number=args.task), file=sys.stderr)
+            return 2
+        task = chosen
     links = dict(task.get("links") or {}) if task else {}
     if matched and matched.get("design"):
         links["design"] = matched.get("design")

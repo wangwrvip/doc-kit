@@ -85,3 +85,26 @@ fail-open 路径、session-start 注入与经验指针。不覆盖 `doc_flow` �
 | L1 | 指针识别 TASK 编号；`TestSessionStart.test_pointer_carries_registry_task_id` |
 | L2 | 公开 doc_lint.find_chapter；`TestFindChapterPublic.test_find_chapter_is_public` |
 | L3 | 停用词过滤；`TestSessionStartExperience.test_generic_trigger_is_ignored` |
+
+## 追加问题（2026-12-14 复核）
+
+### M2 session-start 任务指针扫描整份进度记忆（中）【已修复】
+
+- 位置：`tools/doc_kit/doc_hooks.py:1181-1194`，`_session_start()`。
+- 现象：任务指针收到整份进度记忆，而不是「正在执行」正文；「正在执行」为空时仍会从
+  「已执行」抓到旧 `TASK-xxx` / `tasks/*.md`。
+- 影响：恢复工作时指向错误的旧任务。
+- 用户决策：已修复。先计算「正在执行」正文再取指针；回归用例
+  `TestSessionStart.test_pointer_ignores_task_ids_in_completed_section`。
+
+## 复核 nit（2026-12-14）
+
+### N1 `_TASK_ID_RE` 的 `\b` 不认 CJK 边界（低）【已修复】
+
+- 位置：`tools/doc_kit/doc_hooks.py:1033`，`_TASK_ID_RE`。
+- 现象：CJK 也是 `\w`，`TASK-001登录验证码` 这种没有 ASCII 边界的写法匹配不到，指针会
+  回落成「见进度记忆」。
+- 用户决策：已修复。改用前后 lookaround
+  `(?<![A-Za-z0-9])TASK-\d{3,}(?![A-Za-z0-9])`；回归用例
+  `TestSessionStart.test_pointer_recognizes_task_id_without_ascii_boundary`。
+

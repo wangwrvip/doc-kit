@@ -65,6 +65,12 @@ MESSAGES = {
     "common.config.bad_flow_modules": {
         "zh": "配置文件里的 flow.modules 必须是列表：%(value)r（%(path)s）",
         "en": "Config flow.modules must be a list: %(value)r (%(path)s)"},
+    "common.config.bad_flow_module": {
+        "zh": "配置文件里的 flow.modules 每项必须是对象：%(value)r（%(path)s）",
+        "en": "Each flow.modules entry must be an object: %(value)r (%(path)s)"},
+    "common.config.bad_flow_module_paths": {
+        "zh": "配置文件里的 flow.modules 的 paths 必须是字符串列表：%(value)r（%(path)s）",
+        "en": "Config flow.modules paths must be a list of strings: %(value)r (%(path)s)"},
     "common.config.bad_flow_test_paths": {
         "zh": "配置文件里的 flow.test_paths 必须是字符串列表：%(value)r（%(path)s）",
         "en": "Config flow.test_paths must be a list of strings: %(value)r (%(path)s)"},
@@ -523,6 +529,7 @@ MESSAGES = {
                          "en": "Warning: not a git repository or no commit; change-based checks degrade to warnings"},
     "flow.msg.duplicate_tasks": {"zh": "警告：任务导航表里编号 %(numbers)s 重复，已保留第一行",
                                  "en": "Warning: task number(s) %(numbers)s are duplicated; the first row was kept"},
+    "flow.msg.number_sep": {"zh": "、", "en": ", "},
     "flow.msg.finding": {"zh": "[%(level)s] %(artifact)s：%(path)s %(hint)s",
                          "en": "[%(level)s] %(artifact)s: %(path)s %(hint)s"},
     "flow.msg.passed": {"zh": "检查通过（提醒项见上）。",

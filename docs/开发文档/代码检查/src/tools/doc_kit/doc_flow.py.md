@@ -95,3 +95,34 @@
 | L1 | _task_number 只接受 TASK-/纯数字；`TestTaskNumber.test_accepts_task_and_digits_only` |
 | L2 | legacy 任务不写关联行；`TestStart.test_start_writes_state_and_in_progress` |
 | L3 | context --task 优先于状态；`TestContext.test_context_task_flag_overrides_state` |
+
+## 追加问题（2026-12-14 复核）
+
+### M2 主表之外的「历史原文」表被当成登记表（中）【已修复】
+
+- 位置：`tools/doc_kit/doc_flow.py:140-176`，`_registry_rows()`。
+- 现象：只要求「编号 + 标题」就把历史表也解析；本仓库得到 `duplicates=[1..8]`，
+  `flow check --strict` / `flow close` 会失败。
+- 影响：任何主表 + 历史表 / 多视图的项目都会误报重复编号。
+- 用户决策：已修复。存在带关联列（需求 / 设计 / 用例 / 审核 / 计划）的表时只解析这些
+  表；没有关联列的旧登记表仍按原样解析。回归用例
+  `TestRegistryTask.test_history_table_is_not_registry` 与
+  `test_simple_table_without_link_columns_still_parses`。
+
+## 复核 nit（2026-12-14）
+
+### N1 重复编号消息硬编码中文分隔符（低）【已修复】
+
+- 位置：`tools/doc_kit/doc_flow.py:512`、`:669`，重复编号的告警 / 检查提示。
+- 现象：用 `、` 拼接编号，英文项目会输出 `1、2`；其他 flow 输出都按语言取分隔符。
+- 用户决策：已修复。新增 `flow.msg.number_sep`（zh `、` / en `, `）；回归用例
+  `TestRegistryTask.test_duplicate_task_message_uses_language_separator`。
+
+### N2 `context --task` 找不到任务时静默沿用状态（低）【已修复】
+
+- 位置：`tools/doc_kit/doc_flow.py:831`，`cmd_context()`。
+- 现象：`--task 99` 找不到任务时保留状态里的旧任务并输出它的链接，退出码仍为 0；
+  `start` / `check` 对未知编号都是退出码 2。
+- 用户决策：已修复。显式给出 `--task` 且找不到时打印 `flow.err.no_task` 并返回 2；
+  回归用例 `TestContext.test_context_unknown_task_exits_2`。
+

@@ -74,3 +74,14 @@
 | --- | --- |
 | L1 | 迁移按链接解析；`TestUpgradeAddsRequirementIndexLink.test_url_encoded_requirement_link_is_recognized` |
 | L2 | 迁移标题按索引语言；`TestUpgradeAddsRequirementIndexLink.test_english_index_gets_english_heading` |
+
+## 复核 nit（2026-12-14）
+
+### N1 迁移语言按任意 CJK 判断（低）【已修复】
+
+- 位置：`install.py:2236-2244`，`_migration_language()`。
+- 现象：只要根索引含任意中文（例如英文项目名 `中文名`）就追加中文标题，即使项目配置
+  是 `--language en`。
+- 用户决策：已修复。英文项目恒用英文标题；中文项目才按根索引内容判断；回归用例
+  `TestUpgradeAddsRequirementIndexLink.test_english_config_keeps_english_heading_even_with_cjk_name`。
+

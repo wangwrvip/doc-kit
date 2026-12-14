@@ -300,3 +300,12 @@ class TestLowFindings(unittest.TestCase):
                 doc_symbols._write_json(path, [])
         with open(path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), '{"old": true}\n')
+
+    def test_json_write_does_not_clobber_existing_tmp(self):
+        path = os.path.join(self.root, "out.json")
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write("sentinel")
+        doc_symbols._write_json(path, [])
+        with open(tmp, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "sentinel")

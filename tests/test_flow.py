@@ -244,6 +244,42 @@ DUPLICATE_REGISTRY = """# 任务列表
 | TASK-001 | 第二个任务 | — | — | — | — | m | 进行中 | — |
 """
 
+HISTORY_INDEX = """# 任务列表
+
+## 任务导航
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 当前任务 | — | — | — | — | m | 进行中 | — |
+
+## 历史原文（旧格式，只读）
+
+| 编号 | 标题 | 原文 |
+| --- | --- | --- |
+| TASK-001 | 旧任务 | tasks/1.旧任务.md |
+"""
+
+SIMPLE_INDEX = """# 任务列表
+
+## 任务导航
+
+| 编号 | 标题 |
+| --- | --- |
+| TASK-001 | 简单任务 |
+"""
+
+DUPLICATE_REGISTRY_EN = """# Tasks
+
+## Task navigation
+
+| ID | Title | Requirement | Design | Test case | Review | Module | Status | Document |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | first | — | — | — | — | m | in progress | — |
+| TASK-002 | second | — | — | — | — | m | in progress | — |
+| TASK-001 | first duplicate | — | — | — | — | m | in progress | — |
+| TASK-002 | second duplicate | — | — | — | — | m | in progress | — |
+"""
+
 TWO_TASKS = """# 任务列表
 
 ## 任务导航
@@ -313,6 +349,31 @@ class TestRegistryTask(FlowCase):
         code, out, _ = self.run_flow("check")
         self.assertEqual(code, 0, out)          # 默认 warning，不影响退出码
         self.assertIn("duplicate-task", out)
+
+    def test_duplicate_task_message_uses_language_separator(self):
+        self.make(language="en", files={
+            "tasks/index.md": DUPLICATE_REGISTRY_EN,
+            "memory/progress.md": ("# Progress\n\n## In progress\n\n(none yet)\n\n"
+                                   "## Planned\n\n(none yet)\n\n## Completed\n\n"),
+        })
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1, 2", out)
+        self.assertNotIn("1、2", out)
+
+    def test_history_table_is_not_registry(self):
+        """主表之外的「历史原文」表不能算重复编号。"""
+        self.make(files={"任务列表/index.md": HISTORY_INDEX})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["kind"], task["name"]), ("registry", "当前任务"))
+        self.assertEqual(task["duplicates"], [])
+
+    def test_simple_table_without_link_columns_still_parses(self):
+        """没有关联列的旧登记表仍按登记表处理。"""
+        self.make(files={"任务列表/index.md": SIMPLE_INDEX})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["kind"], task["name"]), ("registry", "简单任务"))
 
     def test_close_writes_links_into_completed_entry(self):
         self.make(files={"任务列表/index.md": REGISTRY})
@@ -397,6 +458,16 @@ class TestContext(FlowCase):
         self.assertEqual(code, 0, out)
         self.assertIn("TASK-002", out)
         self.assertNotIn("TASK-001", out)
+
+    def test_context_unknown_task_exits_2(self):
+        self.make(files={"任务列表/index.md": TWO_TASKS},
+                  config={"flow": {"modules": [
+                      {"name": "auth", "paths": ["src/auth/**"],
+                       "design": "详细设计/auth/README.md"}]}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, _out, err = self.run_flow("context", "src/auth/login.py", "--task", "99")
+        self.assertEqual(code, 2)
+        self.assertIn("99", err)
 
 
 class TestTaskNumber(unittest.TestCase):

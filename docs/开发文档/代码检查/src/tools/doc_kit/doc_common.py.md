@@ -78,3 +78,14 @@
 | 编号 | 处理与回归 |
 | --- | --- |
 | L1 | load_config() 增加 flow 段类型校验；`TestConfig.test_bad_flow_types_raise_config_error` |
+
+## 复核 nit（2026-12-14）
+
+### N1 flow.modules[].paths 未校验（低）【已修复】
+
+- 位置：`tools/doc_kit/doc_common.py:484-495`，`load_config()`。
+- 现象：模块项不是对象、`paths` 写成字符串或含非字符串时不会被拦下；字符串会被逐字符
+  迭代，非字符串会让 `fnmatch_path` 抛 TypeError。
+- 用户决策：已修复。校验每项是对象、`paths` 是字符串列表；回归用例
+  `TestConfig.test_bad_flow_types_raise_config_error`。
+
