@@ -5,6 +5,30 @@
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-14
+
+### Fixed
+
+- `profile()` 的嵌套表头映射改为只读 `MappingProxyType`，浅拷贝不能再污染全局剖面。
+- `flow` 发现重复 TASK 编号时保留第一行并告警，`flow check` 增加 `duplicate-task` warning。
+- `load_config()` 校验 `flow` 段类型；`test_paths` 写成字符串等错误不再静默降级。
+- `doc_lint` 的 `git_output` 增加 10 秒超时；I02 全文预算重新计入 `TASK-` 数据行。
+- `flow` 的编号只接受 `TASK-` / 纯数字；legacy 任务不再写「关联」行；`context --task` 优先于状态。
+- session-start 指针识别 `TASK-xxx`；经验匹配增加停用词过滤；`doc_lint.find_chapter` 改为公开函数。
+- `doc_symbols` 拒绝项目根之外的源文件、JSON 输出改为原子写、去掉 Latin-1 兜底。
+- `messages` 增加重复键 AST 守护；`t()` 格式化错误带消息键。
+- `install` 的升级迁移改为按链接解析，并按根索引实际语言追加标题。
+
+### Added
+
+- 新增 7 个运行模块的用例文档、7 份代码审核记录与 `tests/test_traceability_docs.py` 守护测试。
+- 回填 REQ-001 需求卡，打通 `REQ → TASK` 追溯链；用例执行记录补 7 个模块用例组。
+
+### Changed
+
+- 任务导航表为历史任务补齐用例 / 审核链接；`代码检查/index.md` 增加 18 条发现的修复汇总与
+  Python / C++ 规则适用范围。
+
 ## [1.1.1] - 2026-12-12
 
 ### Added
