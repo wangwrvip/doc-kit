@@ -11,6 +11,7 @@
 - `记忆/进度记忆.md` 是任务总账；本文件只做导航，登记编号、标题、需求 / 设计 / 用例 / 审核与状态，不复制任务内容。
 - 任务证据放在 `docs/开发文档/任务列表/res/TASK-<三位序号>/`。
 - 复杂任务可选建计划 `plans/TASK-<三位序号>.md`，只放计划与决策，默认不建。
+- 任务多时把已完成任务移到 `归档/<年份>.md`，主表只留活跃 / 最近任务；`doc-kit flow task show|list|search` 会跨主表与归档查询。
 - 旧格式任务文档保留在 `tasks/`，只作为历史，不再新增。
 
 ## 任务导航
@@ -30,6 +31,7 @@
 | TASK-009 | 标准开发文档模型 | 需求分析/REQ-001-标准开发文档模型.md | 详细设计/doc_flow/README.md | 详细设计/测试设计/用例/doc_flow.md | 代码检查/src/tools/doc_kit/doc_flow.py.md | tools/doc_kit | 已完成 | [计划](../../superpowers/plans/2026-12-11-standard-doc-model.md) |
 | TASK-010 | 补齐模块用例与代码审核记录 | — | 详细设计/测试设计/README.md | 详细设计/测试设计/README.md | 代码检查/index.md | doc_common、doc_lint、doc_flow、doc_hooks、doc_symbols、messages、install | 已完成 | [计划](plans/TASK-010.md) |
 | TASK-011 | 补全文档结构缺口与风险 | — | 详细设计/测试设计/README.md | — | 代码检查/index.md | 文档、需求、用例、审核 | 已完成 | — |
+| TASK-012 | 大规模任务索引分片与查询 | — | 详细设计/doc_flow/README.md | 详细设计/测试设计/用例/doc_flow.md | 代码检查/index.md | doc_flow、doc_common、doc-kit-task、doc-kit-resume | 已完成 | [计划](plans/TASK-012.md) |
 
 > TASK-001~009 为历史任务，均为内部开发；需求列除 TASK-009 外统一写 `—`。历史任务的
 > 用例 / 审核列指向该任务主要模块的文档，多模块任务以主模块为准；TASK-004 是 skills

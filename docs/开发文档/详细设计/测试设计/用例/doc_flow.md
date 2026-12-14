@@ -37,6 +37,13 @@
 | TC-flow-025 | — | 匹配模块 | `flow context --json` | 输出 path / module / task / links | `tests/test_flow.py::TestContext.test_context_json` |
 | TC-flow-026 | — | 关闭时有强项失败 | `flow close` | 退出码 1，不写条目、不清状态 | `tests/test_flow.py::TestClose.test_close_refuses_when_required_missing` |
 | TC-flow-027 | — | 已执行有旧条目 | `flow close` | 条目编号接最大值 + 1 | `tests/test_flow.py::TestClose.test_close_uses_next_progress_number` |
+| TC-flow-028 | — | 主索引为空、归档有 TASK-001 | `discover_task` | 从归档找到任务 | `tests/test_flow.py::TestShardedRegistry.test_discovers_task_in_archive` |
+| TC-flow-029 | — | 主索引与归档同号 | `discover_task` | 主索引优先，duplicates 为空 | `tests/test_flow.py::TestShardedRegistry.test_main_index_wins_over_archive_copy` |
+| TC-flow-030 | — | 主表 TASK-001、归档 TASK-003 | `flow task next-id` | 输出 4 | `tests/test_flow.py::TestTaskCommands.test_next_id_across_shards` |
+| TC-flow-031 | — | 归档有 TASK-001 | `flow task show TASK-001` | 输出归档任务 | `tests/test_flow.py::TestTaskCommands.test_show_archive_task` |
+| TC-flow-032 | — | 主表进行中、归档已完成 | `flow task list --status 已完成` | 只列归档任务 | `tests/test_flow.py::TestTaskCommands.test_list_filters_status` |
+| TC-flow-033 | — | 主表含登录任务 | `flow task search 登录` | 输出 TASK-001 | `tests/test_flow.py::TestTaskCommands.test_search_by_title` |
+| TC-flow-034 | — | 编号不存在 | `flow task show TASK-099` | 退出码 2 | `tests/test_flow.py::TestTaskCommands.test_show_unknown_task_exits_2` |
 
 ## 维护规则
 

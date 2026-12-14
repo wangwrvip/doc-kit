@@ -32,6 +32,19 @@
 - 不判断设计是否描述实现、测试是否充分（`doc-kit-audit`）。
 - 不在钩子里阻断写入；Stop 钩子只调用 `check_project()` 读取缺口。
 
+## 分片与查询
+
+- `_task_shards()` 读取主索引 `任务列表/index.md` 与 `任务列表/归档/*.md`；归档目录不存在时只看主索引。
+- 同一 TASK 编号以主索引为准；只有同一文件内重复才记录 `duplicates`。
+- `flow task next-id`：跨主表、归档与旧任务目录取最大编号 + 1。
+- `flow task show TASK-xxx`：只输出单条任务，避免模型整篇读索引。
+- `flow task list [--status S] [--module M] [--limit N]`：列出匹配任务。
+- `flow task search <关键词>`：按标题与关联路径搜索。
+- `flow task migrate-index [--apply]`：把旧「按实施顺序」索引迁移成新 9 列导航表，
+  旧索引保存为 `历史索引.md`；旧 `tasks/*.md` 一并登记并保留。默认 dry-run。
+- 升级时安装器检测到旧索引模板或旧任务文档，会提示上述迁移命令；`flow task list`
+  在只有旧任务文档时也会在 stderr 给出提示。
+
 ## 接口定义
 
 ```text

@@ -69,6 +69,9 @@ python3 /path/to/doc-kit/install.py --target <项目>
 路径；若用 Markdown 链接，按 `任务列表/` 目录解析，用 `../` 指回文档根。
 旧格式的 `任务列表/tasks/*.md` 保留为历史，`flow` 找不到导航行时自动回落。
 
+任务多时把已完成任务移到 `任务列表/归档/<年份>.md`，主表只留活跃 / 最近任务；
+`flow task show|list|search` 会跨主表与归档查询，模型不需要整篇读索引。
+
 ## 4. 常用命令
 
 ```sh
@@ -77,6 +80,12 @@ doc-kit flow check                        # 检查产物
 doc-kit flow check --strict --json        # 提醒升级为错误 / 机器输出
 doc-kit flow close                        # 检查通过后写「已执行」骨架
 doc-kit flow context src/auth/login.py [--task N]  # 改这个模块前该读哪些文档
+doc-kit flow task next-id                 # 下一个 TASK 编号（大项目用）
+doc-kit flow task show TASK-123           # 只读单条任务
+doc-kit flow task list --status 进行中    # 列出匹配任务
+doc-kit flow task search 关键词           # 按标题 / 关联路径搜索
+doc-kit flow task migrate-index           # 旧索引迁移计划（默认 dry-run）
+doc-kit flow task migrate-index --apply   # 执行迁移；旧索引存为 `历史索引.md`
 
 python3 tools/doc_kit/doc_lint.py         # 文档结构检查，要求 0 error / 0 warning
 python3 tools/doc_kit/doc_symbols.py      # 文档声明的符号核对
@@ -110,6 +119,9 @@ doc-kit upgrade        # 或 python3 install.py --target <项目>
 - 根 `index.md` 缺少需求分析链接时，会在末尾幂等追加一段，避免 `doc_lint` 报 I01。
 - 1.1.2 起，需求分析链接按 Markdown 链接解析（支持锚点 / URL 编码）；追加段标题跟随
   根索引语言（中文索引用 `## 需求分析`，英文索引用 `## Requirements`）。
+- 升级发现旧任务索引模板或 `tasks/*.md` 时，安装器会提示迁移入口；运行
+  `doc-kit flow task migrate-index` 查看计划，`--apply` 执行。旧索引保存为
+  `历史索引.md`，旧任务文档保留在 `tasks/`。
 - 旧 `tasks/*.md` 继续可读；`flow` 保留回落。
 - 升级后跑一次 `doc-kit status` 与 `doc_lint` 确认。
 

@@ -12,6 +12,7 @@
 - This file is navigation only: IDs, titles, requirement / design / case / review links and status. It does not copy task content.
 - Evidence lives at `{{DOCS_ROOT}}/tasks/res/TASK-<three digits>/`.
 - A complex task may add a plan at `plans/TASK-<three digits>.md`; plans hold decisions only and are optional.
+- On large projects move completed tasks to `archive/<year>.md` and keep only active / recent rows here; `doc-kit flow task show|list|search` queries the main table and archives.
 
 ## Task navigation
 

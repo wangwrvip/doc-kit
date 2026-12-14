@@ -3221,6 +3221,41 @@ def run_doctor(argv=None) -> int:
     return 0
 
 
+def _legacy_task_artifacts(target: str, docs_root: str, language: str):
+    """检测旧任务生成物：返回 (旧任务文档数, 旧索引模板是否为旧格式)。"""
+    prof = doc_common.profile(language)
+    base = os.path.join(target, *docs_root.split("/"))
+    index_path = os.path.join(base, *prof["task_index"].split("/"))
+    text = read_raw(index_path, language) or ""
+    headers = prof["task_registry_headers"]
+    new_header = "%s | %s" % (headers["number"], headers["title"])
+    old_index = (("按实施顺序" in text or "序号" in text
+                  or "By implementation order" in text)
+                 and new_header not in text)
+    task_dir = os.path.join(base, *prof["task_dir"].split("/"))
+    count = 0
+    try:
+        for name in os.listdir(task_dir):
+            if name.endswith(prof["task_suffix"]):
+                count += 1
+    except OSError:
+        pass
+    return count, old_index
+
+
+def _print_legacy_hint(target: str, language: str) -> None:
+    """升级后提示旧任务生成物的迁移入口；没有旧生成物时静默。"""
+    try:
+        config = doc_common.load_config(target)
+    except doc_common.ConfigError:
+        return
+    docs_root = os.path.relpath(doc_common.docs_root(target, config), target)
+    docs_root = docs_root.replace(os.sep, "/")
+    count, old_index = _legacy_task_artifacts(target, docs_root, language)
+    if count or old_index:
+        print(messages.t("install.msg.legacy_tasks", language, count=count))
+
+
 def _ask_language(args) -> None:
     """首次安装时问一次资产语言，把结果写回 `args.language`。
 
@@ -3311,6 +3346,7 @@ def main(argv=None) -> int:
         if not args.dry_run:
             _offer_optional_deps(interactive, args.yes)
             print(messages.t("install.msg.next_step", language))
+            _print_legacy_hint(args.target, language)
         return code
     except (InstallerError, OSError) as exc:
         print(messages.t("install.msg.error", language, error=exc), file=sys.stderr)

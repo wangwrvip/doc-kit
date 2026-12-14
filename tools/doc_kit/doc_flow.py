@@ -208,49 +208,97 @@ def _cell_target(cell: str, base_rel: str, empty_cells) -> str:
     return posixpath.normpath(target)
 
 
-def _task_from_registry(root: str, config: dict, number=None):
-    """从任务导航表取任务；没有登记表或没有命中返回 None。"""
+def _task_shards(root: str, config: dict):
+    """任务索引的分片列表：主索引在前，归档 `*.md` 按文件名排序在后。
+
+    归档目录不存在或读不出时只返回主索引，老项目行为不变。返回
+    `[(相对文档根的路径, 绝对路径), ...]`。
+    """
     prof = doc_common.profile(language(config))
-    rel = prof["task_index"]
-    path = os.path.join(docs_root(root, config), *rel.split("/"))
+    base = docs_root(root, config)
+    shards = [(prof["task_index"],
+               os.path.join(base, *prof["task_index"].split("/")))]
+    archive_rel = prof["task_archive_dir"]
+    archive_dir = os.path.join(base, *archive_rel.split("/"))
+    try:
+        names = sorted(name for name in os.listdir(archive_dir)
+                       if name.endswith(".md"))
+    except OSError:
+        names = []
+    for name in names:
+        shards.append((archive_rel + "/" + name,
+                       os.path.join(archive_dir, name)))
+    return shards
+
+
+def _registry_candidates(root: str, config: dict):
+    """解析主索引与归档分片，返回 (candidates, duplicates, prof)。
+
+    `candidates` 的键是 TASK 编号，值是 `(values, rel, path)`。主索引在前，
+    同一编号以主索引为准；只有同一个文件内重复才加入 `duplicates`。
+    """
+    prof = doc_common.profile(language(config))
     headers_to_keys = {header: key for key, header in prof["task_registry_headers"].items()}
     registry_headers = prof["task_registry_headers"]
     link_headers = tuple(registry_headers[key]
                          for key in ("requirement", "design", "test_case", "review", "plan"))
-    empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
     candidates = {}
     duplicates = set()
-    for headers, cells in _registry_rows(
-            read_text(path) or "",
-            registry_headers["number"],
-            registry_headers["title"],
-            link_headers):
-        values = {}
-        for header, cell in zip(headers, cells):
-            key = headers_to_keys.get(header)
-            if key:
-                values[key] = cell
-        task_number = _task_number(values.get("number", ""))
-        title = values.get("title", "").strip()
-        if task_number is None or not title:
-            continue
-        if task_number in candidates:
-            # 重复编号保留第一行，只记录编号；调用方负责告警。
-            duplicates.add(task_number)
-            continue
-        candidates[task_number] = values
+    for rel, path in _task_shards(root, config):
+        for headers, cells in _registry_rows(
+                read_text(path) or "",
+                registry_headers["number"],
+                registry_headers["title"],
+                link_headers):
+            values = {}
+            for header, cell in zip(headers, cells):
+                key = headers_to_keys.get(header)
+                if key:
+                    values[key] = cell
+            task_number = _task_number(values.get("number", ""))
+            title = values.get("title", "").strip()
+            if task_number is None or not title:
+                continue
+            if task_number in candidates:
+                # 主索引优先：归档副本静默跳过；只有同一文件内重复才告警。
+                if candidates[task_number][1] == rel:
+                    duplicates.add(task_number)
+                continue
+            candidates[task_number] = (values, rel, path)
+    return candidates, duplicates, prof
+
+
+def _task_dict(number: int, values: dict, rel: str, path: str, prof: dict) -> dict:
+    """把登记表一行转成任务字典（保持 discover_task 的返回形状）。"""
+    empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
+    links = {key: _cell_target(values.get(key, ""), rel, empty_cells)
+             for key in _LINK_KEYS}
+    return {"number": number, "name": values["title"].strip(),
+            "file": "TASK-%03d" % number, "rel": rel, "path": path,
+            "kind": "registry", "links": links,
+            "module": values.get("module", "").strip(),
+            "status": values.get("status", "").strip()}
+
+
+def _all_registry_tasks(root: str, config: dict) -> list:
+    """按编号升序返回主索引与归档里的全部任务。"""
+    candidates, _duplicates, prof = _registry_candidates(root, config)
+    return [_task_dict(number, values, rel, path, prof)
+            for number, (values, rel, path) in sorted(candidates.items())]
+
+
+def _task_from_registry(root: str, config: dict, number=None):
+    """从任务索引（主索引 + 归档分片）取任务；没有命中返回 None。"""
+    candidates, duplicates, prof = _registry_candidates(root, config)
     if not candidates:
         return None
     chosen = int(number) if number is not None else max(candidates)
     if chosen not in candidates:
         return None
-    values = candidates[chosen]
-    links = {key: _cell_target(values.get(key, ""), rel, empty_cells)
-             for key in _LINK_KEYS}
-    return {"number": chosen, "name": values["title"].strip(),
-            "file": "TASK-%03d" % chosen, "rel": rel, "path": path,
-            "kind": "registry", "links": links,
-            "duplicates": sorted(duplicates)}
+    values, rel, path = candidates[chosen]
+    task = _task_dict(chosen, values, rel, path, prof)
+    task["duplicates"] = sorted(duplicates)
+    return task
 
 
 def discover_task(root: str, config: dict, number=None):
@@ -292,7 +340,8 @@ def discover_task(root: str, config: dict, number=None):
     rel = prof["task_dir"] + "/" + name
     return {"number": chosen, "name": title, "file": name, "rel": rel,
             "path": os.path.join(directory, name), "kind": "legacy",
-            "links": {key: "" for key in _LINK_KEYS}, "duplicates": []}
+            "links": {key: "" for key in _LINK_KEYS}, "duplicates": [],
+            "module": "", "status": ""}
 
 
 def task_title(task: dict, text: str) -> str:
@@ -884,6 +933,243 @@ def cmd_context(args) -> int:
     return 0
 
 
+def _legacy_task_numbers(root: str, config: dict) -> list:
+    """旧任务目录里已有的编号；`task next-id` 要避免与它们撞号。"""
+    return [number for number, _title, _rel in _legacy_task_docs(root, config)]
+
+
+def _legacy_task_docs(root: str, config: dict) -> list:
+    """列出旧任务文档：[(编号, 标题, 相对文档根路径), ...]。
+
+    标题优先取 H1（去掉「任务 N：」前缀），取不到用文件名里的名称。
+    """
+    prof = doc_common.profile(language(config))
+    directory = os.path.join(docs_root(root, config), *prof["task_dir"].split("/"))
+    suffix = prof["task_suffix"]
+    docs = []
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return docs
+    for name in sorted(names):
+        if not name.endswith(suffix):
+            continue
+        head = name[: -len(suffix)]
+        if "." not in head:
+            continue
+        prefix, title = head.split(".", 1)
+        if not prefix.isdigit():
+            continue
+        path = os.path.join(directory, name)
+        text = read_text(path) or ""
+        match = _H1_RE.search(text)
+        if match:
+            cleaned = re.sub(r"^(?:任务|Task)\s*\d+\s*[：:]\s*", "", match.group(1).strip())
+            title = cleaned or title
+        docs.append((int(prefix), title, prof["task_dir"] + "/" + name))
+    return docs
+
+
+def _table_blocks(text: str):
+    """列出文档里的所有 Markdown 表格：[(表头, 数据行), ...]。"""
+    lines = doc_lint.strip_code(text or "").splitlines()
+    blocks = []
+    index = 0
+    while index + 1 < len(lines):
+        header = lines[index].strip()
+        if header.startswith("|") and _separator_row(lines[index + 1]):
+            headers = _cells(header)
+            rows = []
+            index += 2
+            while index < len(lines) and lines[index].strip().startswith("|"):
+                if not _separator_row(lines[index]):
+                    rows.append(_cells(lines[index]))
+                index += 1
+            blocks.append((headers, rows))
+            continue
+        index += 1
+    return blocks
+
+
+def _old_nav_rows(text: str):
+    """找旧索引的「序号 / 任务 / 状态 / 文档」表；找不到返回 (None, [])。"""
+    for headers, rows in _table_blocks(text):
+        if "序号" in headers and "任务" in headers:
+            return headers, rows
+    return None, []
+
+
+def _migrate_task_index(root: str, config: dict, language_code: str, apply: bool) -> int:
+    """把旧的「按实施顺序」索引一次性迁移成新 9 列导航表。
+
+    旧索引原文保存到剖面的 `task_history_index`；旧任务文档保持不动。
+    默认 dry-run，只有 `--apply` 才写文件。
+    """
+    prof = doc_common.profile(language_code)
+    base = docs_root(root, config)
+    index_path = os.path.join(base, *prof["task_index"].split("/"))
+    history_rel = prof["task_history_index"]
+    history_path = os.path.join(base, *history_rel.split("/"))
+    old_text = read_text(index_path)
+    if old_text is None:
+        print(messages.t("flow.task.migrate_no_old", language_code), file=sys.stderr)
+        return 2
+    reg = prof["task_registry_headers"]
+    link_headers = tuple(reg[key]
+                         for key in ("requirement", "design", "test_case", "review", "plan"))
+    if _registry_rows(old_text, reg["number"], reg["title"], link_headers):
+        unregistered = _unregistered_legacy_docs(root, config)
+        if unregistered:
+            print(messages.t("flow.task.legacy_manual", language_code,
+                             count=len(unregistered)))
+        else:
+            print(messages.t("flow.task.migrate_current", language_code))
+        return 0
+    headers, rows = _old_nav_rows(old_text)
+    legacy = _legacy_task_docs(root, config)
+    if headers is None and not legacy:
+        print(messages.t("flow.task.migrate_no_old", language_code), file=sys.stderr)
+        return 2
+    if os.path.exists(history_path):
+        print(messages.t("flow.task.migrate_conflict", language_code,
+                         path=history_rel), file=sys.stderr)
+        return 2
+    migrated = []
+    if headers is not None:
+        num_i = headers.index("序号")
+        title_i = headers.index("任务")
+        status_i = headers.index("状态") if "状态" in headers else None
+        doc_i = headers.index("文档") if "文档" in headers else None
+        for row in rows:
+            number = _task_number(row[num_i]) if num_i < len(row) else None
+            title = row[title_i].strip() if title_i < len(row) else ""
+            if number is None or not title:
+                continue
+            status = row[status_i].strip() if status_i is not None and status_i < len(row) else "—"
+            doc = row[doc_i].strip() if doc_i is not None and doc_i < len(row) else "—"
+            migrated.append((number, title, status or "—", doc or "—"))
+    # 旧索引没有列到的旧任务文档也一并登记，保证迁移后仍可查询。
+    seen = {number for number, _title, _status, _doc in migrated}
+    index_dir = posixpath.dirname(prof["task_index"])
+    for number, title, rel in legacy:
+        if number in seen:
+            continue
+        link = posixpath.relpath(rel, index_dir)
+        migrated.append((number, title, "—",
+                         "[%s](%s)" % (posixpath.basename(rel), link)))
+    if not migrated:
+        print(messages.t("flow.task.migrate_no_old", language_code), file=sys.stderr)
+        return 2
+    table_header = "| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+        reg["number"], reg["title"], reg["requirement"], reg["design"],
+        reg["test_case"], reg["review"], reg["module"], reg["status"], reg["plan"])
+    table_sep = "| " + " | ".join("---" for _ in range(9)) + " |"
+    lines = [messages.t("flow.task.migrate_heading", language_code), "",
+             messages.t("flow.task.migrate_updated", language_code,
+                        date=time.strftime("%Y-%m-%d")), "",
+             messages.t("flow.task.migrate_nav", language_code), "",
+             table_header, table_sep]
+    for number, title, status, doc in sorted(migrated):
+        lines.append("| TASK-%03d | %s | — | — | — | — | — | %s | %s |"
+                     % (number, title, status, doc))
+    lines.extend(["", messages.t("flow.task.migrate_note", language_code,
+                                 history=history_rel, task_dir=prof["task_dir"])])
+    new_text = "\n".join(lines) + "\n"
+    if not apply:
+        print(messages.t("flow.task.migrate_dry", language_code,
+                         count=len(migrated), history=history_rel))
+        return 0
+    write_text_atomic(history_path, old_text)
+    write_text_atomic(index_path, new_text)
+    print(messages.t("flow.task.migrate_done", language_code,
+                     count=len(migrated), history=history_rel))
+    return 0
+
+
+def _unregistered_legacy_docs(root: str, config: dict) -> list:
+    """旧任务文档里尚未出现在新索引 / 归档中的条目。"""
+    registered = {task["number"] for task in _all_registry_tasks(root, config)}
+    return [doc for doc in _legacy_task_docs(root, config)
+            if doc[0] not in registered]
+
+
+def cmd_task(args) -> int:
+    """任务索引的只读查询：next-id / show / list / search。
+
+    只读主索引与归档分片，不修改任何文件；输出固定、每行一条，便于模型
+    用 `rg` 或脚本消费，避免把整份索引读进上下文。
+    """
+    root = project_root(args.target)
+    try:
+        config = load_config(root)
+    except doc_common.ConfigError as exc:
+        print(messages.t("flow.err.config", doc_common.DEFAULT_LANGUAGE, error=exc),
+              file=sys.stderr)
+        return 2
+    lang = language(config)
+
+    if args.task_command == "migrate-index":
+        return _migrate_task_index(root, config, lang, args.apply)
+
+    if args.task_command == "next-id":
+        numbers = [task["number"] for task in _all_registry_tasks(root, config)]
+        numbers.extend(_legacy_task_numbers(root, config))
+        print(max(numbers) + 1 if numbers else 1)
+        return 0
+
+    if args.task_command == "show":
+        number = _task_number(args.task_id)
+        task = discover_task(root, config, number) if number is not None else None
+        if task is None or task.get("kind") != "registry":
+            print(messages.t("flow.err.no_task", lang, number=args.task_id),
+                  file=sys.stderr)
+            return 2
+        print(messages.t("flow.task.show_header", lang,
+                         identifier=task["file"], title=task["name"]))
+        for key in _LINK_KEYS:
+            value = task["links"].get(key) or ""
+            if value:
+                print(messages.t("flow.task.field", lang,
+                                 label=messages.t(_LINK_KIND_KEYS[key], lang),
+                                 value=value))
+        if task.get("module"):
+            print(messages.t("flow.task.field", lang,
+                             label=messages.t("flow.task.module", lang),
+                             value=task["module"]))
+        if task.get("status"):
+            print(messages.t("flow.task.field", lang,
+                             label=messages.t("flow.task.status", lang),
+                             value=task["status"]))
+        return 0
+
+    tasks = _all_registry_tasks(root, config)
+    legacy = _unregistered_legacy_docs(root, config)
+    if legacy:
+        print(messages.t("flow.task.legacy_hint", lang, count=len(legacy)),
+              file=sys.stderr)
+    if args.task_command == "list":
+        status = (args.status or "").strip().lower()
+        module = (args.module or "").strip().lower()
+        matched = [task for task in tasks
+                   if (not status or task["status"].lower() == status)
+                   and (not module or module in task["module"].lower())]
+        if args.limit is not None:
+            matched = matched[:args.limit]
+    else:
+        keyword = (args.keyword or "").strip().lower()
+        matched = [task for task in tasks
+                   if keyword and (keyword in task["name"].lower()
+                                   or any(keyword in (value or "").lower()
+                                          for value in task["links"].values()))]
+    for task in matched:
+        print(messages.t("flow.task.list_item", lang,
+                         identifier=task["file"], title=task["name"],
+                         status=task["status"] or "—"))
+    if not matched:
+        print(messages.t("flow.task.no_match", lang))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="doc-kit flow",
                                      description="任务开始 / 检查 / 收尾")
@@ -910,6 +1196,31 @@ def build_parser() -> argparse.ArgumentParser:
     context.add_argument("--task", type=int, default=None)
     context.add_argument("--target", default=".")
     context.add_argument("--json", action="store_true")
+
+    task = sub.add_parser("task", help="任务索引查询")
+    task_sub = task.add_subparsers(dest="task_command", required=True)
+
+    next_id = task_sub.add_parser("next-id", help="输出下一个 TASK 编号")
+    next_id.add_argument("--target", default=".")
+
+    show = task_sub.add_parser("show", help="显示单个任务")
+    show.add_argument("task_id", help="TASK-001 或 1")
+    show.add_argument("--target", default=".")
+
+    list_cmd = task_sub.add_parser("list", help="列出任务")
+    list_cmd.add_argument("--status", default=None)
+    list_cmd.add_argument("--module", default=None)
+    list_cmd.add_argument("--limit", type=int, default=None)
+    list_cmd.add_argument("--target", default=".")
+
+    search = task_sub.add_parser("search", help="按关键词搜索任务")
+    search.add_argument("keyword")
+    search.add_argument("--target", default=".")
+
+    migrate = task_sub.add_parser("migrate-index", help="把旧任务索引迁移成新格式")
+    migrate.add_argument("--apply", action="store_true",
+                         help="真正写文件；默认只打印计划")
+    migrate.add_argument("--target", default=".")
     return parser
 
 
@@ -922,6 +1233,8 @@ def main(argv=None) -> int:
         return cmd_close(args)
     if args.command == "context":
         return cmd_context(args)
+    if args.command == "task":
+        return cmd_task(args)
     return cmd_check(args)
 
 

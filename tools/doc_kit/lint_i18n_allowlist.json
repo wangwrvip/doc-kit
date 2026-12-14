@@ -556,6 +556,86 @@
       "file": "tools/doc_kit/doc_hooks.py",
       "value": "测试",
       "reason": "经验路由的通用双字停用词，仅用于中文提示匹配"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "任务索引查询",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "输出下一个 TASK 编号",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "显示单个任务",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "TASK-001 或 1",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "列出任务",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "按关键词搜索任务",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/归档",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "把旧任务索引迁移成新格式",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "真正写文件；默认只打印计划",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "任务列表/历史索引.md",
+      "reason": "中文语言剖面数据（路径、章节名、默认关键词与压缩提示），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "序号",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "任务",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "状态",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "文档",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "install.py",
+      "value": "序号",
+      "reason": "安装器迁移检测的旧索引表头词，仅用于中文项目"
+    },
+    {
+      "file": "install.py",
+      "value": "按实施顺序",
+      "reason": "安装器迁移检测的旧索引表头词，仅用于中文项目"
     }
   ]
 }

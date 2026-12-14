@@ -548,6 +548,42 @@ MESSAGES = {
                                  "en": "No task is in progress"},
     "flow.msg.context_no_module": {"zh": "路径未匹配任何模块：%(path)s",
                                    "en": "Path does not match any module: %(path)s"},
+    "flow.task.show_header": {"zh": "%(identifier)s %(title)s",
+                              "en": "%(identifier)s %(title)s"},
+    "flow.task.field": {"zh": "%(label)s：%(value)s",
+                        "en": "%(label)s: %(value)s"},
+    "flow.task.module": {"zh": "模块", "en": "Module"},
+    "flow.task.status": {"zh": "状态", "en": "Status"},
+    "flow.task.list_item": {"zh": "%(identifier)s %(title)s（%(status)s）",
+                            "en": "%(identifier)s %(title)s (%(status)s)"},
+    "flow.task.no_match": {"zh": "没有匹配的任务",
+                           "en": "No matching tasks"},
+    "flow.task.legacy_hint": {
+        "zh": "发现 %(count)d 个未登记的旧任务文档；运行 `doc-kit flow task migrate-index` 查看处理建议。",
+        "en": "Found %(count)d unregistered legacy task documents; run `doc-kit flow task migrate-index` for guidance."},
+    "flow.task.legacy_manual": {
+        "zh": "索引已是新格式，但有 %(count)d 个旧任务文档未登记；可用 doc-kit-task 登记，或手动加入归档。",
+        "en": "The index is already in the new format, but %(count)d legacy task documents are unregistered; register them with doc-kit-task or move them into an archive."},
+    "flow.task.migrate_heading": {"zh": "# 任务列表", "en": "# Tasks"},
+    "flow.task.migrate_updated": {"zh": "更新日期：%(date)s",
+                                  "en": "Updated: %(date)s"},
+    "flow.task.migrate_nav": {"zh": "## 任务导航", "en": "## Task navigation"},
+    "flow.task.migrate_note": {
+        "zh": "> 旧索引已保存为 `%(history)s`；旧任务文档保留在 `%(task_dir)s/`，只作历史。",
+        "en": "> The old index is saved as `%(history)s`; old task documents stay in `%(task_dir)s/` as history."},
+    "flow.task.migrate_dry": {
+        "zh": "将迁移 %(count)d 个任务；旧索引保存为 %(history)s。加 --apply 执行。",
+        "en": "Will migrate %(count)d tasks; the old index is saved as %(history)s. Add --apply to write."},
+    "flow.task.migrate_done": {
+        "zh": "已迁移 %(count)d 个任务；旧索引保存为 %(history)s。",
+        "en": "Migrated %(count)d tasks; the old index is saved as %(history)s."},
+    "flow.task.migrate_current": {"zh": "任务索引已是新格式，无需迁移。",
+                                  "en": "The task index is already in the new format; nothing to migrate."},
+    "flow.task.migrate_no_old": {"zh": "找不到旧的「按实施顺序」任务表。",
+                                 "en": "No legacy \"by sequence\" task table was found."},
+    "flow.task.migrate_conflict": {
+        "zh": "历史索引已存在：%(path)s；请先移走再迁移。",
+        "en": "The history index already exists: %(path)s; move it away before migrating."},
     "flow.progress.line": {"zh": "- 当前任务：任务 %(number)d「%(name)s」（`%(path)s`）",
                            "en": "- Current task: Task %(number)d \"%(name)s\" (`%(path)s`)"},
     "flow.progress.line_registry": {"zh": "- 当前任务：TASK-%(number)03d「%(name)s」（`%(path)s`）",
@@ -772,6 +808,9 @@ MESSAGES = {
     "install.msg.next_step": {
         "zh": "下一步：在目标项目里启动 claude，执行 /doc-kit-init",
         "en": "Next: start claude in the target project and run /doc-kit-init"},
+    "install.msg.legacy_tasks": {
+        "zh": "发现旧任务索引或 %(count)d 个旧任务文档；运行 `doc-kit flow task migrate-index` 查看迁移计划。",
+        "en": "Found a legacy task index or %(count)d legacy task documents; run `doc-kit flow task migrate-index` to see the migration plan."},
     "install.msg.error": {"zh": "错误：%(error)s", "en": "Error: %(error)s"},
     "install.msg.setting_up": {
         "zh": "正在设置 doc-kit：%(target)s",

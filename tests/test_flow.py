@@ -280,6 +280,160 @@ DUPLICATE_REGISTRY_EN = """# Tasks
 | TASK-002 | second duplicate | — | — | — | — | m | in progress | — |
 """
 
+ARCHIVE_INDEX = """# 任务归档
+
+更新日期：2026-12-14
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 归档任务 | — | — | — | — | m | 已完成 | — |
+"""
+
+OLD_INDEX = """# 任务列表
+
+| 属性 | 值 |
+| --- | --- |
+| 当前版本 | 1.0.0 |
+| 更新日期 | 2026-01-01 |
+
+## 任务导航
+
+### 按实施顺序
+
+| 序号 | 任务 | 状态 | 文档 |
+| --- | --- | --- | --- |
+| 1 | 旧任务一 | 已完成 | [1.旧任务一.md](tasks/1.旧任务一.md) |
+| 2 | 旧任务二 | 进行中 | [2.旧任务二.md](tasks/2.旧任务二.md) |
+"""
+
+
+class TestShardedRegistry(FlowCase):
+    def test_discovers_task_in_archive(self):
+        self.make(files={"任务列表/index.md": "# 任务列表\n",
+                         "任务列表/归档/2026.md": ARCHIVE_INDEX})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["kind"], task["name"]), ("registry", "归档任务"))
+
+    def test_main_index_wins_over_archive_copy(self):
+        self.make(files={"任务列表/index.md": REGISTRY,
+                         "任务列表/归档/2026.md": ARCHIVE_INDEX})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual(task["name"], "登录验证码")
+        self.assertEqual(task["duplicates"], [])
+
+
+class TestTaskCommands(FlowCase):
+    def test_next_id_across_shards(self):
+        archive = ARCHIVE_INDEX.replace("TASK-001", "TASK-003").replace(
+            "归档任务", "归档任务三")
+        self.make(files={"任务列表/index.md": REGISTRY,
+                         "任务列表/归档/2026.md": archive})
+        code, out, _ = self.run_flow("task", "next-id")
+        self.assertEqual((code, out.strip()), (0, "4"))
+
+    def test_show_archive_task(self):
+        self.make(files={"任务列表/index.md": "# 任务列表\n",
+                         "任务列表/归档/2026.md": ARCHIVE_INDEX})
+        code, out, _ = self.run_flow("task", "show", "TASK-001")
+        self.assertEqual(code, 0, out)
+        self.assertIn("归档任务", out)
+
+    def test_list_filters_status(self):
+        archive = ARCHIVE_INDEX.replace("TASK-001", "TASK-003").replace(
+            "归档任务", "归档任务三")
+        self.make(files={"任务列表/index.md": REGISTRY,
+                         "任务列表/归档/2026.md": archive})
+        code, out, _ = self.run_flow("task", "list", "--status", "已完成")
+        self.assertEqual(code, 0, out)
+        self.assertIn("TASK-003", out)
+        self.assertNotIn("TASK-001", out)
+
+    def test_search_by_title(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        code, out, _ = self.run_flow("task", "search", "登录")
+        self.assertEqual(code, 0, out)
+        self.assertIn("TASK-001", out)
+
+    def test_show_unknown_task_exits_2(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        code, _out, err = self.run_flow("task", "show", "TASK-099")
+        self.assertEqual(code, 2)
+        self.assertIn("TASK-099", err)
+
+    def test_no_match_message(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        code, out, _ = self.run_flow("task", "list", "--status", "不存在")
+        self.assertEqual(code, 0)
+        self.assertIn("没有匹配", out)
+
+
+class TestTaskMigrate(FlowCase):
+    def make_old(self):
+        self.make(files={
+            "任务列表/index.md": OLD_INDEX,
+            "任务列表/tasks/1.旧任务一.md": "# 任务 1：旧任务一\n",
+            "任务列表/tasks/2.旧任务二.md": "# 任务 2：旧任务二\n",
+        })
+
+    def test_dry_run_writes_nothing(self):
+        self.make_old()
+        code, out, _ = self.run_flow("task", "migrate-index")
+        self.assertEqual(code, 0, out)
+        self.assertIn("2", out)
+        self.assertIn("按实施顺序", self.read("docs", "开发文档", "任务列表", "index.md"))
+        self.assertFalse(os.path.exists(
+            self.path("docs", "开发文档", "任务列表", "历史索引.md")))
+
+    def test_apply_migrates_and_preserves_old_docs(self):
+        self.make_old()
+        code, out, _ = self.run_flow("task", "migrate-index", "--apply")
+        self.assertEqual(code, 0, out)
+        index = self.read("docs", "开发文档", "任务列表", "index.md")
+        self.assertIn("| 编号 | 标题 | 需求 |", index)
+        self.assertIn("TASK-001", index)
+        self.assertIn("TASK-002", index)
+        history = self.read("docs", "开发文档", "任务列表", "历史索引.md")
+        self.assertIn("按实施顺序", history)
+        self.assertEqual(self.read("docs", "开发文档", "任务列表", "tasks",
+                                   "1.旧任务一.md"), "# 任务 1：旧任务一\n")
+        # 第二次运行：已是新格式，不再改写
+        code, out, _ = self.run_flow("task", "migrate-index", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("无需迁移", out)
+
+    def test_apply_includes_legacy_docs_without_old_table(self):
+        self.make(files={
+            "任务列表/index.md": "# 任务列表\n",
+            "任务列表/tasks/1.旧一任务.md": "# 任务 1：旧一\n",
+            "任务列表/tasks/2.旧二任务.md": "# 任务 2：旧二\n",
+        })
+        code, out, _ = self.run_flow("task", "migrate-index", "--apply")
+        self.assertEqual(code, 0, out)
+        index = self.read("docs", "开发文档", "任务列表", "index.md")
+        self.assertIn("TASK-001", index)
+        self.assertIn("TASK-002", index)
+        self.assertIn("tasks/1.旧一任务.md", index)
+
+    def test_list_hints_legacy_docs(self):
+        self.make(files={
+            "任务列表/index.md": "# 任务列表\n",
+            "任务列表/tasks/1.旧一任务.md": "# 任务 1：旧一\n",
+        })
+        code, out, err = self.run_flow("task", "list")
+        self.assertEqual(code, 0, out)
+        self.assertIn("没有匹配", out)
+        self.assertIn("旧任务文档", err)
+
+    def test_migrate_current_with_legacy_docs_hints_manual(self):
+        """索引已是新格式、但还有未登记旧文档时，给出人工登记提示。"""
+        self.make(files={
+            "任务列表/index.md": REGISTRY,
+            "任务列表/tasks/9.旧任务任务.md": "# 任务 9：旧任务\n",
+        })
+        code, out, _ = self.run_flow("task", "migrate-index")
+        self.assertEqual(code, 0, out)
+        self.assertIn("未登记", out)
+
 TWO_TASKS = """# 任务列表
 
 ## 任务导航

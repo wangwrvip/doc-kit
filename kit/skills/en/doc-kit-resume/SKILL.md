@@ -36,9 +36,12 @@ Do not use:
    user settings and name the conflict in the summary.
 3. **Locate the task row.** Use the TASK ID from "In progress" to find its row
    in the `tasks/index.md` navigation table, and read the requirement / design /
-   test-case / review / plan paths. Do not look for the retired one-document-per-
-   task file. If the ID is missing or wrong, infer from recent changes and the
-   navigation table; if it is still ambiguous, stop and ask the user.
+   test-case / review / plan paths. On large projects use
+   `doc-kit flow task show TASK-xxx` to fetch one row instead of reading the
+   whole index; archived tasks may live in `archive/*.md` and the command covers
+   them. Do not look for the retired one-document-per-task file. If the ID is
+   missing or wrong, infer from recent changes and the navigation table; if it
+   is still ambiguous, stop and ask the user.
 4. **Find the linked plan.** When the row's Document column points into
    `tasks/plans/` or `docs/superpowers/plans/`, read that plan; otherwise follow
    the requirement / design / test-case links as far as needed. When the plan and

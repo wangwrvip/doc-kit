@@ -1849,3 +1849,13 @@ class TestUpgradeAddsRequirementIndexLink(InstallCase):
         text = self.text(rel)
         self.assertIn("## Requirements", text)
         self.assertNotIn("## 需求分析", text)
+
+    def test_upgrade_hints_legacy_tasks(self):
+        """升级发现旧任务文档时，提示迁移命令。"""
+        self.assertEqual(self.install()[0], 0)
+        legacy = self.path("docs/开发文档/任务列表/tasks/9.旧任务任务.md")
+        with open(legacy, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("# 任务 9：旧任务\n")
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertIn("migrate-index", out)
