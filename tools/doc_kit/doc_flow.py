@@ -208,6 +208,7 @@ def _task_from_registry(root: str, config: dict, number=None):
     headers_to_keys = {header: key for key, header in prof["task_registry_headers"].items()}
     empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
     candidates = {}
+    duplicates = set()
     for headers, cells in _registry_rows(
             read_text(path) or "",
             prof["task_registry_headers"]["number"],
@@ -221,6 +222,10 @@ def _task_from_registry(root: str, config: dict, number=None):
         title = values.get("title", "").strip()
         if task_number is None or not title:
             continue
+        if task_number in candidates:
+            # 重复编号保留第一行，只记录编号；调用方负责告警。
+            duplicates.add(task_number)
+            continue
         candidates[task_number] = values
     if not candidates:
         return None
@@ -232,7 +237,8 @@ def _task_from_registry(root: str, config: dict, number=None):
              for key in _LINK_KEYS}
     return {"number": chosen, "name": values["title"].strip(),
             "file": "TASK-%03d" % chosen, "rel": rel, "path": path,
-            "kind": "registry", "links": links}
+            "kind": "registry", "links": links,
+            "duplicates": sorted(duplicates)}
 
 
 def discover_task(root: str, config: dict, number=None):
@@ -274,7 +280,7 @@ def discover_task(root: str, config: dict, number=None):
     rel = prof["task_dir"] + "/" + name
     return {"number": chosen, "name": title, "file": name, "rel": rel,
             "path": os.path.join(directory, name), "kind": "legacy",
-            "links": {key: "" for key in _LINK_KEYS}}
+            "links": {key: "" for key in _LINK_KEYS}, "duplicates": []}
 
 
 def task_title(task: dict, text: str) -> str:
@@ -487,6 +493,12 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
                 _finding(findings, "trace-" + key, trace_level, os.path.isfile(full),
                          rel, messages.t("flow.hint.trace_" + key, language(config)))
 
+        # 5. 登记表里同一编号出现多次：保留第一行，但必须提醒，避免静默选错任务。
+        if task.get("duplicates"):
+            _finding(findings, "duplicate-task", "warning", False, task["rel"],
+                     messages.t("flow.hint.duplicate_task", language(config),
+                                numbers="、".join(str(n) for n in task["duplicates"])))
+
     # 改动路径：非 git 时下面几项降级
     changed = changed_paths(root, state.get("base_ref") if state else None)
     docs_rel = doc_common.to_posix(prof["docs_root"])
@@ -632,6 +644,10 @@ def cmd_start(args) -> int:
     if task is None:
         print(messages.t("flow.err.no_task", lang, number=args.task), file=sys.stderr)
         return 2
+    if task.get("duplicates"):
+        print(messages.t("flow.msg.duplicate_tasks", lang,
+                         numbers="、".join(str(n) for n in task["duplicates"])),
+              file=sys.stderr)
     text = read_text(task["path"]) or ""
     # 登记表任务的标题直接来自表格；旧任务文档才从 H1 取。
     title = task["name"] if task.get("kind") == "registry" else task_title(task, text)

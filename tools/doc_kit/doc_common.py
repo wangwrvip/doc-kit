@@ -24,6 +24,7 @@ import os
 import re
 import sys
 from functools import lru_cache
+from types import MappingProxyType
 
 from messages import t  # 双语消息目录；doc_common 只通过 t() 产出用户可见文案
 
@@ -161,11 +162,11 @@ _ZH_PROFILE = {
     "test_case_dir": "详细设计/测试设计/用例",
     # 任务导航表的表头与「没有关联」的写法。flow 解析登记表时按这里的
     # 语义键取列名，不在规则里写死中文；英文项目用英文表头。
-    "task_registry_headers": {
+    "task_registry_headers": MappingProxyType({
         "number": "编号", "title": "标题", "requirement": "需求",
         "design": "设计", "test_case": "用例", "review": "审核",
         "module": "模块", "status": "状态", "plan": "文档",
-    },
+    }),
     "empty_link_cells": ("", "-", "—", "–", "无", "none", "n/a", "tbd"),
     "task_index": "任务列表/index.md",
     "task_dir": "任务列表/tasks",
@@ -244,11 +245,11 @@ _EN_PROFILE = {
     "requirement_index": "requirements/index.md",
     "requirement_prefix": "REQ-",
     "test_case_dir": "detailed-design/test-design/cases",
-    "task_registry_headers": {
+    "task_registry_headers": MappingProxyType({
         "number": "ID", "title": "Title", "requirement": "Requirement",
         "design": "Design", "test_case": "Test case", "review": "Review",
         "module": "Module", "status": "Status", "plan": "Document",
-    },
+    }),
     "empty_link_cells": ("", "-", "—", "–", "none", "n/a", "tbd"),
     "task_index": "tasks/index.md",
     "task_dir": "tasks/list",
@@ -274,7 +275,9 @@ def profile(language: str = DEFAULT_LANGUAGE) -> dict:
     文档根、骨架路径、排除项、模板前缀、三个记忆文件、各类文档范围、章节名、
     条目正则、索引标题与默认关键词。中文剖面与迁移前的常量逐字一致；英文
     剖面按设计附录 A/B 冻结。返回值是浅拷贝，改顶层键不会污染模块内的剖面；
-    值本身都是字符串、元组或已编译的正则，可以放心传阅。
+    嵌套的 `task_registry_headers` 用 `MappingProxyType` 包成只读映射，调用方
+    同样不能原地修改。值本身都是字符串、元组、只读映射或已编译的正则，可以
+    放心传阅。
 
     参数：language —— 语言代码，取 LANGUAGES 之一；默认 DEFAULT_LANGUAGE（zh）
     返回：dict，该语言的完整剖面，键集合在所有语言间相同

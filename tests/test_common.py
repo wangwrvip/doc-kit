@@ -398,6 +398,13 @@ class TestLanguageProfile(unittest.TestCase):
         first["docs_root"] = "changed"
         self.assertEqual(doc_common.profile("zh")["docs_root"], "docs/开发文档")
 
+    def test_profile_nested_mapping_is_read_only(self):
+        """profile() 只做浅拷贝，嵌套的表头映射必须不可变，避免污染全局剖面。"""
+        prof = doc_common.profile("zh")
+        with self.assertRaises(TypeError):
+            prof["task_registry_headers"]["number"] = "changed"
+        self.assertEqual(prof["task_registry_headers"]["number"], "编号")
+
     def test_profiles_have_check_index(self):
         self.assertEqual(doc_common.profile("zh")["check_index"], "代码检查/index.md")
         self.assertEqual(doc_common.profile("en")["check_index"], "code-review/index.md")

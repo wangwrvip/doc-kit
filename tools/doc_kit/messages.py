@@ -503,6 +503,8 @@ MESSAGES = {
                          "en": "Started task %(number)d: %(name)s (%(path)s)"},
     "flow.msg.no_base": {"zh": "警告：不是 git 仓库或没有提交，改动相关检查降级为提醒",
                          "en": "Warning: not a git repository or no commit; change-based checks degrade to warnings"},
+    "flow.msg.duplicate_tasks": {"zh": "警告：任务导航表里编号 %(numbers)s 重复，已保留第一行",
+                                 "en": "Warning: task number(s) %(numbers)s are duplicated; the first row was kept"},
     "flow.msg.finding": {"zh": "[%(level)s] %(artifact)s：%(path)s %(hint)s",
                          "en": "[%(level)s] %(artifact)s: %(path)s %(hint)s"},
     "flow.msg.passed": {"zh": "检查通过（提醒项见上）。",
@@ -579,6 +581,8 @@ MESSAGES = {
                                "en": "The traced code-review record does not exist"},
     "flow.hint.trace_plan": {"zh": "追溯的计划文档不存在",
                              "en": "The traced plan document does not exist"},
+    "flow.hint.duplicate_task": {"zh": "任务导航表里编号 %(numbers)s 重复，已保留第一行",
+                                 "en": "Task number(s) %(numbers)s are duplicated; the first row was kept"},
     "flow.hint.completed": {"zh": "「已执行」顶部不是任务 %(number)d 的条目",
                             "en": "The top \"Completed\" entry is not task %(number)d"},
     "install.python.too_old": {

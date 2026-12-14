@@ -8,7 +8,8 @@
 
 | 日期 | 状态 | 说明 |
 | --- | --- | --- |
-| 2026-12-14 | 已完成 | 首轮通读与 flow 行为测试；记录 1 个中等问题、3 个低等问题，本轮不修复 |
+| 2026-12-14 | 已完成 | 首轮通读与 flow 行为测试；记录 1 个中等问题、3 个低等问题 |
+| 2026-12-14 | 已修复 M1 | 重复 TASK 编号保留第一行并告警；新增 `duplicate-task` 检查与回归用例 |
 
 ## 检查范围
 
@@ -26,12 +27,12 @@
 
 ## 当前结论
 
-无高严重度问题；1 个中等问题、3 个低等问题，均待用户决定是否修复。本轮只记录，不改
-代码。flow 行为测试与文档自检均通过。
+无高 / 中严重度问题；M1 已修复并加回归用例；3 个低等问题待用户决定是否修复。flow
+行为测试与文档自检均通过。
 
 ## 中
 
-### M1 重复 TASK 编号静默「后者覆盖前者」（中）【待决策】
+### M1 重复 TASK 编号静默「后者覆盖前者」（中）【已修复】
 
 - 位置：`tools/doc_kit/doc_flow.py:224`，`_task_from_registry()`。
 - 现象：`candidates[task_number] = values` 遇到同一编号的第二个表行会直接覆盖，不报错、
@@ -40,7 +41,10 @@
   警告。
 - 建议：发现重复编号时保留第一行并输出 warning；或在 `flow check` 增加
   `duplicate-task` 提醒。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复。`_task_from_registry` 保留第一行并返回 `duplicates`；`flow start`
+  向 stderr 告警，`flow check` 增加 `duplicate-task` warning。回归用例
+  `tests/test_flow.py::TestRegistryTask.test_duplicate_task_number_keeps_first_and_warns`
+  与 `test_check_reports_duplicate_task`。
 
 ## 低
 
@@ -74,7 +78,7 @@
 
 ## 修复轮复检
 
-（无。本轮只记录，未改代码；修复后需复跑 `tests/test_flow.py` 与 `doc_lint`。）
+- M1：`python3 -m unittest tests.test_flow.TestRegistryTask.test_duplicate_task_number_keeps_first_and_warns tests.test_flow.TestRegistryTask.test_check_reports_duplicate_task -v` 先失败后通过；复跑 `tests.test_flow` 全绿。
 
 ## 已核实可接受（不列为问题）
 

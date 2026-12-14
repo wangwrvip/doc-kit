@@ -8,7 +8,8 @@
 
 | 日期 | 状态 | 说明 |
 | --- | --- | --- |
-| 2026-12-14 | 已完成 | 首轮通读与模块测试；记录 1 个中等问题、1 个低等问题，本轮不修复 |
+| 2026-12-14 | 已完成 | 首轮通读与模块测试；记录 1 个中等问题、1 个低等问题 |
+| 2026-12-14 | 已修复 M1 | `profile()` 的嵌套表头改为只读映射；新增回归用例 |
 
 ## 检查范围
 
@@ -28,12 +29,12 @@
 
 ## 当前结论
 
-无高严重度问题；1 个中等问题、1 个低等问题，均待用户决定是否修复。本轮只记录，不改
-代码。模块测试与文档自检均通过。
+无高 / 中严重度问题；M1 已修复并加回归用例；1 个低等问题待用户决定是否修复。模块
+测试与文档自检均通过。
 
 ## 中
 
-### M1 `profile()` 浅拷贝暴露嵌套表头字典（中）【待决策】
+### M1 `profile()` 浅拷贝暴露嵌套表头字典（中）【已修复】
 
 - 位置：`tools/doc_kit/doc_common.py:286`，`profile()`；嵌套值在 `:164` 与 `:247`。
 - 现象：`return dict(_PROFILES[language])` 只复制顶层。`task_registry_headers` 是嵌套
@@ -42,7 +43,9 @@
   可能随之漂移。当前调用方都只读，属于潜在问题。
 - 建议：返回深拷贝；或把 `task_registry_headers` 改成不可变结构（如
   `types.MappingProxyType` 或元组对），让浅拷贝重新安全。
-- 用户决策：待确认是否修复。
+- 用户决策：已修复。`task_registry_headers` 改用 `types.MappingProxyType`，浅拷贝
+  后嵌套映射仍只读；回归用例
+  `tests/test_common.py::TestLanguageProfile.test_profile_nested_mapping_is_read_only`。
 
 ## 低
 
@@ -60,7 +63,7 @@
 
 ## 修复轮复检
 
-（无。本轮只记录，未改代码；修复后需复跑 `tests/test_common.py` 与 `doc_lint`。）
+- M1：`python3 -m unittest tests.test_common.TestLanguageProfile.test_profile_nested_mapping_is_read_only -v` 先失败后通过；复跑 `tests.test_common` 全绿。
 
 ## 已核实可接受（不列为问题）
 

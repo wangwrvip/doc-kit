@@ -157,9 +157,9 @@
 
 | 日期 | 模块 | 文档 | 回归测试 | 状态 |
 | --- | --- | --- | --- | --- |
-| 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；1 中 1 低待决策 |
+| 2026-12-14 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；1 中已修复，1 低待决策 |
 | 2026-12-14 | doc_lint | [tools/doc_kit/doc_lint.py](src/tools/doc_kit/doc_lint.py.md) | `python3 -m unittest tests.test_lint tests.test_lint_en -v` 通过 | 已完成；2 低待决策 |
-| 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；1 中 3 低待决策 |
+| 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；1 中已修复，3 低待决策 |
 | 2026-12-14 | doc_hooks | [tools/doc_kit/doc_hooks.py](src/tools/doc_kit/doc_hooks.py.md) | `python3 -m unittest tests.test_hooks -v` 通过 | 已完成；3 低待决策 |
 | 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；3 低待决策 |
 | 2026-12-14 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；2 低待决策 |
@@ -173,16 +173,16 @@
 
 ## 待决策汇总
 
-以下问题来自 2026-12-14 的模块审核，均只记录、未修复。建议按级别处理：中等问题优先
-排期，低等问题可批量评估后修 / 接受 / 另开任务。
+以下问题来自 2026-12-14 的模块审核。2 个中等问题（doc_common M1、doc_flow M1）已修复并
+加回归用例；其余低等问题待决策，可批量评估后修 / 接受 / 另开任务。
 
 | 模块 | 编号 | 问题 | 级别 | 建议 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| doc_common | M1 | `profile()` 浅拷贝暴露嵌套表头字典 | 中 | 返回深拷贝或不可变 mapping | 待决策 |
+| doc_common | M1 | `profile()` 浅拷贝暴露嵌套表头字典 | 中 | 返回深拷贝或不可变 mapping | 已修复 |
 | doc_common | L1 | `load_config()` 不校验 `flow` 段类型 | 低 | 在 `load_config` 补类型校验 | 待决策 |
 | doc_lint | L1 | `git_output` 没有超时 | 低 | 给 `subprocess.run` 加超时 | 待决策 |
 | doc_lint | L2 | I02 全文预算漏掉 `TASK-` 数据行 | 低 | 全文预算用全部行长度 | 待决策 |
-| doc_flow | M1 | 重复 TASK 编号静默后者覆盖 | 中 | 保留第一行并告警 | 待决策 |
+| doc_flow | M1 | 重复 TASK 编号静默后者覆盖 | 中 | 保留第一行并告警 | 已修复 |
 | doc_flow | L1 | `_task_number()` 接受 `REQ-001` | 低 | 只接受 `TASK-` 或纯数字 | 待决策 |
 | doc_flow | L2 | 旧任务也写「关联：（登记表未填）」 | 低 | legacy 不写关联行 | 待决策 |
 | doc_flow | L3 | `flow context --task` 在有状态时被忽略 | 低 | 显式参数优先或说明限制 | 待决策 |

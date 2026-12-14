@@ -233,6 +233,16 @@ FENCED_INDEX = """# 任务列表
 | TASK-001 | 真实任务 | — | — | — | — | m | 进行中 | — |
 """
 
+DUPLICATE_REGISTRY = """# 任务列表
+
+## 任务导航
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 第一个任务 | — | — | — | — | m | 进行中 | — |
+| TASK-001 | 第二个任务 | — | — | — | — | m | 进行中 | — |
+"""
+
 
 class TestRegistryTask(FlowCase):
     def test_discover_registry_task(self):
@@ -276,6 +286,22 @@ class TestRegistryTask(FlowCase):
         self.make(files={"任务列表/index.md": registry})
         task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
         self.assertEqual(task["links"]["design"], "详细设计/auth/README.md")
+
+    def test_duplicate_task_number_keeps_first_and_warns(self):
+        self.make(files={"任务列表/index.md": DUPLICATE_REGISTRY})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual(task["name"], "第一个任务")
+        self.assertEqual(task["duplicates"], [1])
+        code, _out, err = self.run_flow("start", "--task", "1")
+        self.assertEqual(code, 0)
+        self.assertIn("重复", err)
+
+    def test_check_reports_duplicate_task(self):
+        self.make(files={"任务列表/index.md": DUPLICATE_REGISTRY})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, _ = self.run_flow("check")
+        self.assertEqual(code, 0, out)          # 默认 warning，不影响退出码
+        self.assertIn("duplicate-task", out)
 
     def test_close_writes_links_into_completed_entry(self):
         self.make(files={"任务列表/index.md": REGISTRY})
