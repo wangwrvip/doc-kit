@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-14
+
+### Fixed
+
+- session-start 指针只看「正在执行」，不再从「已执行」抓旧 TASK 编号 / 任务路径。
+- 任务登记表只解析带关联列的主表，「历史原文」等表不再触发重复编号告警。
+- 重复编号告警 / 提示按语言取编号分隔符；英文项目不再出现 `1、2`。
+- `flow.modules[].paths` 增加类型校验：模块项必须是对象、paths 必须是字符串列表。
+- `flow context --task N` 找不到任务时返回退出码 2，不再静默沿用状态里的旧任务。
+- `doc_symbols --json-out` 改用 `tempfile.mkstemp` 唯一临时文件，避免并发覆盖。
+- `_TASK_ID_RE` 改用 lookaround，识别 `TASK-001登录验证码` 这类 CJK 边界。
+- `doc_symbols` 注释与设计文档去掉 Latin-1 描述；升级迁移标题优先按配置语言选择。
+
 ## [1.1.2] - 2026-12-14
 
 ### Fixed
