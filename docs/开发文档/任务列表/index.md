@@ -19,25 +19,29 @@
 
 | 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-001 | 文档检查脚本（计划 1） | — | 详细设计/doc_lint/README.md | — | — | doc_lint、doc_symbols | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-1-lint-symbols.md) |
-| TASK-002 | 钩子与进度守卫（计划 2） | — | 详细设计/doc_hooks/README.md | — | — | doc_hooks | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-2-hooks.md) |
-| TASK-003 | 安装器、模板与预设（计划 3） | — | 详细设计/install/README.md | — | — | install、kit | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-3-install-templates.md) |
+| TASK-001 | 文档检查脚本（计划 1） | — | 详细设计/doc_lint/README.md | 详细设计/测试设计/用例/doc_lint.md | 代码检查/src/tools/doc_kit/doc_lint.py.md | doc_lint、doc_symbols | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-1-lint-symbols.md) |
+| TASK-002 | 钩子与进度守卫（计划 2） | — | 详细设计/doc_hooks/README.md | 详细设计/测试设计/用例/doc_hooks.md | 代码检查/src/tools/doc_kit/doc_hooks.py.md | doc_hooks | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-2-hooks.md) |
+| TASK-003 | 安装器、模板与预设（计划 3） | — | 详细设计/install/README.md | 详细设计/测试设计/用例/install.md | 代码检查/src/install.py.md | install、kit | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-3-install-templates.md) |
 | TASK-004 | 七个 skills 与自举（计划 4） | — | — | — | — | skills、自举 | 已完成 | [计划](../../superpowers/plans/2026-11-30-doc-kit-4-skills-bootstrap.md) |
-| TASK-005 | 平台化增强 0.2.0~0.4.0 | — | 详细设计/install/README.md | — | — | install、打包 | 已完成 | [原文](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
-| TASK-006 | doc-kit v1.0 通用化发布 | — | 详细设计/doc_common/README.md | — | — | doc_common、doc_lint、doc_hooks、install | 已完成 | [设计](../../superpowers/specs/2026-12-10-doc-kit-general-release-design.md) |
-| TASK-007 | 产物流程检查（doc-kit flow） | — | 详细设计/doc_flow/README.md | — | — | doc_flow | 已完成 | [计划](../../superpowers/plans/2026-12-11-doc-kit-flow-check.md) |
-| TASK-008 | 模块映射与 1.1.0 发布 | — | 详细设计/doc_common/README.md | — | — | config、详细设计 | 已完成 | [原文](tasks/8.模块映射与1.1.0发布任务.md) |
-| TASK-009 | 标准开发文档模型 | — | 详细设计/doc_flow/README.md | — | — | tools/doc_kit | 已完成 | [计划](../../superpowers/plans/2026-12-11-standard-doc-model.md) |
-| TASK-010 | 补齐模块用例与代码审核记录 | — | 详细设计/测试设计/README.md | — | 代码检查/index.md | doc_common、doc_lint、doc_flow、doc_hooks、doc_symbols、messages、install | 已完成 | [计划](plans/TASK-010.md) |
+| TASK-005 | 平台化增强 0.2.0~0.4.0 | — | 详细设计/install/README.md | 详细设计/测试设计/用例/install.md | 代码检查/src/install.py.md | install、打包 | 已完成 | [原文](tasks/5.平台化增强0.2.0-0.4.0任务.md) |
+| TASK-006 | doc-kit v1.0 通用化发布 | — | 详细设计/doc_common/README.md | 详细设计/测试设计/用例/doc_common.md | 代码检查/src/tools/doc_kit/doc_common.py.md | doc_common、doc_lint、doc_hooks、install | 已完成 | [设计](../../superpowers/specs/2026-12-10-doc-kit-general-release-design.md) |
+| TASK-007 | 产物流程检查（doc-kit flow） | — | 详细设计/doc_flow/README.md | 详细设计/测试设计/用例/doc_flow.md | 代码检查/src/tools/doc_kit/doc_flow.py.md | doc_flow | 已完成 | [计划](../../superpowers/plans/2026-12-11-doc-kit-flow-check.md) |
+| TASK-008 | 模块映射与 1.1.0 发布 | — | 详细设计/doc_common/README.md | 详细设计/测试设计/用例/doc_common.md | 代码检查/src/tools/doc_kit/doc_common.py.md | config、详细设计 | 已完成 | [原文](tasks/8.模块映射与1.1.0发布任务.md) |
+| TASK-009 | 标准开发文档模型 | 需求分析/REQ-001-标准开发文档模型.md | 详细设计/doc_flow/README.md | 详细设计/测试设计/用例/doc_flow.md | 代码检查/src/tools/doc_kit/doc_flow.py.md | tools/doc_kit | 已完成 | [计划](../../superpowers/plans/2026-12-11-standard-doc-model.md) |
+| TASK-010 | 补齐模块用例与代码审核记录 | — | 详细设计/测试设计/README.md | 详细设计/测试设计/README.md | 代码检查/index.md | doc_common、doc_lint、doc_flow、doc_hooks、doc_symbols、messages、install | 已完成 | [计划](plans/TASK-010.md) |
+| TASK-011 | 补全文档结构缺口与风险 | — | 详细设计/测试设计/README.md | — | 代码检查/index.md | 文档、需求、用例、审核 | 已完成 | — |
 
-> TASK-001~009 为历史任务，均为内部开发，需求列统一写 `—`；没有单独写用例文档与
-> 代码审核记录，用例以 `tests/` 与 `测试记录/` 为证据，审核结论见进度记忆与 git 历史。
+> TASK-001~009 为历史任务，均为内部开发；需求列除 TASK-009 外统一写 `—`。历史任务的
+> 用例 / 审核列指向该任务主要模块的文档，多模块任务以主模块为准；TASK-004 是 skills
+> 任务，没有模块设计，相关列保持 `—`。
 > TASK-005 / TASK-008 没有独立计划，文档列指向旧任务原文。
-> TASK-010 的目标就是补齐各模块的用例文档与代码审核记录。
+> TASK-009 的需求卡是 1.1.1 标准文档模型的 REQ-001；TASK-010 补齐了 7 个模块的用例与
+> 审核记录；TASK-011 负责补全剩余结构缺口。
 
 ## 历史原文（旧格式，只读）
 
-旧格式任务文档保留在 `tasks/`，只用于追溯，不再按此格式新增。
+旧格式任务文档保留在 `tasks/`，只用于追溯，不再按此格式新增。保留期暂定到下个大版本，
+届时再评估归档或删除；期间只读，不补写新内容。
 
 | 编号 | 标题 | 原文 |
 | --- | --- | --- |

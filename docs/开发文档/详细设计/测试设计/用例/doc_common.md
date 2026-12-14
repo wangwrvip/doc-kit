@@ -15,9 +15,9 @@
 | TC-common-003 | — | config.json 不是合法 JSON | 调用 `load_config()` | 抛 `ConfigError`，消息带路径 | `tests/test_common.py::TestConfig.test_invalid_json_raises_config_error` |
 | TC-common-004 | — | rules 里有非法级别 | 调用 `load_config()` | 抛 `ConfigError` | `tests/test_common.py::TestConfig.test_bad_rule_level_raises_config_error` |
 | TC-common-005 | — | limits 不是对象 | 调用 `load_config()` | 抛 `ConfigError` | `tests/test_common.py::TestConfig.test_non_object_limits_raises_config_error` |
-| TC-common-006 | — | 已知 limit 不是正整数 | 调用 `load_config()` | 抛 `ConfigError`（含 bool） | `tests/test_common.py::TestConfig.test_non_integer_limit_raises_config_error` |
+| TC-common-006 | — | 已知 limit 不是正整数 | 调用 `load_config()` | 抛 `ConfigError`（测试覆盖字符串值） | `tests/test_common.py::TestConfig.test_non_integer_limit_raises_config_error` |
 | TC-common-007 | — | docs_root / exclude / memory_keywords 类型错误 | 调用 `load_config()` | 抛 `ConfigError` | `tests/test_common.py::TestConfig.test_wrongly_typed_config_values_raise_config_error` |
-| TC-common-008 | — | 显式给出配置文件路径 | 调用 `load_config(project, path)` | 读该文件；相对路径按项目根解释 | `tests/test_common.py::TestConfig.test_explicit_config_file` |
+| TC-common-008 | — | 显式给出配置文件路径 | 调用 `load_config(project, path)` | 读该文件（测试覆盖绝对路径） | `tests/test_common.py::TestConfig.test_explicit_config_file` |
 | TC-common-009 | — | 任意路径 | 调用 `to_posix` 与 `rel_posix` | 反斜杠归一；不在基准下的路径返回 None | `tests/test_common.py::TestPaths.test_to_posix_and_rel_posix` |
 | TC-common-010 | — | 任意项目根 | 调用 `docs_root` | 返回绝对路径；相对 docs_root 按项目根解释 | `tests/test_common.py::TestPaths.test_docs_root_is_absolute` |
 | TC-common-011 | — | 含模板、资料、草稿本的路径 | 调用 `is_excluded` | 模板前缀与内置排除项命中；普通文档不命中 | `tests/test_common.py::TestPaths.test_is_excluded` |
