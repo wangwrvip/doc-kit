@@ -139,3 +139,4 @@ load_config(project_root)
 | 2026-12-12 | 1.1.1 | 新增需求 / 用例剖面键、任务导航表头、空单元格写法与追溯链默认级别 |
 | 2026-12-14 | 1.1.2 | flow 段配置类型校验；profile 嵌套表头改为只读映射 |
 | 2026-12-14 | 1.1.3 | flow.modules[].paths 类型校验 |
+| 2026-12-14 | 1.2.0 | 新增 task_archive_dir / task_history_index 剖面键 |

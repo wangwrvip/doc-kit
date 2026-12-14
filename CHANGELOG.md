@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- 任务索引支持分片：主索引 `任务列表/index.md` + `任务列表/归档/*.md`；`flow` 跨分片
+  发现任务，主索引优先。
+- 新增 `flow task next-id / show / list / search` 只读查询，模型不必整篇读索引。
+- 新增 `flow task migrate-index`：把旧「按实施顺序」索引一次性迁移成新 9 列导航表，
+  旧索引保存为 `历史索引.md`；旧 `tasks/*.md` 保留并补登记。
+- 升级安装器检测旧任务索引 / 旧任务文档并提示迁移入口；`flow task list/search`
+  对未登记旧文档给出提示。
+
+### Changed
+
+- `doc-kit-task` / `doc-kit-resume` 改用 `flow task` 查询，不再整篇读索引。
+- 任务索引骨架、`doc_flow` 设计与使用速查补充归档、分片与迁移说明。
+
 ## [1.1.3] - 2026-12-14
 
 ### Fixed
