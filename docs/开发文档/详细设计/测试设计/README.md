@@ -32,7 +32,7 @@
 | `doc_hooks` | [用例/doc_hooks.md](用例/doc_hooks.md) | 已通过 |
 | `doc_flow` | [用例/doc_flow.md](用例/doc_flow.md) | 已通过 |
 | `doc_symbols` | [用例/doc_symbols.md](用例/doc_symbols.md) | 已通过 |
-| `messages` | `tests/test_messages.py`、`test_i18n.py` | 已通过 |
+| `messages` | [用例/messages.md](用例/messages.md) | 已通过 |
 
 新增模块时按下面的写法补一行：
 

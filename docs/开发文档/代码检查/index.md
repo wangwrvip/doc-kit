@@ -159,6 +159,7 @@
 | 2026-12-14 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；1 中 3 低待决策 |
 | 2026-12-14 | doc_hooks | [tools/doc_kit/doc_hooks.py](src/tools/doc_kit/doc_hooks.py.md) | `python3 -m unittest tests.test_hooks -v` 通过 | 已完成；3 低待决策 |
 | 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；3 低待决策 |
+| 2026-12-14 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；2 低待决策 |
 
 行写法示例（把尖括号内容换成实际值）：
 
