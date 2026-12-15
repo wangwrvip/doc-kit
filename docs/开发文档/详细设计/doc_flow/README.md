@@ -202,4 +202,4 @@ flow archive [--apply]
 | 2026-12-14 | 1.1.2 | 编号格式、重复编号告警、legacy 关联行、context --task |
 | 2026-12-14 | 1.1.3 | 历史表不计入登记；编号分隔符按语言；context 未知任务报错 |
 | 2026-12-14 | 1.2.0 | 任务索引分片、flow task 查询与 migrate-index |
-| 2026-12-15 | 未发布 | 任务索引 / 进度记忆按阈值自动归档、flow archive、flow close 自动归档 |
+| 2026-12-15 | 1.3.0 | 任务索引 / 进度记忆按阈值自动归档、flow archive、flow close 自动归档 |

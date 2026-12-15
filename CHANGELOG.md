@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- 任务索引与进度记忆自动归档：阈值 `limits.task_archive_days=90`、
+  `task_archive_keep=100`、`progress_archive_keep=30`；新增 `doc-kit flow archive [--apply]`
+  （默认 dry-run）；`flow close` 收尾时自动归档。
+- 进度记忆分片 `记忆/归档/进度记忆-<年份>.md`，主文件保留最近 30 条；
+  `next_progress_number` 跨分片取最大编号。
+- `doc_lint` 新增 I03 归档阈值提醒，消息提示运行 `doc-kit flow archive --apply`；
+  骨架、AGENTS 核心、skills 与速查写明阈值与「AI 检测到后自行触发归档」。
+
+### Changed
+
+- 任务索引与进度记忆归档时改写相对 Markdown 链接，并在主文件维护 `## 归档` 链接
+  保证可达；任务编号说明改为至少三位补零，超过 999 自然四位（如 `TASK-1000`）。
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

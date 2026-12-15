@@ -143,4 +143,4 @@ load_config(project_root)
 | 2026-12-14 | 1.1.2 | flow 段配置类型校验；profile 嵌套表头改为只读映射 |
 | 2026-12-14 | 1.1.3 | flow.modules[].paths 类型校验 |
 | 2026-12-14 | 1.2.0 | 新增 task_archive_dir / task_history_index 剖面键 |
-| 2026-12-15 | 未发布 | 新增 progress_archive_dir / progress_archive_prefix / task_completed_status 剖面键与归档阈值默认值 |
+| 2026-12-15 | 1.3.0 | 新增 progress_archive_dir / progress_archive_prefix / task_completed_status 剖面键与归档阈值默认值 |
