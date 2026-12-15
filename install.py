@@ -3373,6 +3373,16 @@ def _legacy_task_artifacts(target: str, docs_root: str, language: str):
                 count += 1
     except OSError:
         pass
+    if not old_index and count:
+        # 索引已是新格式时，只提示尚未按编号登记的旧任务原文；已登记的
+        # 历史原文（如 doc-kit-ref 自己的 tasks/*任务.md）不该每次升级都提醒。
+        try:
+            import doc_flow
+            root = os.path.realpath(os.path.abspath(target))
+            config = doc_common.load_config(root)
+            count = len(doc_flow._unregistered_legacy_docs(root, config))
+        except Exception:
+            pass  # 计算失败时保留原始计数，保守提醒
     return count, old_index
 
 

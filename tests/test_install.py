@@ -1851,11 +1851,41 @@ class TestUpgradeAddsRequirementIndexLink(InstallCase):
         self.assertNotIn("## 需求分析", text)
 
     def test_upgrade_hints_legacy_tasks(self):
-        """升级发现旧任务文档时，提示迁移命令。"""
+        """升级发现未登记的旧任务文档时，提示迁移命令。"""
         self.assertEqual(self.install()[0], 0)
         legacy = self.path("docs/开发文档/任务列表/tasks/9.旧任务任务.md")
         with open(legacy, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("# 任务 9：旧任务\n")
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertIn("migrate-index", out)
+
+    def test_registered_legacy_docs_do_not_trigger_hint(self):
+        """索引已是新格式且旧任务原文已按编号登记时，不再提示迁移。"""
+        self.assertEqual(self.install()[0], 0)
+        index = ("# 任务列表\n\n## 任务导航\n\n"
+                 "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 档位 | 文档 |\n"
+                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+                 "| TASK-001 | 旧任务 | — | — | — | — | — | 已完成 | full | — |\n")
+        with open(self.path("docs/开发文档/任务列表/index.md"), "w",
+                  encoding="utf-8", newline="\n") as fh:
+            fh.write(index)
+        legacy = self.path("docs/开发文档/任务列表/tasks/1.旧任务任务.md")
+        with open(legacy, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("# 任务 1：旧任务\n")
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertNotIn("migrate-index", out)
+
+    def test_old_index_template_still_triggers_hint(self):
+        """索引仍是旧「按实施顺序」模板时，继续提示迁移。"""
+        self.assertEqual(self.install()[0], 0)
+        old_index = ("# 任务列表\n\n## 任务导航\n\n### 按实施顺序\n\n"
+                     "| 序号 | 任务 | 状态 | 文档 |\n"
+                     "| --- | --- | --- | --- |\n")
+        with open(self.path("docs/开发文档/任务列表/index.md"), "w",
+                  encoding="utf-8", newline="\n") as fh:
+            fh.write(old_index)
         code, out, _ = self.install()
         self.assertEqual(code, 0)
         self.assertIn("migrate-index", out)
