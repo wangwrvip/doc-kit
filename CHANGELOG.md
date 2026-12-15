@@ -5,6 +5,22 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
+### Added
+
+- 任务导航表新增 `档位` 列（`tweak` / `native` / `full` / `hotfix`，旧表缺列/空值按 `full`）；
+  `flow check` 按档位裁剪检查（tweak 计划、native REQ/设计/审核+最小测试记录、hotfix
+  错误修正文档、full 全量），并提供 `tier-hint` 升级提醒；归档分片 10 列迁移。
+- 新增 `doc-kit flow progress list/show` 只读查询进度记忆（主文件 + 归档分片）。
+- 安装器交互选择（语言、覆盖、superpowers、CodeGraph）统一为终端单选菜单（标准库
+  termios/msvcrt，↑/↓ + Enter，数字键快捷，非交互回退默认）。
+
+### Changed
+
+- 压缩 `AGENTS` 核心（200→109 行）与 12 个 skill 正文（中英同步），保留触发词与流程边界；
+  `doc-kit-task` 增加建任务复杂度分析与档位选择说明，`doc-kit-sync` 精简并以 `flow close` 为主路径。
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

@@ -1,7 +1,7 @@
 # doc-kit 使用速查
 
 更新日期：2026-12-15
-适用版本：doc-kit 1.4.0（开发中）
+适用版本：doc-kit 1.4.0
 
 一句话：**装进项目 → `/doc-kit-init` 一次 → 日常只记两个 skill：`doc-kit-task` 开工、
 `doc-kit-sync` 收尾。**
