@@ -8,6 +8,9 @@
 ## Naming and evidence
 
 - Task IDs increase globally with at least three zero-padded digits, for example `TASK-001` (beyond 999 they naturally use four digits, e.g. `TASK-1000`).
+- The `Tier` column takes `tweak` (simple), `native` (regular feature: REQ + design + review),
+  `full` (complex, full traceability), or `hotfix` (bug fix: bug-fix record + regression evidence);
+  a missing column or empty cell means `full`.
 - `memory/progress.md` is the task ledger: current, planned and completed tasks live there.
 - This file is navigation only: IDs, titles, requirement / design / case / review links and status. It does not copy task content.
 - Evidence lives at `{{DOCS_ROOT}}/tasks/res/TASK-<id>/`.
@@ -23,9 +26,9 @@
 
 Add one row for a new task; keep the three views in sync.
 
-| ID | Title | Requirement | Design | Test case | Review | Module | Status | Document |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-<id> | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | <plan> / — |
+| ID | Title | Requirement | Design | Test case | Review | Module | Status | Tier | Document |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-<id> | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | tweak / native / full / hotfix | <plan> / — |
 
 Write docs-root-relative plain-text paths; write `—` when absent. If you use a
 Markdown link, it resolves against this file's directory, so use `../` to reach

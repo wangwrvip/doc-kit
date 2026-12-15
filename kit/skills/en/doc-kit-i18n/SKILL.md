@@ -5,69 +5,29 @@ description: Use when English assets must be synced or checked: "update the Engl
 
 # doc-kit-i18n
 
-Keep doc-kit's Chinese and English assets in step. It compares only the
-**kit source** language trees and the message catalog; it does not translate
-documents the project has already filled in, and it does not switch a
-project's language.
+Sync or verify the kit's bilingual assets so `kit/**/zh` and `kit/**/en` stay aligned; edit kit sources only, do not translate project content.
 
-Layout: `kit/**/zh` and `kit/**/en` hold the same assets, and
-`tools/doc_kit/messages.py` holds both languages for every message key.
+Documentation paths are relative to the docs root; project-root files (`AGENTS.md`, `CLAUDE.md`, `tools/doc_kit/...`) are written relative to the project root.
 
-## When to use / when not to
+## When to use / when not to use
 
-Use after changing `kit/agents`, `kit/docs`, `kit/skills`, `kit/presets` or
-`messages.py`, or when the user asks to sync English or check bilingual
-integrity.
+Use: the user says "update the English assets", "sync English", "bilingual sync", "check the English skeleton", or "i18n".
+Do not use: translating project documents or changing business code.
 
-Do not use:
+## Process
 
-- To install or upgrade the kit -> run `install.py` in the kit directory.
-- To translate a project's own documents -> that is the project's work.
-
-## Steps
-
-1. **Compare file sets.** For `kit/agents`, `kit/docs`, `kit/skills` and each
-   `kit/presets/*`, list the relative paths under `zh` and `en` (language
-   segment removed) and compare. Report missing or extra files before fixing.
-2. **Compare structure.** Same-named files must have the same heading levels
-   and fixed sections: the AGENTS core has 10 rules and 9 H2 chapters; the
-   conventions template has seven sections; the 24 skeletons use the English
-   headings frozen in the design appendix; every skill has only `name` and
-   `description` in its frontmatter, and `description` starts with
-   `Use when ...`.
-3. **Compare message keys.** Walk `messages.MESSAGES`: every key has both `zh`
-   and `en`, both non-empty, and the English value contains no CJK.
-4. **Scan for leftover Chinese.** English assets (`kit/**/en`) contain no CJK.
-   Runtime strings in `install.py` and `tools/doc_kit/*.py` contain no CJK
-   outside `messages.py`, comments and docstrings; exceptions live in the test
-   allowlist and each needs a reason.
-5. **Print the missing list.** Summarize four classes: missing files, missing
-   message keys, CJK in English, structure mismatch; give the path and the
-   expectation for each. If none, say "bilingual assets are consistent".
-6. **Fix the kit source only.** Add the missing English assets or message keys,
-   then rerun `python3 -m unittest discover -s tests` and
-   `python3 tools/doc_kit/doc_lint.py`.
+1. Compare the path sets/contents of `kit/**/zh` and `kit/**/en` and list missing/extra/drifted assets.
+2. Sync assets: message keys live in `messages.py` (both zh and en required); English assets must contain no Chinese; add new runtime literals to `lint_i18n_allowlist.json` with a reason.
+3. Run `python3 tools/doc_kit/doc_lint.py` and related tests (`tests.test_i18n`, `tests.test_skills`); verify `.claude/skills` matches `kit/skills/zh`.
 
 ## Output
 
-- An alignment report: the four problem classes, or a consistency statement.
-- English assets and message keys added only in the kit source.
+- Bilingual alignment report and completed English assets or message keys.
 
 ## Common mistakes
 
-- Adding files without matching structure: same name, different chapter names,
-  rule numbers or skill trigger phrases.
-- Leaving Chinese punctuation or chapter names in English: English projects
-  cannot find those sections by profile.
-- Updating Chinese assets without English: the two sides drift apart.
-- Translating content the project wrote under `docs/`: upgrades never touch
-  project documents.
-- Running tests without reading the allowlist: a new justified exception
-  without a reason makes the next scan fail.
+- Updating one side only; Chinese left in English; allowlist entries without reason or stale entries; editing project docs instead of kit sources.
 
 ## What not to do
 
-- Do not translate the project's own designs, tasks or test records.
-- Do not change the installed project's language (that is
-  `install.py --language`).
-- Do not commit to git automatically.
+- Do not translate; only edit kit sources; do not auto-commit.

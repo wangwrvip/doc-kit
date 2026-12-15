@@ -26,6 +26,7 @@
 | TC-common-014 | — | 中文与英文骨架清单 | 调用 `skeleton_files` | 路径唯一、用 `/`、含全部骨架 | `tests/test_common.py::TestSkeletonFiles.test_unique_posix_and_complete` |
 | TC-common-015 | — | 语言剖面 | 调用 `profile("zh")` / `profile("en")` | 键集合一致，未知语言抛 `ValueError` | `tests/test_common.py::TestLanguageProfile.test_profiles_have_same_keys_and_reject_unknown_language` |
 | TC-common-016 | — | 仓库全部 Python 文件 | 用 3.8 语法解析 | 全部可解析 | `tests/test_common.py::TestCompat.test_all_python_files_parse_as_py38` |
+| TC-common-017 | — | flow.escalate_files 非法值 / 剖面新键 | 调用 `load_config` 与 `profile` | 非正整数报配置错误；含 tier 与 bugfix 键 | `tests/test_common.py::TestConfig.test_bad_flow_types_raise_config_error` |
 
 ## 维护规则
 

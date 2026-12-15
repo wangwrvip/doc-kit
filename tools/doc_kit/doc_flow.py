@@ -213,6 +213,7 @@ def _cell_target(cell: str, base_rel: str, empty_cells) -> str:
         return ""
     match = re.search(r"\]\(\s*([^)]+?)\s*\)", cell)
     target = match.group(1) if match else cell
+    is_markdown_link = match is not None
     target = target.strip().strip("`").strip()
     # 锚点不参与文件存在性判断；`#section` 这种纯锚点视为没有目标。
     target = target.split("#", 1)[0].strip()
@@ -222,7 +223,8 @@ def _cell_target(cell: str, base_rel: str, empty_cells) -> str:
         return ""
     if target.startswith("/"):
         return posixpath.normpath(target.lstrip("/"))
-    if target.startswith("./") or target.startswith("../"):
+    if is_markdown_link or target.startswith("./") or target.startswith("../"):
+        # Markdown 链接按登记表所在目录解析（相对文档根）；纯文本路径按文档根解析。
         return posixpath.normpath(posixpath.join(posixpath.dirname(base_rel), target))
     return posixpath.normpath(target)
 
@@ -287,16 +289,37 @@ def _registry_candidates(root: str, config: dict):
     return candidates, duplicates, prof
 
 
+_TASK_TIERS = ("tweak", "native", "full", "hotfix")
+_DEFAULT_TIER = "full"
+_TASK_TABLE_ORDER = ("number", "title", "requirement", "design", "test_case",
+                     "review", "module", "status", "tier", "plan")
+_OLD_TASK_TABLE_ORDER = ("number", "title", "requirement", "design", "test_case",
+                         "review", "module", "status", "plan")
+
+
+def _normalize_tier(value):
+    """把档位单元格归一成 (档位, 是否有效)；空值按 full，非法值回落 full。"""
+    raw = (value or "").strip().lower()
+    if not raw:
+        return _DEFAULT_TIER, True
+    if raw in _TASK_TIERS:
+        return raw, True
+    return _DEFAULT_TIER, False
+
+
 def _task_dict(number: int, values: dict, rel: str, path: str, prof: dict) -> dict:
     """把登记表一行转成任务字典（保持 discover_task 的返回形状）。"""
     empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
     links = {key: _cell_target(values.get(key, ""), rel, empty_cells)
              for key in _LINK_KEYS}
+    tier_raw = values.get("tier", "").strip()
+    tier, tier_valid = _normalize_tier(tier_raw)
     return {"number": number, "name": values["title"].strip(),
             "file": "TASK-%03d" % number, "rel": rel, "path": path,
             "kind": "registry", "links": links,
             "module": values.get("module", "").strip(),
-            "status": values.get("status", "").strip()}
+            "status": values.get("status", "").strip(),
+            "tier": tier, "tier_valid": tier_valid, "tier_raw": tier_raw}
 
 
 def _all_registry_tasks(root: str, config: dict) -> list:
@@ -360,7 +383,8 @@ def discover_task(root: str, config: dict, number=None):
     return {"number": chosen, "name": title, "file": name, "rel": rel,
             "path": os.path.join(directory, name), "kind": "legacy",
             "links": {key: "" for key in _LINK_KEYS}, "duplicates": [],
-            "module": "", "status": ""}
+            "module": "", "status": "", "tier": _DEFAULT_TIER,
+            "tier_valid": True, "tier_raw": ""}
 
 
 def task_title(task: dict, text: str) -> str:
@@ -694,8 +718,9 @@ def task_archive_plan(root: str, config: dict, today=None) -> dict:
     for row in moved_rows:
         date = dates.get(row["number"])
         year = str(date.year) if date is not None else str(today_date.year)
+        raw = _rebase_markdown_links(row["raw"], old_dir, new_dir)
         moved.append({"number": row["number"], "year": year,
-                      "raw": _rebase_markdown_links(row["raw"], old_dir, new_dir)})
+                      "raw": _normalize_archive_row(raw)})
     lines = text.splitlines()
     new_lines = [line for index, line in enumerate(lines) if index not in selected]
     result.update({
@@ -714,14 +739,26 @@ def _task_archive_path(root: str, config: dict, year: str) -> str:
     return os.path.join(archive_dir, "%s.md" % year)
 
 
-def _task_table_lines(prof: dict):
-    """按语言剖面生成标准 9 列表头与分隔行。"""
+def _task_table_lines(prof: dict, include_tier: bool = True):
+    """按语言剖面生成标准登记表表头与分隔行（默认 10 列，含档位）。"""
     reg = prof["task_registry_headers"]
-    order = ("number", "title", "requirement", "design", "test_case",
-             "review", "module", "status", "plan")
+    order = _TASK_TABLE_ORDER if include_tier else _OLD_TASK_TABLE_ORDER
     header = "| " + " | ".join(reg[key] for key in order) + " |"
     separator = "| " + " | ".join("---" for _ in order) + " |"
     return header, separator
+
+
+def _normalize_archive_row(raw: str) -> str:
+    """把归档行统一成 10 列：旧 9 列行补 full，空档位补 full。"""
+    cells = _cells(raw)
+    if len(cells) == len(_OLD_TASK_TABLE_ORDER):
+        cells.insert(len(cells) - 1, _DEFAULT_TIER)
+    elif len(cells) >= len(_TASK_TABLE_ORDER):
+        if not cells[len(_TASK_TABLE_ORDER) - 2].strip() or cells[len(_TASK_TABLE_ORDER) - 2].strip() in ("—", "-"):
+            cells[len(_TASK_TABLE_ORDER) - 2] = _DEFAULT_TIER
+    else:
+        return raw
+    return "| " + " | ".join(cells) + " |"
 
 
 def _render_task_archive(prof: dict, lang: str, year: str, rows: list,
@@ -732,30 +769,47 @@ def _render_task_archive(prof: dict, lang: str, year: str, rows: list,
              messages.t("flow.archive.updated", lang, date=today.isoformat()), "",
              messages.t("flow.archive.nav", lang), "",
              header, separator]
-    lines.extend(row["raw"] for row in rows)
+    lines.extend(_normalize_archive_row(row["raw"]) for row in rows)
     return "\n".join(lines) + "\n"
 
 
 def _append_task_archive_rows(text: str, rows: list, prof: dict) -> str:
-    """把新归档的任务行追加到已有年份分片的登记表末尾（没有表就补一张）。"""
-    reg = prof["task_registry_headers"]
+    """把新归档的任务行追加到已有年份分片的登记表末尾（没有表就补一张）。
+
+    已有分片是旧 9 列表时，先给表头与旧行补 `档位=full` 迁移成 10 列，再追加
+    新行；标准 10 列表直接追加；找不到登记表就补一张标准 10 列表。
+    """
     header, separator = _task_table_lines(prof)
+    old_header, old_separator = _task_table_lines(prof, include_tier=False)
+    expected_new = _cells(header)
+    expected_old = _cells(old_header)
     lines = text.splitlines()
-    stripped = doc_lint.strip_code(text or "").splitlines()
     insert_at = None
     index = 0
-    while index + 1 < len(stripped):
-        line = stripped[index].strip()
-        if line.startswith("|") and _separator_row(stripped[index + 1]):
-            headers = _cells(line)
-            if {reg["number"], reg["title"]} <= set(headers):
+    while index + 1 < len(lines):
+        line = lines[index].strip()
+        if line.startswith("|") and _separator_row(lines[index + 1]):
+            cells = _cells(line)
+            if cells == expected_new:
                 cursor = index + 2
-                while cursor < len(stripped) and stripped[cursor].strip().startswith("|"):
+                while cursor < len(lines) and lines[cursor].strip().startswith("|"):
+                    cursor += 1
+                insert_at = cursor
+                break
+            if cells == expected_old:
+                lines[index] = header
+                lines[index + 1] = separator
+                cursor = index + 2
+                while cursor < len(lines) and lines[cursor].strip().startswith("|"):
+                    row_cells = _cells(lines[cursor])
+                    if len(row_cells) == len(expected_old):
+                        row_cells.insert(len(row_cells) - 1, _DEFAULT_TIER)
+                    lines[cursor] = "| " + " | ".join(row_cells) + " |"
                     cursor += 1
                 insert_at = cursor
                 break
         index += 1
-    new_rows = [row["raw"] for row in rows]
+    new_rows = [_normalize_archive_row(row["raw"]) for row in rows]
     if insert_at is None:
         while lines and not lines[-1].strip():
             lines.pop()
@@ -1021,10 +1075,13 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
     level 为 error 的项影响退出码；warning 只提示（--strict 时升级）。
     closing=True 时额外检查「已执行」条目——它只在收尾那一刻才要求存在。
     """
-    prof = doc_common.profile(language(config))
+    lang = language(config)
+    prof = doc_common.profile(lang)
     flow = config.get("flow") if isinstance(config.get("flow"), dict) else {}
     findings = []
     task_text = read_text(task["path"]) if task else None
+    tier = (task or {}).get("tier") or _DEFAULT_TIER
+    is_registry = bool(task and task.get("kind") == "registry")
 
     # 1. 任务存在：旧任务文档查标题与索引登记；登记表任务没有任务文档，
     #    只查「正在执行」是否指向它（追溯链由后面的 trace-* 检查负责）。
@@ -1062,22 +1119,87 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
         # 4. 追溯链：登记表里写了的需求 / 设计 / 用例 / 审核 / 计划路径
         #    必须真实存在。默认只提醒（trace_level=warning），配置成 error
         #    或 --strict 时才影响退出码；空单元格在解析阶段已经变成空串。
-        if task.get("kind") == "registry":
-            trace_level = "error" if flow.get("trace_level") == "error" else "warning"
-            for key in _LINK_KEYS:
-                rel = (task.get("links") or {}).get(key) or ""
+        if is_registry:
+            links = task.get("links") or {}
+
+            def _trace_file(key, rel):
+                return os.path.join(docs_root(root, config), *rel.split("/"))
+
+            def _required_trace(key, level):
+                rel = links.get(key) or ""
                 if not rel:
-                    continue
-                full = os.path.join(docs_root(root, config), *rel.split("/"))
-                _finding(findings, "trace-" + key, trace_level, os.path.isfile(full),
-                         rel, messages.t("flow.hint.trace_" + key, language(config)))
+                    findings.append({
+                        "id": "trace-" + key, "level": level, "status": "fail",
+                        "path": "",
+                        "hint": messages.t("flow.hint.tier_required", lang, tier=tier,
+                                           kind=messages.t(_LINK_KIND_KEYS[key], lang))})
+                    return
+                _finding(findings, "trace-" + key, level,
+                         os.path.isfile(_trace_file(key, rel)), rel,
+                         messages.t("flow.hint.trace_" + key, lang))
+
+            if tier == "full":
+                trace_level = "error" if flow.get("trace_level") == "error" else "warning"
+                for key in _LINK_KEYS:
+                    rel = links.get(key) or ""
+                    if not rel:
+                        continue
+                    _finding(findings, "trace-" + key, trace_level,
+                             os.path.isfile(_trace_file(key, rel)), rel,
+                             messages.t("flow.hint.trace_" + key, lang))
+            elif tier == "native":
+                for key in ("requirement", "design", "review"):
+                    _required_trace(key, "error")
+            elif tier == "tweak":
+                rel = links.get("plan") or ""
+                if not rel:
+                    findings.append({
+                        "id": "trace-plan", "level": "error", "status": "fail",
+                        "path": "", "hint": messages.t("flow.hint.tweak_plan", lang)})
+                else:
+                    _finding(findings, "trace-plan", "error",
+                             os.path.isfile(_trace_file("plan", rel)), rel,
+                             messages.t("flow.hint.trace_plan", lang))
+            elif tier == "hotfix":
+                rel = links.get("plan") or ""
+                if not rel:
+                    findings.append({
+                        "id": "hotfix-record", "level": "error", "status": "fail",
+                        "path": "", "hint": messages.t("flow.hint.hotfix_record", lang)})
+                else:
+                    record_path = _trace_file("plan", rel)
+                    record_text = read_text(record_path)
+                    _finding(findings, "hotfix-record", "error",
+                             record_text is not None, rel,
+                             messages.t("flow.hint.hotfix_record", lang))
+                    if record_text is not None:
+                        headings = [m.group(1).strip()
+                                    for m in re.finditer(r"(?m)^#{2,3}\s+(.+?)\s*$",
+                                                         record_text)]
+                        missing = [h for h in prof["bugfix_headings"]
+                                   if not any(h in heading for heading in headings)]
+                        _finding(findings, "hotfix-headings", "error", not missing, rel,
+                                 messages.t("flow.hint.hotfix_headings", lang,
+                                            missing=messages.t("flow.msg.number_sep",
+                                                               lang).join(missing)))
+                        index_path = os.path.join(
+                            docs_root(root, config), *prof["bugfix_index"].split("/"))
+                        index_text = read_text(index_path) or ""
+                        _finding(findings, "hotfix-index", "error",
+                                 posixpath.basename(rel) in index_text,
+                                 prof["bugfix_index"],
+                                 messages.t("flow.hint.hotfix_index", lang))
+
+        if is_registry and not task.get("tier_valid", True):
+            _finding(findings, "task-tier", "warning", False, task["rel"],
+                     messages.t("flow.hint.bad_tier", lang,
+                                value=task.get("tier_raw", "")))
 
         # 5. 登记表里同一编号出现多次：保留第一行，但必须提醒，避免静默选错任务。
         if task.get("duplicates"):
             _finding(findings, "duplicate-task", "warning", False, task["rel"],
-                     messages.t("flow.hint.duplicate_task", language(config),
-                                numbers=messages.t("flow.msg.number_sep",
-                                                   language(config)).join(
+                     messages.t("flow.hint.duplicate_task", lang,
+                                numbers=messages.t("flow.msg.number_sep", lang).join(
                                     str(n) for n in task["duplicates"])))
 
     # 改动路径：非 git 时下面几项降级
@@ -1114,24 +1236,26 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
         if not matched:
             continue
         matched_modules.append((name, module.get("design", "")))
+        if tier == "hotfix":
+            continue
         design_rel = module.get("design") or ""
         design_path = os.path.join(docs_root(root, config), *design_rel.split("/"))
         design_text = read_text(design_path)
         _finding(findings, "module-design:" + name, "error", design_text is not None,
-                 design_rel, messages.t("flow.hint.module_design", language(config),
-                                        name=name))
+                 design_rel, messages.t("flow.hint.module_design", lang, name=name))
         if design_text is not None:
             log = section(design_text, prof["module_change_log_title"]) or ""
             _finding(findings, "module-log:" + name, "error",
                      _has_date_since(log, start_date) or _mentions_task(log, task),
-                     design_rel, messages.t("flow.hint.module_log", language(config),
+                     design_rel, messages.t("flow.hint.module_log", lang,
                                             name=name, date=start_date))
-        test_design_text = read_text(os.path.join(
-            docs_root(root, config), *prof["test_design"].split("/"))) or ""
-        module_index = section(test_design_text, prof["test_design_module_title"]) or ""
-        _finding(findings, "test-design:" + name, "warning", name in module_index,
-                 prof["test_design"], messages.t("flow.hint.test_design",
-                                                 language(config), name=name))
+        if tier == "full":
+            test_design_text = read_text(os.path.join(
+                docs_root(root, config), *prof["test_design"].split("/"))) or ""
+            module_index = section(test_design_text, prof["test_design_module_title"]) or ""
+            _finding(findings, "test-design:" + name, "warning", name in module_index,
+                     prof["test_design"], messages.t("flow.hint.test_design",
+                                                     lang, name=name))
 
     if code_changed is not None:
         unmapped = []
@@ -1143,30 +1267,56 @@ def check_project(root: str, config: dict, state: dict, task, closing=False):
         if unmapped:
             findings.append({"id": "unmapped", "level": "warning", "status": "fail",
                              "path": ", ".join(unmapped[:5]),
-                             "hint": messages.t("flow.hint.unmapped", language(config),
+                             "hint": messages.t("flow.hint.unmapped", lang,
                                                 count=len(unmapped))})
+        if is_registry and tier != "full":
+            escalate_limit = flow.get("escalate_files", 6)
+            if (len(code_changed) > escalate_limit
+                    or len(matched_modules) > 1):
+                _finding(findings, "tier-hint", "warning", False, "",
+                         messages.t("flow.hint.tier_escalate", lang, tier=tier,
+                                    count=len(code_changed),
+                                    modules=len(matched_modules),
+                                    limit=escalate_limit))
 
-    # 7/8. 改了测试文件：用例执行记录必须有用例日期 >= 起点；测试日志提醒
+    # 7/8. 改了测试文件：按档位检查测试记录
     if test_changed:
-        case_text = read_text(os.path.join(
-            docs_root(root, config), *prof["test_case_log"].split("/"))) or ""
-        _finding(findings, "case-log", "error", _has_date_since(case_text, start_date),
-                 prof["test_case_log"], messages.t("flow.hint.case_log",
-                                                   language(config), date=start_date))
-        log_text = read_text(os.path.join(
-            docs_root(root, config), *prof["test_log"].split("/"))) or ""
-        _finding(findings, "test-log", "warning", _has_date_since(log_text, start_date),
-                 prof["test_log"], messages.t("flow.hint.test_log",
-                                              language(config), date=start_date))
+        if tier == "full":
+            case_text = read_text(os.path.join(
+                docs_root(root, config), *prof["test_case_log"].split("/"))) or ""
+            _finding(findings, "case-log", "error",
+                     _has_date_since(case_text, start_date),
+                     prof["test_case_log"], messages.t("flow.hint.case_log",
+                                                       lang, date=start_date))
+            log_text = read_text(os.path.join(
+                docs_root(root, config), *prof["test_log"].split("/"))) or ""
+            _finding(findings, "test-log", "warning",
+                     _has_date_since(log_text, start_date),
+                     prof["test_log"], messages.t("flow.hint.test_log",
+                                                  lang, date=start_date))
+        elif tier == "native":
+            case_text = read_text(os.path.join(
+                docs_root(root, config), *prof["test_case_log"].split("/"))) or ""
+            log_text = read_text(os.path.join(
+                docs_root(root, config), *prof["test_log"].split("/"))) or ""
+            ok = (_has_date_since(case_text, start_date)
+                  or _has_date_since(log_text, start_date))
+            findings.append({
+                "id": "test-record", "level": "error",
+                "status": "pass" if ok else "fail",
+                "path": prof["test_case_log"] + " / " + prof["test_log"],
+                "hint": "" if ok else messages.t("flow.hint.test_record", lang,
+                                                 date=start_date)})
 
-    # 9. 测试报告：默认提醒，require_report 时升级为错误
-    report_level = "error" if flow.get("require_report") else "warning"
-    report_text = read_text(os.path.join(
-        docs_root(root, config), *prof["test_report"].split("/"))) or ""
-    report_section = section(report_text, prof["test_report_section"]) or ""
-    _finding(findings, "test-report", report_level,
-             bool(task) and _mentions_task(report_section, task),
-             prof["test_report"], messages.t("flow.hint.report", language(config)))
+    # 9. 测试报告：只要求 full 档位
+    if tier == "full":
+        report_level = "error" if flow.get("require_report") else "warning"
+        report_text = read_text(os.path.join(
+            docs_root(root, config), *prof["test_report"].split("/"))) or ""
+        report_section = section(report_text, prof["test_report_section"]) or ""
+        _finding(findings, "test-report", report_level,
+                 bool(task) and _mentions_task(report_section, task),
+                 prof["test_report"], messages.t("flow.hint.report", lang))
 
     if flow.get("strict"):
         for item in findings:
@@ -1616,17 +1766,14 @@ def _migrate_task_index(root: str, config: dict, language_code: str, apply: bool
     if not migrated:
         print(messages.t("flow.task.migrate_no_old", language_code), file=sys.stderr)
         return 2
-    table_header = "| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
-        reg["number"], reg["title"], reg["requirement"], reg["design"],
-        reg["test_case"], reg["review"], reg["module"], reg["status"], reg["plan"])
-    table_sep = "| " + " | ".join("---" for _ in range(9)) + " |"
+    table_header, table_sep = _task_table_lines(prof)
     lines = [messages.t("flow.task.migrate_heading", language_code), "",
              messages.t("flow.task.migrate_updated", language_code,
                         date=time.strftime("%Y-%m-%d")), "",
              messages.t("flow.task.migrate_nav", language_code), "",
              table_header, table_sep]
     for number, title, status, doc in sorted(migrated):
-        lines.append("| TASK-%03d | %s | — | — | — | — | — | %s | %s |"
+        lines.append("| TASK-%03d | %s | — | — | — | — | — | %s | full | %s |"
                      % (number, title, status, doc))
     lines.extend(["", messages.t("flow.task.migrate_note", language_code,
                                  history=history_rel, task_dir=prof["task_dir"])])
@@ -1696,6 +1843,9 @@ def cmd_task(args) -> int:
             print(messages.t("flow.task.field", lang,
                              label=messages.t("flow.task.status", lang),
                              value=task["status"]))
+        print(messages.t("flow.task.field", lang,
+                         label=messages.t("flow.task.tier", lang),
+                         value=task.get("tier") or _DEFAULT_TIER))
         return 0
 
     tasks = _all_registry_tasks(root, config)
@@ -1720,10 +1870,76 @@ def cmd_task(args) -> int:
     for task in matched:
         print(messages.t("flow.task.list_item", lang,
                          identifier=task["file"], title=task["name"],
-                         status=task["status"] or "—"))
+                         status=task["status"] or "—",
+                         tier=task.get("tier") or _DEFAULT_TIER))
     if not matched:
         print(messages.t("flow.task.no_match", lang))
     return 0
+
+
+def _ordered_progress_shards(root: str, config: dict):
+    """进度记忆查询顺序：主文件在前，归档分片按年份从新到旧。"""
+    shards = _progress_archive_shards(root, config)
+    return [shards[0]] + list(reversed(shards[1:]))
+
+
+def cmd_progress(args) -> int:
+    """只读查询进度记忆：list 输出摘要与最近条目，show 输出单条全文。"""
+    root = project_root(args.target)
+    try:
+        config = load_config(root)
+    except doc_common.ConfigError as exc:
+        print(messages.t("flow.err.config", doc_common.DEFAULT_LANGUAGE, error=exc),
+              file=sys.stderr)
+        return 2
+    lang = language(config)
+    prof = doc_common.profile(lang)
+    if args.progress_command == "list":
+        path = progress_path(root, config)
+        text = read_text(path)
+        if text is None:
+            print(messages.t("flow.err.no_progress", lang,
+                             path=prof["memory_progress"]), file=sys.stderr)
+            return 2
+        lines = []
+        for chapter in prof["progress_chapters"][:2]:
+            body = (section(text, chapter) or "").strip()
+            lines.extend(["## " + chapter, body or messages.t("flow.progress.none", lang), ""])
+        lines.append("## " + prof["progress_chapters"][2])
+        limit = args.limit if args.limit is not None else 10
+        shown = 0
+        for _rel, shard_path in _ordered_progress_shards(root, config):
+            shard_text = read_text(shard_path) or ""
+            shard_lines = shard_text.splitlines()
+            for _number, _old, start, _end in doc_lint.progress_entries(
+                    shard_text, prof, lang):
+                if start < 1 or start > len(shard_lines):
+                    continue
+                if shown >= limit:
+                    break
+                lines.append(shard_lines[start - 1].strip())
+                shown += 1
+            if shown >= limit:
+                break
+        if shown == 0:
+            lines.append(messages.t("flow.progress.none", lang))
+        print("\n".join(lines))
+        return 0
+    if args.progress_command == "show":
+        number = args.entry
+        for _rel, shard_path in _ordered_progress_shards(root, config):
+            shard_text = read_text(shard_path) or ""
+            shard_lines = shard_text.splitlines()
+            for entry_number, _old, start, end in doc_lint.progress_entries(
+                    shard_text, prof, lang):
+                if entry_number != number:
+                    continue
+                print("\n".join(shard_lines[start - 1:end]).rstrip())
+                return 0
+        print(messages.t("flow.err.no_progress_entry", lang, number=number),
+              file=sys.stderr)
+        return 2
+    return 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1782,6 +1998,15 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("--apply", action="store_true",
                          help="真正写文件；默认只打印计划")
     archive.add_argument("--target", default=".")
+
+    progress = sub.add_parser("progress", help="查询进度记忆")
+    progress_sub = progress.add_subparsers(dest="progress_command", required=True)
+    plist = progress_sub.add_parser("list", help="列出进度记忆摘要")
+    plist.add_argument("--limit", type=int, default=None)
+    plist.add_argument("--target", default=".")
+    pshow = progress_sub.add_parser("show", help="显示单条进度条目")
+    pshow.add_argument("entry", type=int, help="进度条目编号")
+    pshow.add_argument("--target", default=".")
     return parser
 
 
@@ -1798,6 +2023,8 @@ def main(argv=None) -> int:
         return cmd_task(args)
     if args.command == "archive":
         return cmd_archive(args)
+    if args.command == "progress":
+        return cmd_progress(args)
     return cmd_check(args)
 
 

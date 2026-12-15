@@ -1,7 +1,7 @@
 # doc-kit 使用速查
 
-更新日期：2026-12-14
-适用版本：doc-kit 1.1.2
+更新日期：2026-12-15
+适用版本：doc-kit 1.4.0（开发中）
 
 一句话：**装进项目 → `/doc-kit-init` 一次 → 日常只记两个 skill：`doc-kit-task` 开工、
 `doc-kit-sync` 收尾。**
@@ -69,6 +69,12 @@ python3 /path/to/doc-kit/install.py --target <项目>
 路径；若用 Markdown 链接，按 `任务列表/` 目录解析，用 `../` 指回文档根。
 旧格式的 `任务列表/tasks/*.md` 保留为历史，`flow` 找不到导航行时自动回落。
 
+任务导航表带 `档位` 列（取值 `tweak` / `native` / `full` / `hotfix`，旧表缺列按 `full` 处理）：
+建任务时 `doc-kit-task` 先分析需求与影响范围、推荐档位并说明理由，用户用选择菜单确认或改选。
+`tweak` 写任务计划简短说明；`native` 需要 REQ、设计与代码审核（改测试时补最小执行记录）；
+`full` 走完整追溯链；`hotfix` 写入错误修正文档与回归证据。执行中命中跨模块/新能力/
+接口/架构变化等升级信号时暂停，让用户选择继续或升级 full。
+
 任务索引与进度记忆按明确阈值自动归档（配置在 `tools/doc_kit/config.json` 的 `limits`）：
 
 - 任务索引：已完成任务早于 90 天或主表超过 100 条时，把最旧已完成任务移到
@@ -93,6 +99,8 @@ doc-kit flow task list --status 进行中    # 列出匹配任务
 doc-kit flow task search 关键词           # 按标题 / 关联路径搜索
 doc-kit flow task migrate-index           # 旧索引迁移计划（默认 dry-run）
 doc-kit flow task migrate-index --apply   # 执行迁移；旧索引存为 `历史索引.md`
+doc-kit flow progress list --limit 10     # 查看正在执行/计划与最近已执行标题
+doc-kit flow progress show 61             # 查看某条进度条目全文
 doc-kit flow archive                      # 查看待归档计划（默认 dry-run）
 doc-kit flow archive --apply              # 按阈值归档任务索引与进度记忆（AI 自动执行）
 
@@ -132,6 +140,7 @@ doc-kit upgrade        # 或 python3 install.py --target <项目>
   `doc-kit flow task migrate-index` 查看计划，`--apply` 执行。旧索引保存为
   `历史索引.md`，旧任务文档保留在 `tasks/`。
 - 旧 `tasks/*.md` 继续可读；`flow` 保留回落。
+- 交互式安装（真实终端）的语言、覆盖、superpowers、CodeGraph 选择统一为终端单选菜单（↑/↓ + Enter，数字键快捷）；非交互走默认。
 - 升级后跑一次 `doc-kit status` 与 `doc_lint` 确认。
 
 ## 6. 最小示例

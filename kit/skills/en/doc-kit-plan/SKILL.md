@@ -5,68 +5,30 @@ description: Use when a task and an implementation plan need to be connected: "w
 
 # doc-kit-plan
 
-Draw one traceable line in either direction: task -> implementation plan, or an
-existing spec / plan -> task. Requirement clarification and plan writing stay
-with `superpowers:brainstorming` and `superpowers:writing-plans`; this skill only
-handles placement, registration and two-way links.
+Create bidirectional links between tasks and implementation plans and register indexes; it does not replace `superpowers:writing-plans`.
 
-Document paths are relative to the documents root; project-root files
-(`AGENTS.md`, `tests/`) use the full project path.
+Documentation paths are relative to the docs root; project-root files (`AGENTS.md`, `CLAUDE.md`, `tools/doc_kit/...`) are written relative to the project root.
 
-## When to use / when not to
+## When to use / when not to use
 
-Use when a task needs an implementation plan, when an existing spec or plan must
-be imported into the task navigation table, or when the plan and the task row do
-not reference each other.
+Use: the user says "write an implementation plan", "turn this task into a plan", "import a plan", or "link the plan to the task".
+Do not use: requirement clarification (`superpowers:brainstorming`), task registration (`doc-kit-task`), or resuming (`doc-kit-resume`).
 
-Do not use:
+## Process
 
-- Before the requirement is clear -> run `superpowers:brainstorming` first.
-- To write the plan body -> use `superpowers:writing-plans`; this skill decides
-  where it lives and how it is registered.
-- To register a task only -> `doc-kit-task`.
-- To review progress when resuming -> `doc-kit-resume`.
-
-## Steps
-
-1. **Pick the direction first.** Either "a task exists, a plan is missing" or "a
-   plan exists, a task is missing"; when both are missing, register the task
-   first. If the direction is unclear, ask the user; do not guess.
-2. **Clarify before planning.** When goals, boundaries or trade-offs are unclear,
-   follow the working mode recorded in `AGENTS.md` and run
-   `superpowers:brainstorming`; write no plan before that is done.
-3. **Task -> plan.** Read the task's navigation row; write the plan with
-   `superpowers:writing-plans` into the project's plan directory (by default
-   `docs/superpowers/plans/`; project plans go in `tasks/plans/`), with the
-   `TASK-xxx` link and the spec path at the top; then write the plan path into
-   the row's Document column. Plan steps correspond to the row's scope.
-4. **Plan -> task.** Add a `TASK-xxx` row to the `tasks/index.md` navigation
-   table, filling the requirement / design / test-case / review columns (write
-   `—` when absent); write the task ID back into the plan header. One plan maps
-   to one task; do not register it twice.
-5. **Link both ways.** The navigation row points at the plan and the plan header
-   points back at the task. Titles and IDs must match on both sides; update both
-   links when either changes.
-6. **Do not copy the body.** Keep only a summary and a link in the task row; the
-   plan remains the single detailed source.
+1. Decide the direction (task→plan or plan→task); if both are missing, register the task first. Clarify requirements with `superpowers:brainstorming` first.
+2. Task→plan: read the task row in `tasks/index.md`; write the plan with `superpowers:writing-plans` under the project's plan directory (default `tasks/plans/TASK-xxx.md`); put the TASK link and Spec path at the top and write the plan path into the navigation row's "Document" column.
+3. Plan→task: add a `TASK-xxx` row to the navigation table with requirement/design/case/review cells (`—` when absent); write the task ID back into the plan header; never import the same plan twice.
+4. Verify the bidirectional link: IDs and titles match on both sides; do not copy plan content into task rows.
 
 ## Output
 
-- An implementation plan (or one new task row), with links both ways.
-- The task navigation entry, plus the spec and plan paths when relevant.
+- One plan (or task row) + bidirectional links + index registration.
 
 ## Common mistakes
 
-- Writing a plan without brainstorming: goals and boundaries are unsettled and
-  the plan gets rewritten.
-- Keeping steps in both the plan and the task row: the two drift apart.
-- Importing the same plan as several tasks: IDs and the navigation table become a
-  mess.
-- Renaming one side only: the two-way link breaks.
-- Copying the plan body into the task row: two texts to maintain.
+- Skipping brainstorming; writing steps on both sides; importing one plan twice; updating only one link.
 
 ## What not to do
 
-- Do not replace `superpowers:brainstorming` or `superpowers:writing-plans`.
-- Do not decide requirement trade-offs, plan scope or task priority for the user.
-- Do not commit to git automatically.
+- Do not replace `superpowers:writing-plans`; do not make requirement trade-offs for the user; do not auto-commit.

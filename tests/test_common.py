@@ -155,6 +155,9 @@ class TestConfig(unittest.TestCase):
             ({"flow": {"trace_level": "loud"}}, "trace_level"),
             ({"flow": {"require_report": "yes"}}, "require_report"),
             ({"flow": {"strict": 1}}, "strict"),
+            ({"flow": {"escalate_files": 0}}, "escalate_files"),
+            ({"flow": {"escalate_files": "6"}}, "escalate_files"),
+            ({"flow": {"escalate_files": True}}, "escalate_files"),
         ]
         for config, key in cases:
             with self.subTest(key):
@@ -423,6 +426,16 @@ class TestLanguageProfile(unittest.TestCase):
         with self.assertRaises(TypeError):
             prof["task_registry_headers"]["number"] = "changed"
         self.assertEqual(prof["task_registry_headers"]["number"], "编号")
+
+    def test_profiles_have_tier_and_bugfix_keys(self):
+        zh, en = doc_common.profile("zh"), doc_common.profile("en")
+        self.assertEqual(zh["task_registry_headers"]["tier"], "档位")
+        self.assertEqual(en["task_registry_headers"]["tier"], "Tier")
+        self.assertEqual(zh["bugfix_index"], "错误修正/index.md")
+        self.assertEqual(en["bugfix_index"], "bug-fixes/index.md")
+        self.assertIn("问题描述", zh["bugfix_headings"])
+        self.assertIn("Description", en["bugfix_headings"])
+        self.assertEqual(doc_common.default_config()["flow"]["escalate_files"], 6)
 
     def test_profiles_have_check_index(self):
         self.assertEqual(doc_common.profile("zh")["check_index"], "代码检查/index.md")

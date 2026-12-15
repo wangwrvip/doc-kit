@@ -129,22 +129,45 @@ class TestSuperpowersGuidance(unittest.TestCase):
 
 
 class TestInteractiveHelpers(unittest.TestCase):
-    """交互问答与冲突预览的小工具。"""
+    """交互选择菜单与冲突预览的小工具。"""
 
-    def test_ask_uses_default_on_empty_and_eof(self):
-        with unittest.mock.patch("builtins.input", return_value=""):
+    def test_select_menu_navigation_enter_and_digits(self):
+        out = StringIO()
+        opts = [("zh", "中文"), ("en", "English")]
+        self.assertEqual(install._select_menu("语言", opts, 0,
+                                              keys=["enter"], out=out), "zh")
+        self.assertEqual(install._select_menu("语言", opts, 0,
+                                              keys=["down", "enter"], out=out), "en")
+        self.assertEqual(install._select_menu("语言", opts, 0,
+                                              keys=["up", "enter"], out=out), "en")
+        self.assertEqual(install._select_menu("语言", opts, 0,
+                                              keys=["digit:2"], out=out), "en")
+        self.assertEqual(install._select_menu("语言", opts, 1,
+                                              keys=["digit:1"], out=out), "zh")
+
+    def test_select_menu_cancel_and_non_interactive_default(self):
+        out = StringIO()
+        opts = [("yes", "是"), ("no", "否")]
+        self.assertEqual(install._select_menu("继续？", opts, 0,
+                                              keys=["cancel"], out=out), "yes")
+        self.assertEqual(install._select_menu("继续？", opts, 1,
+                                              keys=[], out=out), "no")
+        buf = StringIO()
+        self.assertEqual(install._select_menu("继续？", opts, 1,
+                                              interactive=False, out=buf), "no")
+        self.assertEqual(buf.getvalue(), "")
+
+    def test_ask_y_uses_menu_and_default(self):
+        selected = []
+        def fake_menu(title, options, default=0, **kwargs):
+            selected.append((title, options, default))
+            return options[default][0]
+        with unittest.mock.patch.object(install, "_select_menu", side_effect=fake_menu):
             self.assertTrue(install._ask("继续？", True))
             self.assertFalse(install._ask("继续？", False))
-        with unittest.mock.patch("builtins.input", side_effect=EOFError):
-            self.assertTrue(install._ask("继续？", True))
-
-    def test_ask_parses_yes_and_no(self):
-        for answer in ("y", "yes", "是", "Y"):
-            with unittest.mock.patch("builtins.input", return_value=answer):
-                self.assertTrue(install._ask("继续？", False), answer)
-        for answer in ("n", "no", "否"):
-            with unittest.mock.patch("builtins.input", return_value=answer):
-                self.assertFalse(install._ask("继续？", True), answer)
+        self.assertEqual(selected[0][2], 0)
+        self.assertEqual(selected[1][2], 1)
+        self.assertEqual([opt[0] for opt in selected[0][1]], ["yes", "no"])
 
     def test_keeps_preview_lists_modified_kit_file(self):
         target = tempfile.mkdtemp(prefix="dockit-keeps-")

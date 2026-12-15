@@ -582,23 +582,154 @@ def _interactive() -> bool:
         return False
 
 
-def _ask(question: str, default: bool) -> bool:
-    """问一个是非问题；回车取默认值，Ctrl-C / EOF 也按默认值处理。
+def _terminal_keys():
+    """返回 (按键迭代器, 关闭回调)；终端不支持原始输入时返回 None。
 
-    参数：question —— 问题文本（不带方括号提示）
-    参数：default  —— 直接回车时的答案
+    迭代器产出 "up" / "down" / "enter" / "cancel" / "digit:<n>"；
+    POSIX 用 termios 临时切换 raw 模式，Windows 用 msvcrt.getwch。
+    """
+    if not _interactive():
+        return None
+    if os.name == "nt":
+        try:
+            import msvcrt
+        except ImportError:
+            return None
+
+        def gen_windows():
+            while True:
+                char = msvcrt.getwch()
+                if char in ("\r", "\n"):
+                    yield "enter"
+                    return
+                if char == "\x03":
+                    yield "cancel"
+                    return
+                if char in ("\x00", "\xe0"):
+                    code = msvcrt.getwch()
+                    if code == "H":
+                        yield "up"
+                    elif code == "P":
+                        yield "down"
+                elif char.isdigit():
+                    yield "digit:" + char
+        return gen_windows(), (lambda: None)
+    try:
+        import termios
+        import tty
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+    except (ImportError, OSError, ValueError, AttributeError):
+        return None
+    try:
+        tty.setraw(fd)
+    except Exception:
+        return None
+
+    def gen_posix():
+        while True:
+            char = os.read(fd, 1).decode("utf-8", "ignore")
+            if not char:
+                yield "cancel"
+                return
+            if char in ("\r", "\n"):
+                yield "enter"
+                return
+            if char == "\x03":
+                yield "cancel"
+                return
+            if char == "\x1b":
+                seq = os.read(fd, 2).decode("utf-8", "ignore")
+                if seq == "[A":
+                    yield "up"
+                elif seq == "[B":
+                    yield "down"
+            elif char.isdigit():
+                yield "digit:" + char
+
+    def close():
+        try:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        except (OSError, termios.error):
+            pass
+    return gen_posix(), close
+
+
+def _select_menu(title: str, options: list, default: int = 0,
+                 keys=None, interactive: bool = True, out=None):
+    """终端单选项菜单：↑/↓ 移动、Enter 确认、数字键直接选。
+
+    参数：title       —— 标题文本（含操作提示）
+    参数：options     —— [(value, label), ...]
+    参数：default     —— 默认高亮下标
+    参数：keys        —— 测试用按键序列；None 时从真实终端读取
+    参数：interactive —— False 时直接返回默认值，不打印
+    参数：out         —— 输出流，默认 sys.stdout
+    返回：选中项的 value；Ctrl-C / EOF / 无法读取按键时返回默认值
+    """
+    out = out if out is not None else sys.stdout
+    if not options:
+        raise ValueError("options must not be empty")
+    default_index = default if 0 <= default < len(options) else 0
+    if not interactive:
+        return options[default_index][0]
+    closer = lambda: None
+    if keys is None:
+        source = _terminal_keys()
+        if source is None:
+            return options[default_index][0]
+        key_iter, closer = source
+    else:
+        key_iter = iter(keys)
+    selected = default_index
+    line_count = len(options) + 1
+
+    def draw(first):
+        if not first:
+            out.write("\x1b[%dA" % line_count)
+        out.write("\x1b[J" + title + "\n")
+        for index, (_value, label) in enumerate(options):
+            prefix = "❯ " if index == selected else "  "
+            out.write(prefix + label + "\n")
+        out.flush()
+
+    draw(True)
+    try:
+        for key in key_iter:
+            if key == "enter":
+                return options[selected][0]
+            if key == "cancel":
+                return options[default_index][0]
+            if key == "up":
+                selected = (selected - 1) % len(options)
+            elif key == "down":
+                selected = (selected + 1) % len(options)
+            elif isinstance(key, str) and key.startswith("digit:"):
+                try:
+                    index = int(key.split(":", 1)[1]) - 1
+                except ValueError:
+                    continue
+                if 0 <= index < len(options):
+                    return options[index][0]
+            draw(False)
+    finally:
+        closer()
+    return options[default_index][0]
+
+
+def _ask(question: str, default: bool, language: str = None) -> bool:
+    """问一个是非问题：用菜单选择「是 / 否」，默认项高亮；取消时取默认值。
+
+    参数：question —— 问题文本（菜单标题）
+    参数：default  —— 默认选中的答案
+    参数：language —— 菜单文案语言；None 用默认语言
     返回：bool，用户的选择
     """
-    suffix = "[Y/n]" if default else "[y/N]"
-    try:
-        answer = input("%s %s " % (question, suffix))
-    except (EOFError, KeyboardInterrupt):
-        print()
-        return default
-    answer = answer.strip().lower()
-    if not answer:
-        return default
-    return answer in ("y", "yes", messages.t("install.answer.yes", doc_common.DEFAULT_LANGUAGE))
+    language = language or doc_common.DEFAULT_LANGUAGE
+    options = [("yes", messages.t("install.menu.yes", language)),
+               ("no", messages.t("install.menu.no", language))]
+    selected = _select_menu(question, options, 0 if default else 1)
+    return selected == "yes"
 
 
 def _run_installer_command(argv: list, label: str, timeout: int = 300) -> bool:
@@ -633,7 +764,8 @@ def _run_installer_command(argv: list, label: str, timeout: int = 300) -> bool:
     return True
 
 
-def _offer_optional_deps(interactive: bool, assume_yes: bool) -> None:
+def _offer_optional_deps(interactive: bool, assume_yes: bool,
+                         language: str = None) -> None:
     """安装收尾的可选依赖引导：superpowers 与 CodeGraph。
 
     `assume_yes`（`--yes`）只自动安装 superpowers——它是 brainstorming 等
@@ -643,11 +775,12 @@ def _offer_optional_deps(interactive: bool, assume_yes: bool) -> None:
     参数：interactive —— 是否处于可交互终端
     参数：assume_yes  —— 是否由 `--yes` 跳过询问
     """
+    language = language or doc_common.DEFAULT_LANGUAGE
     installed, _ = superpowers_status()
     if installed:
         print(superpowers_hint())
     elif assume_yes or (interactive and _ask(
-            messages.t("install.deps.superpowers_prompt", doc_common.DEFAULT_LANGUAGE), True)):
+            messages.t("install.deps.superpowers_prompt", language), True, language)):
         if install_superpowers():
             print(messages.t("install.deps.restart", doc_common.DEFAULT_LANGUAGE))
         else:
@@ -658,7 +791,7 @@ def _offer_optional_deps(interactive: bool, assume_yes: bool) -> None:
     if codegraph_status():
         print(messages.t("install.deps.codegraph_installed", doc_common.DEFAULT_LANGUAGE))
     elif interactive and not assume_yes and _ask(
-            messages.t("install.deps.codegraph_prompt", doc_common.DEFAULT_LANGUAGE), False):
+            messages.t("install.deps.codegraph_prompt", language), False, language):
         npm = shutil.which("npm")
         if npm and _run_installer_command(
                 [npm, "install", "-g", CODEGRAPH_PACKAGE], "CodeGraph CLI"):
@@ -3274,13 +3407,11 @@ def _ask_language(args) -> None:
         return                       # 清单坏了：让 run_install 去报明确错误
     if isinstance(manifest, dict) and manifest.get("language"):
         return                       # 升级：沿用清单记录，不再追问
-    try:
-        answer = input(messages.t("install.ask.language",
-                                  doc_common.DEFAULT_LANGUAGE) + " ")
-    except (EOFError, KeyboardInterrupt):
-        print()
-        return
-    if answer.strip().lower() == "en":
+    title = messages.t("install.menu.language_title", doc_common.DEFAULT_LANGUAGE)
+    options = [("zh", messages.t("install.menu.lang.zh", doc_common.DEFAULT_LANGUAGE)),
+               ("en", messages.t("install.menu.lang.en", doc_common.DEFAULT_LANGUAGE))]
+    choice = _select_menu(title, options, 0)
+    if choice == "en":
         args.language = "en"
 
 
@@ -3340,11 +3471,11 @@ def main(argv=None) -> int:
                     print("  - " + rel)
                 if len(keeps) > 10:
                     print(messages.t("install.msg.keeps_more", language, count=len(keeps)))
-                if _ask(messages.t("install.ask.overwrite_all", language), False):
+                if _ask(messages.t("install.ask.overwrite_all", language), False, language):
                     args.force = True
         code = run_install(args)
         if not args.dry_run:
-            _offer_optional_deps(interactive, args.yes)
+            _offer_optional_deps(interactive, args.yes, language)
             print(messages.t("install.msg.next_step", language))
             _print_legacy_hint(args.target, language)
         return code

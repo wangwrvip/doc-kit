@@ -77,3 +77,4 @@ t(key, language, **kwargs)
 | 2026-12-14 | 1.1.2 | flow 校验消息、t() 错误带 key、重复键守护 |
 | 2026-12-14 | 1.1.3 | flow 编号分隔符与模块校验文案 |
 | 2026-12-14 | 1.2.0 | flow task 查询与迁移提示文案 |
+| 2026-12-15 | 未发布 | flow progress/progress 档位检查提示、hotfix 与安装器菜单文案 |

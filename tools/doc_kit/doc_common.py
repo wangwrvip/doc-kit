@@ -84,6 +84,8 @@ DEFAULT_CONFIG = {
         # 追溯链检查的默认级别：warning 只提醒，error 影响退出码。
         # --strict 仍会把全部 warning 升级为 error。
         "trace_level": "warning",
+        # 非 full 档位改动文件数超过该值时，flow check 给出升级提示。
+        "escalate_files": 6,
     },
     "pre_compact_text": (
         "[doc-kit] 写压缩摘要时逐项保留：当前任务的编号与名称；三个记忆文件的路径（见下一行）；"
@@ -170,8 +172,10 @@ _ZH_PROFILE = {
     "task_registry_headers": MappingProxyType({
         "number": "编号", "title": "标题", "requirement": "需求",
         "design": "设计", "test_case": "用例", "review": "审核",
-        "module": "模块", "status": "状态", "plan": "文档",
+        "module": "模块", "status": "状态", "tier": "档位", "plan": "文档",
     }),
+    "bugfix_index": "错误修正/index.md",
+    "bugfix_headings": ("问题描述", "解决方案", "实现内容", "测试验证方案", "测试验证结果"),
     "empty_link_cells": ("", "-", "—", "–", "无", "none", "n/a", "tbd"),
     "task_index": "任务列表/index.md",
     "task_archive_dir": "任务列表/归档",
@@ -258,8 +262,10 @@ _EN_PROFILE = {
     "task_registry_headers": MappingProxyType({
         "number": "ID", "title": "Title", "requirement": "Requirement",
         "design": "Design", "test_case": "Test case", "review": "Review",
-        "module": "Module", "status": "Status", "plan": "Document",
+        "module": "Module", "status": "Status", "tier": "Tier", "plan": "Document",
     }),
+    "bugfix_index": "bug-fixes/index.md",
+    "bugfix_headings": ("Description", "Fix", "Implementation", "Verification"),
     "empty_link_cells": ("", "-", "—", "–", "none", "n/a", "tbd"),
     "task_index": "tasks/index.md",
     "task_archive_dir": "tasks/archive",
@@ -524,6 +530,12 @@ def load_config(project_root: str, config_file: str = None) -> dict:
         if boolean_key in flow_value and not isinstance(flow_value[boolean_key], bool):
             raise ConfigError(t("common.config.bad_flow_bool", language,
                                 option=boolean_key, value=flow_value[boolean_key], path=path))
+    if "escalate_files" in flow_value:
+        escalate_value = flow_value["escalate_files"]
+        if (not isinstance(escalate_value, int) or isinstance(escalate_value, bool)
+                or escalate_value < 1):
+            raise ConfigError(t("common.config.bad_flow_escalate_files", language,
+                                value=escalate_value, path=path))
     rules = data.get("rules", {})
     if not isinstance(rules, dict):
         raise ConfigError(t("common.config.bad_rules", language, path=path))

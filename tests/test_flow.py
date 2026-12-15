@@ -875,6 +875,209 @@ class TestArchiveTasks(FlowCase):
         self.assertIn("没有满足", out)
 
 
+class TestProgressCommands(FlowCase):
+    ARCHIVE = "# 进度记忆归档 2026\n\n## 已执行\n\n" + _pentry(2, "2026-12-02", "二") + "\n\n" + _pentry(1, "2026-12-01", "一") + "\n"
+
+    def setup_project(self):
+        progress = _progress([_pentry(4, "2026-12-04", "四"), _pentry(3, "2026-12-03", "三")])
+        progress = progress.replace("## 正在执行\n\n（无）", "## 正在执行\n\n- 正在做示例任务") \
+                           .replace("## 计划执行\n\n（无）", "## 计划执行\n\n- 下一步计划")
+        self.make(files={"记忆/进度记忆.md": progress,
+                         "记忆/归档/进度记忆-2026.md": self.ARCHIVE})
+
+    def test_list_shows_sections_and_recent_headers(self):
+        self.setup_project()
+        code, out, err = self.run_flow("progress", "list", "--limit", "3")
+        self.assertEqual(code, 0, err)
+        self.assertIn("正在做示例任务", out)
+        self.assertIn("下一步计划", out)
+        self.assertIn("- 4（2026-12-04）**四**", out)
+        self.assertIn("- 3（2026-12-03）**三**", out)
+        self.assertIn("- 2（2026-12-02）**二**", out)
+        self.assertNotIn("- 1（2026-12-01）**一**", out)
+
+    def test_list_limit_and_default(self):
+        self.setup_project()
+        code, out, err = self.run_flow("progress", "list", "--limit", "1")
+        self.assertEqual(code, 0, err)
+        self.assertIn("**四**", out)
+        self.assertNotIn("**三**", out)
+
+    def test_show_main_and_archive_entries(self):
+        self.setup_project()
+        code, out, err = self.run_flow("progress", "show", "4")
+        self.assertEqual(code, 0, err)
+        self.assertIn("**四**", out)
+        self.assertIn("**结论**：略。", out)
+        code, out, err = self.run_flow("progress", "show", "1")
+        self.assertEqual(code, 0, err)
+        self.assertIn("**一**", out)
+
+    def test_show_unknown_entry_exits_2(self):
+        self.setup_project()
+        code, out, err = self.run_flow("progress", "show", "99")
+        self.assertEqual(code, 2)
+        self.assertIn("99", err)
+
+
+TIER_TABLE_HEAD = (
+    "# 任务列表\n\n## 任务导航\n\n"
+    "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 档位 | 文档 |\n"
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
+
+
+def tier_index(*rows):
+    return TIER_TABLE_HEAD + "\n".join(rows) + "\n"
+
+
+class TestTaskTiers(FlowCase):
+    def test_old_table_without_tier_defaults_full(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["tier"], task["tier_valid"]), ("full", True))
+
+    def test_ten_column_table_parses_tier_and_shows_it(self):
+        index = tier_index(
+            "| TASK-001 | 原生任务 | — | — | — | — | m | 进行中 | native | — |")
+        self.make(files={"任务列表/index.md": index})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual(task["tier"], "native")
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("task", "show", "TASK-001")
+        self.assertEqual(code, 0, err)
+        self.assertIn("档位", out)
+        self.assertIn("native", out)
+        code, out, err = self.run_flow("task", "list")
+        self.assertEqual(code, 0, err)
+        self.assertIn("[native]", out)
+
+    def test_invalid_tier_warns_and_falls_back_to_full(self):
+        index = tier_index(
+            "| TASK-001 | 任务 | — | — | — | — | m | 进行中 | super | — |")
+        self.make(files={"任务列表/index.md": index})
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["tier"], task["tier_valid"]), ("full", False))
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 0, err)          # 非法档位是 warning
+        self.assertIn("task-tier", out)
+
+    def test_tweak_requires_plan_and_skips_heavy_checks(self):
+        index = tier_index(
+            "| TASK-001 | 小改动 | — | — | — | — | m | 进行中 | tweak | [计划](plans/TASK-001.md) |")
+        self.make(files={"任务列表/index.md": index})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 1, out)          # 计划缺失是 error
+        self.assertIn("trace-plan", out)
+        self.assertNotIn("trace-requirement", out)
+        self.assertNotIn("test-report", out)
+        self.write("docs/开发文档/任务列表/plans/TASK-001.md", "# 计划\n")
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+
+    def test_native_requires_req_design_review(self):
+        index = tier_index(
+            "| TASK-001 | 常规功能 | — | — | — | — | m | 进行中 | native | — |")
+        self.make(files={"任务列表/index.md": index})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        for ident in ("trace-requirement", "trace-design", "trace-review"):
+            self.assertIn(ident, out)
+        self.assertNotIn("trace-test_case", out)
+
+    def test_native_minimal_test_record_after_test_change(self):
+        today = _date(0)
+        index = tier_index(
+            "| TASK-001 | 常规功能 | [需求](../需求分析/REQ-001-x.md) | [设计](../详细设计/m/README.md) | — | [审核](../代码检查/src/m.md) | m | 进行中 | native | — |")
+        self.make(files={"任务列表/index.md": index,
+                         "需求分析/REQ-001-x.md": "# REQ-001\n",
+                         "详细设计/m/README.md": "# m\n",
+                         "代码检查/src/m.md": "# review\n"})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.write("tests/test_new_feature.py", "pass\n")
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("test-record", out)
+        record = ("# 用例执行记录\n\n| 用例 | 说明 | 日期 | 结论 |\n"
+                  "| --- | --- | --- | --- |\n"
+                  "| TC-1 | 新功能 | %s | 通过 |\n" % today)
+        self.write("docs/开发文档/测试记录/用例执行记录.md", record)
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+
+    def test_hotfix_checks_bug_record_headings_and_index(self):
+        record = ("# 问题 1：修复\n\n## 问题描述\n现象。\n\n## 解决方案\n\n"
+                  "### 实现内容\n根因与修复。\n\n### 测试验证方案\n回归测试。\n\n"
+                  "### 测试验证结果\n通过。\n")
+        index = tier_index(
+            "| TASK-001 | 修 bug | — | — | — | — | m | 进行中 | hotfix | [问题](../错误修正/list/1.修复问题.md) |")
+        self.make(files={
+            "任务列表/index.md": index,
+            "错误修正/list/1.修复问题.md": record,
+            "错误修正/index.md": "# 错误修正\n\n| 1.修复问题.md |\n",
+        })
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.write("docs/开发文档/错误修正/list/1.修复问题.md",
+                   record.replace("## 问题描述\n现象。\n\n", ""))
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("hotfix-headings", out)
+
+    def test_archive_migrates_old_nine_column_shard(self):
+        archive = ("# 任务归档 2026\n\n## 任务导航\n\n"
+                   "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |\n"
+                   "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+                   "| TASK-001 | 旧一 | — | — | — | — | m | 已完成 | — |\n")
+        index = tier_index(
+            "| TASK-002 | 二 | — | — | — | — | m | 已完成 | tweak | — |",
+            "| TASK-003 | 三 | — | — | — | — | m | 已完成 | native | — |",
+            "| TASK-004 | 四 | — | — | — | — | m | 已完成 | full | — |")
+        self.make(files={"任务列表/index.md": index,
+                         "任务列表/归档/2026.md": archive},
+                  config={"limits": {"task_archive_keep": 2}})
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        text = self.read("docs", "开发文档", "任务列表", "归档", "2026.md")
+        self.assertIn("| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 档位 | 文档 |", text)
+        cfg = doc_common.load_config(self.root)
+        t1 = doc_flow.discover_task(self.root, cfg, 1)
+        t2 = doc_flow.discover_task(self.root, cfg, 2)
+        self.assertEqual((t1["tier"], t2["tier"]), ("full", "tweak"))
+
+    def test_tier_hint_warns_when_change_is_large(self):
+        index = tier_index(
+            "| TASK-001 | 小改动 | — | — | — | — | m | 进行中 | tweak | [计划](plans/TASK-001.md) |")
+        self.make(files={"任务列表/index.md": index,
+                         "任务列表/plans/TASK-001.md": "# 计划\n"},
+                  config={"flow": {"escalate_files": 1, "modules": []}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        self.write("src/a.py", "x\n")
+        self.write("src/b.py", "y\n")
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("tier-hint", out)
+
+    def test_nav_row_tier_change_takes_effect_immediately(self):
+        index = tier_index(
+            "| TASK-001 | 任务 | [需求](../需求分析/REQ-001-x.md) | [设计](../详细设计/m/README.md) | — | [审核](../代码检查/src/m.md) | m | 进行中 | full | — |")
+        self.make(files={"任务列表/index.md": index,
+                         "需求分析/REQ-001-x.md": "# REQ-001\n",
+                         "详细设计/m/README.md": "# m\n",
+                         "代码检查/src/m.md": "# review\n"})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("check")
+        self.assertIn("test-report", out)
+        self.write("docs/开发文档/任务列表/index.md",
+                   index.replace("| full |", "| native |"))
+        code, out, err = self.run_flow("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("test-report", out)
+
+
 class TestRepoMapping(unittest.TestCase):
     """守护本仓库自己的 `flow.modules`：映射必须覆盖运行时代码且设计文档齐全。"""
 

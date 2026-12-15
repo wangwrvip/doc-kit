@@ -5,72 +5,32 @@ description: Use when a release is being made: "cut a release", "publish a new v
 
 # doc-kit-release
 
-Turn "the work is done" into "a version was released": decide whether a bump is
-warranted, write the notes, run the release gate, and tag only after
-confirmation. The project documents own the version and release rules; this
-skill owns the order and the confirmation points.
+Release a version through the gates: decide whether to bump, write release notes, run checks, and tag after confirmation.
 
-Project-root files (`VERSION`, `CHANGELOG.md`, `.github/`) use the full project
-path; document paths stay relative to the documents root.
+Documentation paths are relative to the docs root; project-root files (`AGENTS.md`, `CLAUDE.md`, `tools/doc_kit/...`) are written relative to the project root.
 
-## When to use / when not to
+## When to use / when not to use
 
-Use when preparing a release, bumping the version, filling in release notes, or
-tagging a build.
+Use: the user says "cut a release", "publish a new version", "bump the version", "write release notes", or "tag it".
+Do not use: docs-only or test-example-only changes (no version bump), or unfinished checks (fix them first).
 
-Do not use:
+## Process
 
-- For documentation or test-example changes only -> no version bump; finish
-  with `doc-kit-sync`.
-- Before the tests and lint pass -> fix them first, then release.
-- To deploy or ship artifacts without release bookkeeping -> follow the
-  project's own build process.
-
-## Steps
-
-1. **Decide whether the version moves.** Only application code or
-   configuration changes count; documentation and test examples do not. The
-   single source of truth is `VERSION`, using semantic versioning
-   (`major.minor.patch`); breaking changes bump the major version.
-2. **Ask the user first.** Whether to bump, which number, and whether the
-   commit contains only release work are all the user's calls. Bump once per
-   commit.
-3. **Update `CHANGELOG.md`.** Move the `Unreleased` entries under the new
-   version, saying what changed, why, and how it was verified; group them as
-   Added / Changed / Fixed / Removed. The format follows the file header.
-4. **Run the release gate.** Full test suite, `doc_lint.py`, `doc_symbols.py`,
-   then `python -m build`; check that artifact filenames carry the new version
-   and contain every asset. Any failure stops the release.
-5. **Check the release list.** Clean worktree, CI green on the target commit,
-   README and design documents in sync; any platform that needs manual
-   verification (for example real Windows hardware) leaves a record in the test
-   records, or says it was not done.
-6. **Tag only after confirmation.** The tag is `v<version>` and must match
-   `VERSION`. Pushing the branch, pushing the tag, and creating the release are
-   three separate outward actions, each confirmed by the user. The repository's
-   release workflow validates the version on the tag and builds the artifacts.
-7. **Wrap up.** After the release, use `doc-kit-sync` to record the version, the
-   tag, the release link, and the verification results.
+1. Decide whether to bump: only app code or config changes qualify; `VERSION` is the single source; ask the user whether and how much to bump; bump once per commit.
+2. Update `CHANGELOG.md`: move Unreleased into the new version section with what changed, why, and verification results.
+3. Run gates: full tests, `doc_lint.py`, `doc_symbols.py`, build artifacts (e.g. `pip wheel . -w /tmp/dockit-dist --no-deps`) and verify them.
+4. Verify the checklist: clean worktree, green CI on the target commit, README and design docs synced.
+5. Tag (`v<version>` matching `VERSION`) only after confirmation; pushing the branch, pushing the tag, and creating a Release each need separate user confirmation; `.github/workflows/release.yml` validates and builds on tags.
+6. Wrap up with `doc-kit-sync`: record version, tag, Release link, and verification results.
 
 ## Output
 
-- The bumped `VERSION` and its `CHANGELOG.md` entry.
-- The gate commands and their results (tests, lint, symbols, build artifacts).
-- The tag / release the user approved, plus one progress entry.
+- Bumped `VERSION` and `CHANGELOG.md`, gate results, confirmed tag/Release.
 
 ## Common mistakes
 
-- Bumping the version after a docs-only change: the number stops meaning
-  anything.
-- Tagging before the changelog is written: the release record disagrees with
-  the code.
-- Not checking artifact versions: the published package is still the old one.
-- Treating push and tag as one confirmation: they are separate outward actions.
-- Releasing over failing tests: the gate is not a suggestion.
+- Bumping after doc-only changes; tagging before CHANGELOG; wrong artifact version; skipping failed tests; merging push/tag consent into one.
 
 ## What not to do
 
-- Do not commit, tag, push, or create a release automatically.
-- Do not decide the version number or release scope for the user.
-- Do not change product code just to make the gate pass; fix it through the
-  proper flow, then release again.
+- Do not auto-commit, auto-tag, auto-push, or auto-create a Release; do not choose the version for the user.

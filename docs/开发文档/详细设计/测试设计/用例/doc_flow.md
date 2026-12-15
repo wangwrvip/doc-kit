@@ -54,6 +54,13 @@
 | TC-flow-042 | — | 任务行含相对链接 | 归档任务行 | 行内链接改写为相对归档目录的路径 | `tests/test_flow.py::TestArchiveTasks.test_task_archive_rebases_row_links` |
 | TC-flow-043 | — | 任务编号 TASK-1000 | `flow archive --apply`、`discover_task`、`flow task next-id` | 四位编号可识别、可归档，next-id 输出 1001 | `tests/test_flow.py::TestArchiveTasks.test_task_ids_beyond_999_remain_supported` |
 | TC-flow-044 | — | 默认 dry-run / 无待归档项 | `flow archive` | dry-run 不改文件；无待归档项时输出提示 | `tests/test_flow.py::TestArchiveTasks.test_dry_run_does_not_write_and_no_pending_is_silent` |
+| TC-flow-045 | — | 主文件 + 归档分片 | `flow progress list --limit 3` | 输出正在执行/计划与最近 3 条标题 | `tests/test_flow.py::TestProgressCommands.test_list_shows_sections_and_recent_headers` |
+| TC-flow-046 | — | 主文件/归档各有条目 | `flow progress show 1` / 4 | 输出对应条目全文；不存在退出码 2 | `tests/test_flow.py::TestProgressCommands.test_show_main_and_archive_entries` |
+| TC-flow-047 | — | 旧 9 列表 / 10 列表 | `discover_task` | 旧表默认 full；10 列解析档位并在 show/list 展示 | `tests/test_flow.py::TestTaskTiers.test_ten_column_table_parses_tier_and_shows_it` |
+| TC-flow-048 | — | 非法档位值 | `flow check` | `task-tier` warning 并按 full 处理 | `tests/test_flow.py::TestTaskTiers.test_invalid_tier_warns_and_falls_back_to_full` |
+| TC-flow-049 | — | tweak / native / hotfix 任务 | `flow check` | 按档位检查计划、REQ/设计/审核、错误修正文档并跳过无关项 | `tests/test_flow.py::TestTaskTiers.test_tweak_requires_plan_and_skips_heavy_checks` |
+| TC-flow-050 | — | 归档分片为旧 9 列表 | `flow archive --apply` | 分片迁移成 10 列并保留旧行 full 与新行档位 | `tests/test_flow.py::TestTaskTiers.test_archive_migrates_old_nine_column_shard` |
+| TC-flow-051 | — | 非 full 档位改动超过阈值 | `flow check` | 报 `tier-hint` warning；导航行改档立即生效 | `tests/test_flow.py::TestTaskTiers.test_tier_hint_warns_when_change_is_large` |
 
 ## 维护规则
 

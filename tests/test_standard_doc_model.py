@@ -52,7 +52,7 @@ class TestCaseSkeleton(unittest.TestCase):
 
 
 class TestTaskLedgerSkeleton(unittest.TestCase):
-    REGISTRY = "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |"
+    REGISTRY = "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 档位 | 文档 |"
 
     def test_task_index_is_registry(self):
         text = read(skeleton("任务列表/index.md"))

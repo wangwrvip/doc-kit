@@ -656,6 +656,56 @@
       "file": "tools/doc_kit/doc_flow.py",
       "value": "按阈值归档任务索引与进度记忆",
       "reason": "flow 的中文命令帮助文本，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "查询进度记忆",
+      "reason": "flow 的中文命令帮助文本，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "列出进度记忆摘要",
+      "reason": "flow 的中文命令帮助文本，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "显示单条进度条目",
+      "reason": "flow 的中文命令帮助文本，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "进度条目编号",
+      "reason": "flow 的中文命令帮助文本，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "档位",
+      "reason": "中文语言剖面数据（任务导航表档位列名），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "问题描述",
+      "reason": "中文语言剖面数据（错误修正文档必需章节），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "解决方案",
+      "reason": "中文语言剖面数据（错误修正文档必需章节），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "实现内容",
+      "reason": "中文语言剖面数据（错误修正文档必需章节），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试验证方案",
+      "reason": "中文语言剖面数据（错误修正文档必需章节），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "测试验证结果",
+      "reason": "中文语言剖面数据（错误修正文档必需章节），供中文项目直接使用"
     }
   ]
 }

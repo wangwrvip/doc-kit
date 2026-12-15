@@ -30,6 +30,8 @@
 | TC-install-018 | — | 自举后再次安装 | 升级 | 不产生改动，lint 干净 | `tests/test_bootstrap.py::TestBootstrappedKit.test_reinstall_would_change_nothing_and_lint_is_clean` |
 | TC-install-019 | — | 文本含受管块 | 调用 `split_block` | 返回块内容，块外正文不变 | `tests/test_install.py::TestBlocks.test_split_block` |
 | TC-install-020 | — | 已有受管块 | 调用 `remove_block(keep_body=True)` | 块标记删除，正文保留 | `tests/test_install.py::TestBlocks.test_remove_block_keeping_the_body` |
+| TC-install-021 | — | 交互选择菜单 | 调用 `_select_menu` | 上下键/Enter/数字键/取消/非交互默认均正确 | `tests/test_cli.py::TestInteractiveHelpers.test_select_menu_navigation_enter_and_digits` |
+| TC-install-022 | — | 是否问题菜单 | 调用 `_ask` | 使用菜单选项与默认下标 | `tests/test_cli.py::TestInteractiveHelpers.test_ask_y_uses_menu_and_default` |
 
 ## 维护规则
 

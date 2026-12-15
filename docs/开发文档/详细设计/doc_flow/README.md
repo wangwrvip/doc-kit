@@ -49,6 +49,7 @@
   里引用该 TASK 编号的最近条目日期；取不到日期的任务只受数量阈值约束，按编号
   从旧到新移出。主进度记忆「已执行」超过 30 条时，较旧条目按条目日期移入
   `记忆/归档/进度记忆-<年份>.md`（条目为 `记忆/归档/` 分片，编号仍全局递增）。
+- `flow progress list [--limit N]`：只读输出「正在执行」「计划执行」与最近 N 条「已执行」标题（默认 10 条，跨主文件与归档分片）；`flow progress show <编号>` 输出单条全文，找不到退出码 2。
 - `flow archive [--apply]`（默认 dry-run）同时归档任务索引与进度记忆；归档时
   改写 Markdown 相对链接，并在主索引 / 进度记忆末尾维护 `## 归档` 链接，保证
   doc_lint I01 可达。`flow close` 写条目后自动执行归档；`doc_lint` I03 报阈值
@@ -106,6 +107,10 @@ int archive_tasks(root, config, apply=False, today=None) / int archive_progress(
 int cmd_archive(args)
   参数：args.apply、args.target
   返回：0 成功（含无需归档）；2 配置错误
+
+int cmd_progress(args)
+  参数：args.progress_command（list/show）、args.limit、args.entry、args.target
+  返回：0 成功；2 配置错误或找不到进度条目
 ```
 
 ## 数据结构
@@ -123,13 +128,24 @@ int cmd_archive(args)
 | `base_ref` | `git rev-parse HEAD` 的结果；非 git 为 `null` |
 | `language` | 开始任务时的语言 |
 
+### 任务档位
+
+- 导航表 `档位` 列（旧 9 列表缺列或空单元格按 `full`）决定 `flow check` 的检查范围：
+  - `tweak`：任务 + 进度 + 计划文件（`文档` 列）+ 命中的模块设计/修改日志；跳过追溯链外的用例/审核与测试记录/报告检查。
+  - `native`：任务 + 进度 + REQ / 设计 / 审核链接（缺失为 error）+ 模块设计/修改日志；改了测试时要求 `用例执行记录` 或 `测试日志` 有起点后的记录（`test-record` error）；跳过测试设计模块行与测试报告。
+  - `full`：沿用全部现有检查。
+  - `hotfix`：任务 + 进度 + `错误修正` 记录（`文档` 列指向，检查模板章节与 `错误修正/index.md` 登记）；跳过追溯链、模块设计/日志与测试记录/报告。
+- 非 `full` 档位改动文件数超过 `flow.escalate_files`（默认 6）或命中多个模块时，`flow check` 报 `tier-hint` warning 提醒评估升级；非法档位报 `task-tier` warning 并按 `full` 处理。
+- 档位以导航行是唯一事实源：`flow check` 每次从任务表重新读取档位，改行即可生效；`.doc-kit/flow.json` 不保存档位。
+
 ### 检查项 id
 
 `task-document`（仅旧任务文档）、`task-headings`（仅旧任务文档）、`task-index`
 （仅旧任务文档）、`progress-in-progress`、`trace-requirement`、`trace-design`、
 `trace-test_case`、`trace-review`、`trace-plan`、`module-design:<name>`、
 `module-log:<name>`、`test-design:<name>`、`case-log`、`test-log`、`test-report`、
-`changes`、`modules`、`unmapped`。`task-*`、`progress-in-progress`、`module-*`、
+`changes`、`modules`、`unmapped`、`task-tier`、`hotfix-record`、`hotfix-headings`、
+`hotfix-index`、`test-record`、`tier-hint`。`task-*`、`progress-in-progress`、`module-*`、
 `case-log` 在失败时是 error；`trace-*` 默认 warning（`flow.trace_level=error`
 时升级），其余默认 warning。
 
@@ -203,3 +219,4 @@ flow archive [--apply]
 | 2026-12-14 | 1.1.3 | 历史表不计入登记；编号分隔符按语言；context 未知任务报错 |
 | 2026-12-14 | 1.2.0 | 任务索引分片、flow task 查询与 migrate-index |
 | 2026-12-15 | 1.3.0 | 任务索引 / 进度记忆按阈值自动归档、flow archive、flow close 自动归档 |
+| 2026-12-15 | 未发布 | flow progress list/show；任务档位列与四档检查（tweak/native/full/hotfix）；归档 10 列迁移 |

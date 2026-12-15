@@ -77,6 +77,9 @@ MESSAGES = {
     "common.config.bad_flow_trace_level": {
         "zh": "配置文件里的 flow.trace_level 只能是 warning / error：%(value)r（%(path)s）",
         "en": "Config flow.trace_level must be warning or error: %(value)r (%(path)s)"},
+    "common.config.bad_flow_escalate_files": {
+        "zh": "配置 flow.escalate_files 必须是正整数：%r（%(path)s）",
+        "en": "Config flow.escalate_files must be a positive integer: %r (%(path)s)"},
     "common.config.bad_flow_bool": {
         "zh": "配置文件里的 flow.%(option)s 必须是布尔值：%(value)r（%(path)s）",
         "en": "Config flow.%(option)s must be a boolean: %(value)r (%(path)s)"},
@@ -561,8 +564,9 @@ MESSAGES = {
                         "en": "%(label)s: %(value)s"},
     "flow.task.module": {"zh": "模块", "en": "Module"},
     "flow.task.status": {"zh": "状态", "en": "Status"},
-    "flow.task.list_item": {"zh": "%(identifier)s %(title)s（%(status)s）",
-                            "en": "%(identifier)s %(title)s (%(status)s)"},
+    "flow.task.tier": {"zh": "档位", "en": "Tier"},
+    "flow.task.list_item": {"zh": "%(identifier)s [%(tier)s] %(title)s（%(status)s）",
+                            "en": "%(identifier)s [%(tier)s] %(title)s (%(status)s)"},
     "flow.task.no_match": {"zh": "没有匹配的任务",
                            "en": "No matching tasks"},
     "flow.task.legacy_hint": {
@@ -638,8 +642,36 @@ MESSAGES = {
         "en": "Archived: %(tasks)d task rows, %(entries)d progress entries."},
     "flow.archive.none": {"zh": "没有满足归档条件的条目。",
                           "en": "Nothing meets the archive thresholds."},
+    "flow.err.no_progress_entry": {
+        "zh": "进度记忆里找不到条目 %(number)d",
+        "en": "Progress entry %(number)d was not found"},
+    "flow.progress.none": {"zh": "（无）", "en": "(none)"},
     "flow.hint.task_missing": {"zh": "先运行 doc-kit-task 建任务文档",
                                "en": "Create the task document with doc-kit-task first"},
+    "flow.hint.bad_tier": {
+        "zh": "任务档位 %(value)r 无效（可选 tweak / native / full / hotfix），已按 full 处理",
+        "en": "Invalid task tier %(value)r (choose tweak / native / full / hotfix); treated as full"},
+    "flow.hint.tier_required": {
+        "zh": "%(tier)s 档位要求填写%(kind)s文档路径",
+        "en": "The %(tier)s tier requires a %(kind)s document path"},
+    "flow.hint.tweak_plan": {
+        "zh": "tweak 档位要求文档列指向任务计划文件",
+        "en": "The tweak tier requires the Document column to point to a task plan"},
+    "flow.hint.hotfix_record": {
+        "zh": "hotfix 档位要求文档列指向错误修正文档",
+        "en": "The hotfix tier requires the Document column to point to a bug-fix document"},
+    "flow.hint.hotfix_headings": {
+        "zh": "错误修正文档缺少必需章节：%(missing)s",
+        "en": "The bug-fix document lacks required headings: %(missing)s"},
+    "flow.hint.hotfix_index": {
+        "zh": "错误修正文档未登记到错误修正索引",
+        "en": "The bug-fix document is not registered in the bug-fix index"},
+    "flow.hint.test_record": {
+        "zh": "改了测试文件，但测试记录里没有 %(date)s 之后的执行记录",
+        "en": "Tests changed, but no test record is dated %(date)s or later"},
+    "flow.hint.tier_escalate": {
+        "zh": "当前 %(tier)s 档位改动面偏大（%(count)d 个文件 / %(modules)d 个模块，文件阈值 %(limit)d），请评估是否升级 full",
+        "en": "Current %(tier)s tier change is large (%(count)d files / %(modules)d modules, file limit %(limit)d); consider upgrading to full"},
     "flow.hint.headings": {"zh": "任务文档缺少必需标题：%(missing)s",
                            "en": "The task document lacks required headings: %(missing)s"},
     "flow.hint.index": {"zh": "任务文档还没登记到索引",
@@ -855,6 +887,13 @@ MESSAGES = {
     "install.ask.language": {
         "zh": "语言 / Language（zh 中文 / en English，回车默认 zh）：",
         "en": "Language (zh Chinese / en English, Enter for zh):"},
+    "install.menu.language_title": {
+        "zh": "请选择资产语言（↑/↓ 选择，Enter 确认，默认中文）：",
+        "en": "Choose asset language (↑/↓ to select, Enter to confirm, default Chinese):"},
+    "install.menu.lang.zh": {"zh": "中文", "en": "Chinese"},
+    "install.menu.lang.en": {"zh": "English", "en": "English"},
+    "install.menu.yes": {"zh": "是", "en": "Yes"},
+    "install.menu.no": {"zh": "否", "en": "No"},
     "install.msg.backup": {
         "zh": "已备份：%(backup)s（原文件：%(original)s）",
         "en": "Backed up: %(backup)s (original: %(original)s)"},
