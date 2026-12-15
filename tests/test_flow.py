@@ -1,5 +1,6 @@
 """`doc-kit flow` 的行为测试：start / check / close 与产物映射。"""
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -12,6 +13,7 @@ import kitpath  # noqa: E402
 
 import doc_common  # noqa: E402
 import doc_flow  # noqa: E402
+import doc_lint  # noqa: E402
 
 TASK = """# 任务 1：示例
 
@@ -663,6 +665,214 @@ class TestClose(FlowCase):
         self.assertTrue(os.path.exists(self.path(".doc-kit/flow.json")))
         progress = self.read("docs", "开发文档", "记忆", "进度记忆.md")
         self.assertNotIn("- 1（", progress)
+
+
+def _date(days_ago):
+    """相对当前日期往前 days_ago 天的 YYYY-MM-DD 字符串。"""
+    return (datetime.date.today() - datetime.timedelta(days=days_ago)).isoformat()
+
+
+def _progress(entries):
+    """把若干条目块拼成一份三章齐全的进度记忆。"""
+    return kitpath.progress_md("\n\n".join(entries) + "\n")
+
+
+def _pentry(number, date, title, extra=""):
+    """一条最简进度条目（标题 + 结论 + 可选附加行）。"""
+    return "- %d（%s）**%s**\n  **结论**：略。\n%s" % (number, date, title, extra)
+
+
+def _task_index(*rows):
+    """生成一张九列任务导航表；rows 是 (编号, 标题, 状态, 文档) 元组。"""
+    lines = ["# 任务列表", "", "## 任务导航", "",
+             "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for number, title, status, doc in rows:
+        lines.append("| TASK-%03d | %s | — | — | — | — | m | %s | %s |"
+                     % (number, title, status, doc))
+    return "\n".join(lines) + "\n"
+
+
+class TestArchiveProgress(FlowCase):
+    def test_dry_run_does_not_write(self):
+        original = _progress([_pentry(3, "2026-12-03", "三"),
+                              _pentry(2, "2026-12-02", "二"),
+                              _pentry(1, "2026-12-01", "一")])
+        self.make(files={"记忆/进度记忆.md": original},
+                  config={"limits": {"progress_archive_keep": 2}})
+        code, out, err = self.run_flow("archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read("docs", "开发文档", "记忆", "进度记忆.md"), original)
+        self.assertFalse(os.path.exists(self.path("docs", "开发文档", "记忆", "归档")))
+        self.assertIn("待归档", out)
+
+    def test_apply_moves_oldest_keeps_newest_and_links_archive(self):
+        self.make(files={
+            "index.md": "# 入口\n\n- [进度](记忆/进度记忆.md)\n",
+            "记忆/进度记忆.md": _progress([_pentry(3, "2026-12-03", "三"),
+                                          _pentry(2, "2026-12-02", "二"),
+                                          _pentry(1, "2026-12-01", "一")]),
+        }, config={"limits": {"progress_archive_keep": 2}})
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        main = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertEqual([n for n, _o, _s, _e in doc_lint.progress_entries(main)], [3, 2])
+        self.assertIn("## 归档", main)
+        self.assertIn("](归档/进度记忆-2026.md)", main)
+        archive = self.read("docs", "开发文档", "记忆", "归档", "进度记忆-2026.md")
+        self.assertEqual([n for n, _o, _s, _e in doc_lint.progress_entries(archive)], [1])
+        self.assertIn("- 1（2026-12-01）", archive)
+        # 归档文件必须通过主文件里的「归档」链接可达，文档自检不能新增错误。
+        findings = doc_lint.lint_project(
+            self.root, only={"I01", "L01", "L02", "S03", "M05"})["findings"]
+        relevant = [f for f in findings
+                    if f["rule"] in ("S03", "M05", "L01", "L02")
+                    or "进度记忆" in f["file"] or "归档" in f["file"]]
+        self.assertEqual(relevant, [])
+
+    def test_second_archive_keeps_descending_order_in_year_shard(self):
+        archive = ("# 进度记忆归档 2026\n\n## 已执行\n\n"
+                   + _pentry(2, "2026-12-02", "二") + "\n\n"
+                   + _pentry(1, "2026-12-01", "一") + "\n")
+        self.make(files={
+            "记忆/进度记忆.md": _progress([_pentry(5, "2026-12-05", "五"),
+                                          _pentry(4, "2026-12-04", "四"),
+                                          _pentry(3, "2026-12-03", "三")]),
+            "记忆/归档/进度记忆-2026.md": archive,
+        }, config={"limits": {"progress_archive_keep": 2}})
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        text = self.read("docs", "开发文档", "记忆", "归档", "进度记忆-2026.md")
+        self.assertEqual([n for n, _o, _s, _e in doc_lint.progress_entries(text)], [3, 2, 1])
+
+    def test_moved_entries_rebase_markdown_links(self):
+        entry = _pentry(1, "2026-12-01", "一", "  **关联**：[设计](../详细设计/x.md)\n")
+        self.make(files={
+            "记忆/进度记忆.md": _progress([_pentry(2, "2026-12-02", "二"), entry]),
+        }, config={"limits": {"progress_archive_keep": 1}})
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        archive = self.read("docs", "开发文档", "记忆", "归档", "进度记忆-2026.md")
+        self.assertIn("[设计](../../详细设计/x.md)", archive)
+
+    def test_next_progress_number_reads_archive_shards(self):
+        archive = ("# 进度记忆归档 2026\n\n## 已执行\n\n"
+                   + _pentry(7, "2026-12-01", "七") + "\n")
+        self.make(files={
+            "记忆/进度记忆.md": _progress([_pentry(2, "2026-12-02", "二")]),
+            "记忆/归档/进度记忆-2026.md": archive,
+        })
+        config = doc_common.load_config(self.root)
+        self.assertEqual(doc_flow.next_progress_number(self.root, config), 8)
+
+    def test_flow_close_auto_archives_progress(self):
+        self.make(files={"记忆/进度记忆.md": _progress([_pentry(1, "2026-12-01", "旧")])},
+                  config={"limits": {"progress_archive_keep": 1}})
+        self.assertEqual(self.run_flow("start", "--task", "1")[0], 0)
+        code, out, err = self.run_flow("close")
+        self.assertEqual(code, 0, err)
+        main = self.read("docs", "开发文档", "记忆", "进度记忆.md")
+        self.assertEqual([n for n, _o, _s, _e in doc_lint.progress_entries(main)], [2])
+        archive = self.read("docs", "开发文档", "记忆", "归档", "进度记忆-2026.md")
+        self.assertEqual([n for n, _o, _s, _e in doc_lint.progress_entries(archive)], [1])
+        self.assertIn("已归档", out)
+
+
+class TestArchiveTasks(FlowCase):
+    def test_old_completed_task_moves_to_year_archive(self):
+        old, recent = _date(120), _date(10)
+        progress = _progress([
+            _pentry(2, recent, "近期任务 TASK-002"),
+            _pentry(1, old, "旧任务 TASK-001"),
+        ])
+        self.make(files={
+            "任务列表/index.md": _task_index(
+                (1, "旧任务", "已完成", "—"),
+                (2, "近期任务", "已完成", "—"),
+                (3, "进行中任务", "进行中", "—")),
+            "记忆/进度记忆.md": progress,
+        })
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        index = self.read("docs", "开发文档", "任务列表", "index.md")
+        self.assertNotIn("| TASK-001 |", index)
+        self.assertIn("| TASK-002 |", index)
+        self.assertIn("| TASK-003 |", index)
+        self.assertIn("## 归档", index)
+        year = old[:4]
+        self.assertIn("](归档/%s.md)" % year, index)
+        archive = self.read("docs", "开发文档", "任务列表", "归档", "%s.md" % year)
+        self.assertIn("| TASK-001 |", archive)
+        # 归档后仍能按编号查到任务。
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1)
+        self.assertEqual((task["kind"], task["name"]), ("registry", "旧任务"))
+
+    def test_keep_limit_moves_oldest_completed_rows_only(self):
+        self.make(files={
+            "任务列表/index.md": _task_index(
+                (1, "一", "已完成", "—"),
+                (2, "二", "已完成", "—"),
+                (3, "三", "已完成", "—"),
+                (4, "四", "进行中", "—")),
+        }, config={"limits": {"task_archive_keep": 3}})
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        index = self.read("docs", "开发文档", "任务列表", "index.md")
+        self.assertNotIn("| TASK-001 |", index)
+        for number in (2, 3, 4):
+            self.assertIn("| TASK-%03d |" % number, index)
+        year = datetime.date.today().year
+        archive = self.read("docs", "开发文档", "任务列表", "归档", "%s.md" % year)
+        self.assertIn("| TASK-001 |", archive)
+        self.assertNotIn("| TASK-004 |", archive)
+
+    def test_task_archive_rebases_row_links(self):
+        old = _date(120)
+        row = ("| TASK-001 | 旧任务 | — | [设计](../详细设计/auth/README.md) | — | — | m | 已完成 | — |")
+        index = ("# 任务列表\n\n## 任务导航\n\n"
+                 "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |\n"
+                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n" + row + "\n")
+        self.make(files={
+            "任务列表/index.md": index,
+            "详细设计/auth/README.md": "# auth\n",
+            "记忆/进度记忆.md": _progress([_pentry(1, old, "旧任务 TASK-001")]),
+        })
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        archive = self.read("docs", "开发文档", "任务列表", "归档", "%s.md" % old[:4])
+        self.assertIn("[设计](../../详细设计/auth/README.md)", archive)
+
+    def test_task_ids_beyond_999_remain_supported(self):
+        """编号超过 999 时自然变成 TASK-1000（四位），各命令仍能识别与归档。"""
+        old = _date(120)
+        self.make(files={
+            "任务列表/index.md": _task_index((1000, "千号任务", "已完成", "—")),
+            "记忆/进度记忆.md": _progress([_pentry(1, old, "千号任务 TASK-1000")]),
+        })
+        code, out, err = self.run_flow("archive", "--apply")
+        self.assertEqual(code, 0, err)
+        archive = self.read("docs", "开发文档", "任务列表", "归档", "%s.md" % old[:4])
+        self.assertIn("| TASK-1000 |", archive)
+        task = doc_flow.discover_task(self.root, doc_common.load_config(self.root), 1000)
+        self.assertEqual((task["number"], task["name"]), (1000, "千号任务"))
+        code, out, err = self.run_flow("task", "next-id")
+        self.assertEqual((code, out.strip()), (0, "1001"))
+
+    def test_dry_run_does_not_write_and_no_pending_is_silent(self):
+        self.make(files={
+            "任务列表/index.md": _task_index(
+                (1, "一", "已完成", "—"), (2, "二", "进行中", "—")),
+        }, config={"limits": {"task_archive_keep": 1}})
+        original = self.read("docs", "开发文档", "任务列表", "index.md")
+        code, out, err = self.run_flow("archive")
+        self.assertEqual(code, 0, err)
+        self.assertIn("待归档", out)
+        self.assertEqual(self.read("docs", "开发文档", "任务列表", "index.md"), original)
+        # 只保留进行中的任务：已完成任务均已归档，再跑一次应无事可做。
+        self.assertEqual(self.run_flow("archive", "--apply")[0], 0)
+        code, out, err = self.run_flow("archive")
+        self.assertEqual(code, 0, err)
+        self.assertIn("没有满足", out)
 
 
 class TestRepoMapping(unittest.TestCase):

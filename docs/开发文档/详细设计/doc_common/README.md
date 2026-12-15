@@ -87,6 +87,8 @@ bool fnmatch_path(path: str, pattern: str)
 | `task_dir` / `task_index` / `task_suffix` / `task_headings` | 旧任务文档位置、索引、后缀与必需标题 | `任务列表/tasks`、`任务列表/index.md`、`任务.md`、六个标题 | `tasks/list`、`tasks/index.md`、`-task.md`、五个标题 |
 | `requirement_dir` / `requirement_index` / `requirement_prefix` / `test_case_dir` | 需求分析目录、需求索引、编号前缀、按模块的用例目录 | `需求分析`、`需求分析/index.md`、`REQ-`、`详细设计/测试设计/用例` | `requirements`、`requirements/index.md`、`REQ-`、`detailed-design/test-design/cases` |
 | `task_registry_headers` / `empty_link_cells` | 任务导航表头与「没有关联」的写法 | 编号 / 标题 / 需求 / 设计 / 用例 / 审核 / 模块 / 状态 / 文档；含 `无` | ID / Title / Requirement / Design / Test case / Review / Module / Status / Document；none / n/a / tbd |
+| `task_completed_status` | 任务「已完成」状态前缀（归档只挑已完成） | `已完成` | `Completed` |
+| `progress_archive_dir` / `progress_archive_prefix` | 进度记忆归档目录与文件名前缀（`进度记忆-<年份>.md` / `progress-<year>.md`） | `记忆/归档` / `进度记忆-` | `memory/archive` / `progress-` |
 | `module_change_log_title` | 模块设计里的修改日志标题 | `修改日志` | `Change log` |
 | `test_design` / `test_design_module_title` | 测试设计与模块索引标题 | `详细设计/测试设计/README.md`、`模块索引` | `detailed-design/test-design/README.md`、`Module index` |
 | `test_case_log` / `test_log` / `test_report` / `test_report_section` | 测试记录三份文件与报告章节 | `测试记录/*.md`、`阶段报告` | `test-records/*.md`、`Phase reports` |
@@ -98,7 +100,8 @@ bool fnmatch_path(path: str, pattern: str)
 `guard`（scope / ignore / max_blocks / temp_keywords / temp_idle_seconds / context_keywords）、
 `hooks`（enabled）、`flow`（modules / test_paths / require_report / strict / trace_level）、
 `pre_compact_text`。`rules` 的级别只能是 `error` / `warning` / `off`；
-`limits` 的已知键必须是正整数。`flow.modules` 的每项是
+`limits` 的已知键必须是正整数；归档阈值默认 `task_archive_days=90`、
+`task_archive_keep=100`、`progress_archive_keep=30`。`flow.modules` 的每项是
 `{"name", "paths", "design"}`，默认空列表。
 
 ## 流程
@@ -140,3 +143,4 @@ load_config(project_root)
 | 2026-12-14 | 1.1.2 | flow 段配置类型校验；profile 嵌套表头改为只读映射 |
 | 2026-12-14 | 1.1.3 | flow.modules[].paths 类型校验 |
 | 2026-12-14 | 1.2.0 | 新增 task_archive_dir / task_history_index 剖面键 |
+| 2026-12-15 | 未发布 | 新增 progress_archive_dir / progress_archive_prefix / task_completed_status 剖面键与归档阈值默认值 |

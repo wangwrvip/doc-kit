@@ -1,6 +1,6 @@
 # doc_flow 模块详细设计
 
-更新日期：2026-12-11
+更新日期：2026-12-15
 
 ## 模块概述
 
@@ -44,6 +44,16 @@
   旧索引保存为 `历史索引.md`；旧 `tasks/*.md` 一并登记并保留。默认 dry-run。
 - 升级时安装器检测到旧索引模板或旧任务文档，会提示上述迁移命令；`flow task list`
   在只有旧任务文档时也会在 stderr 给出提示。
+- 归档阈值（`limits`）：`task_archive_days=90` / `task_archive_keep=100` /
+  `progress_archive_keep=30`。已完成任务的完成日期取进度记忆（主文件 + 分片）
+  里引用该 TASK 编号的最近条目日期；取不到日期的任务只受数量阈值约束，按编号
+  从旧到新移出。主进度记忆「已执行」超过 30 条时，较旧条目按条目日期移入
+  `记忆/归档/进度记忆-<年份>.md`（条目为 `记忆/归档/` 分片，编号仍全局递增）。
+- `flow archive [--apply]`（默认 dry-run）同时归档任务索引与进度记忆；归档时
+  改写 Markdown 相对链接，并在主索引 / 进度记忆末尾维护 `## 归档` 链接，保证
+  doc_lint I01 可达。`flow close` 写条目后自动执行归档；`doc_lint` I03 报阈值
+  提醒后，AI 自行运行 `flow archive --apply`，不需要用户手敲归档命令。
+- `next_progress_number` 扫描主进度记忆与 `记忆/归档/进度记忆-*.md` 取最大编号 + 1。
 
 ## 接口定义
 
@@ -86,6 +96,16 @@ int next_progress_number(root, config) / bool insert_progress_entry(root, config
 int cmd_context(args)
   参数：args.path（相对项目根或绝对路径）、args.json、args.target
   返回：0 表示输出成功（含无模块命中）；2 为配置错误
+
+dict task_archive_plan(root, config, today=None) / dict progress_archive_plan(root, config, keep=None, today=None)
+  说明：只读计算归档计划；返回含 moved / count / main_text 与路径、阈值字段
+
+int archive_tasks(root, config, apply=False, today=None) / int archive_progress(root, config, apply=False, today=None)
+  返回：移动的行数 / 条目数；apply=False 时只计算不写文件
+
+int cmd_archive(args)
+  参数：args.apply、args.target
+  返回：0 成功（含无需归档）；2 配置错误
 ```
 
 ## 数据结构
@@ -141,6 +161,12 @@ flow context <路径>
   ├─ 路径按 --target 项目根解析
   ├─ 按 flow.modules 匹配模块（fnmatch），用模块设计覆盖任务设计链接
   └─ 输出任务、模块与需求 / 设计 / 用例 / 审核 / 计划路径；--json 给脚本
+
+flow archive [--apply]
+  ├─ task_archive_plan：按 90 天 / 100 条挑已完成任务行，链接改写到 归档/<年份>.md
+  ├─ progress_archive_plan：保留主文件最近 30 条，旧条目移到 记忆/归档/进度记忆-<年份>.md
+  ├─ 默认只打印计划；--apply 写分片、更新主文件与 `## 归档` 链接
+  └─ flow close 写「已执行」后自动以 apply 方式执行
 ```
 
 ## 依赖
@@ -158,6 +184,10 @@ flow context <路径>
 - `context`：按路径匹配模块、无模块提示、JSON 形状。
 - `close`：强项失败不写条目；通过后编号接现有最大值；TASK 编号与关联路径写入条目；状态被清除。
 - 默认配置：`flow.modules` 为空、`require_report` / `strict` 关闭、`trace_level=warning`。
+- 归档：dry-run 不写文件；`--apply` 按 90 天 / 100 条归档任务（含四位以上 TASK 编号、
+  链接改写、归档后可查）与进度记忆（主文件 30 条、跨年份分片、链接改写、编号续接）；
+  `flow close` 自动归档；`flow archive` 与 `doc_lint` I03 联动。
+- 用例：`tests/test_flow.py` 的 `TestArchiveProgress`、`TestArchiveTasks`。
 - 仓库映射：每个 `flow.modules` 的设计文件存在且含「修改日志」。
 - 用例：`tests/test_flow.py`、`tests/test_hooks.py` 的 `TestStopFlowGaps`。
 
@@ -172,3 +202,4 @@ flow context <路径>
 | 2026-12-14 | 1.1.2 | 编号格式、重复编号告警、legacy 关联行、context --task |
 | 2026-12-14 | 1.1.3 | 历史表不计入登记；编号分隔符按语言；context 未知任务报错 |
 | 2026-12-14 | 1.2.0 | 任务索引分片、flow task 查询与 migrate-index |
+| 2026-12-15 | 未发布 | 任务索引 / 进度记忆按阈值自动归档、flow archive、flow close 自动归档 |

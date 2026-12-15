@@ -4,7 +4,7 @@
 | --- | --- |
 | 模块 | `tools/doc_kit/doc_lint.py` |
 | 关联设计 | `详细设计/doc_lint/README.md` |
-| 更新日期 | 2026-12-14 |
+| 更新日期 | 2026-12-15 |
 
 ## 用例清单
 
@@ -27,6 +27,9 @@
 | TC-lint-015 | — | 英文骨架缺失 | 只跑 S01 | 入口与两份记忆 error，其余 warning；计数与英文骨架一致 | `tests/test_lint_en.py::TestEnglishRules.test_s01_missing_english_skeleton` |
 | TC-lint-016 | — | 英文项目含已登记 issue ID | 跑 C01 / C02 | 重复 ID 与缺失引用按英文消息报 | `tests/test_lint_en.py::TestEnglishRules.test_c01_duplicate_english_issue_id` |
 | TC-lint-017 | — | 二级标题下有正文与子标题 | 调用 `section_body` | 返回正确的正文行号范围 | `tests/test_lint.py::TestHeadings.test_section_body` |
+| TC-lint-018 | — | 进度记忆超过保留条数 | 只跑 I03 | 在进度记忆上报 warning，消息含 `flow archive --apply` | `tests/test_lint.py::TestI03.test_progress_over_retention_warns_with_command_hint` |
+| TC-lint-019 | — | 已完成任务早于 90 天或超过 100 条 | 只跑 I03 | 在任务索引上报 warning | `tests/test_lint.py::TestI03.test_task_older_than_days_warns` |
+| TC-lint-020 | — | 英文项目超过归档阈值 | 只跑 I03 | 按英文消息报 warning，无中文残留 | `tests/test_lint_en.py::TestEnglishRules.test_i03_english_progress_and_task_archive_thresholds` |
 
 ## 维护规则
 

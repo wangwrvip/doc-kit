@@ -1,7 +1,7 @@
 """英文语言剖面的 lint 规则测试：每条规则至少一条英文用例。
 
 覆盖范围：
-- `doc_lint.RULES` 登记的全部规则（D01 / S01 / S02 / S03 / I01 / I02 / L01 / L02 /
+- `doc_lint.RULES` 登记的全部规则（D01 / S01 / S02 / S03 / I01 / I02 / I03 / L01 / L02 /
   M01~M09 / C01 / C02 / T01），每个规则一条或若干条英文夹具；
 - READ 伪规则（文件无法按 UTF-8 解码）的英文提示；
 - 一份结构完整的英文项目作为「干净夹具」，确认上述规则不会误报。
@@ -35,7 +35,7 @@ CJK_RE = re.compile(r"[一-鿿]")
 
 # 本文件覆盖的规则号。与 doc_lint.RULES 对齐，防止新增规则后漏测。
 COVERED_RULES = frozenset({
-    "D01", "S01", "S02", "S03", "I01", "I02", "L01", "L02",
+    "D01", "S01", "S02", "S03", "I01", "I02", "I03", "L01", "L02",
     "M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09",
     "C01", "C02", "T01",
 })
@@ -293,6 +293,36 @@ None.
         """I02 反例：200 字符整、全文未超预算的英文索引不报。"""
         root = self.project({"index.md": "# Index\n\n" + "x" * 200 + "\n"})
         self.assertEqual(self.findings(root, "I02"), [])
+
+    def test_i03_english_progress_and_task_archive_thresholds(self):
+        """I03：英文项目超过进度记忆保留数或任务保留数时各报一条 warning。"""
+        progress = PROGRESS_EN.replace(
+            "- 5 (2026-12-10) **Title**\n  **Conclusion**: done.\n",
+            "- 3 (2026-12-10) **Three**\n- 2 (2026-12-09) **Two**\n"
+            "- 1 (2026-12-08) **One**\n")
+        findings = self.findings(
+            self.project({"memory/progress.md": progress},
+                         {"limits": {"progress_archive_keep": 2}}),
+            "I03")
+        self.assert_single_rule(findings, "I03")
+        self.assert_hits(findings, [("I03", None)])
+        self.assertEqual(findings[0]["file"], "docs/memory/progress.md")
+        self.assertIn("flow archive --apply", findings[0]["message"])
+
+        index = ("# Tasks\n\n## Task navigation\n\n"
+                 "| ID | Title | Requirement | Design | Test case | Review | Module | Status | Document |\n"
+                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+                 "| TASK-001 | one | — | — | — | — | m | Completed | — |\n"
+                 "| TASK-002 | two | — | — | — | — | m | Completed | — |\n"
+                 "| TASK-003 | three | — | — | — | — | m | Completed | — |\n")
+        findings = self.findings(
+            self.project({"tasks/index.md": index},
+                         {"limits": {"task_archive_keep": 2}}),
+            "I03")
+        self.assert_single_rule(findings, "I03")
+        self.assert_hits(findings, [("I03", None)])
+        self.assertEqual(findings[0]["file"], "docs/tasks/index.md")
+        self.assertIn("flow archive --apply", findings[0]["message"])
 
     def test_l01_missing_and_unbracketed_english_targets(self):
         """L01：英文相对链接目标缺失与空格未加尖括号两种写法都要报。"""

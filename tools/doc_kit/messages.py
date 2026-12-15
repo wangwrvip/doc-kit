@@ -239,6 +239,7 @@ MESSAGES = {
     "lint.rule.S03": {"zh": "进度记忆三章与顺序", "en": "Progress memory chapters and order"},
     "lint.rule.I01": {"zh": "索引可达性", "en": "Index reachability"},
     "lint.rule.I02": {"zh": "索引体量预算", "en": "Index size budget"},
+    "lint.rule.I03": {"zh": "归档阈值提醒", "en": "Archive threshold reminder"},
     "lint.rule.L01": {"zh": "相对链接目标存在", "en": "Relative link target exists"},
     "lint.rule.L02": {"zh": "锚点可解析", "en": "Anchor resolves"},
     "lint.rule.M01": {"zh": "经验条目格式", "en": "Experience entry format"},
@@ -336,6 +337,12 @@ MESSAGES = {
     "lint.i02.too_large": {
         "zh": "索引全文 %(total)d 字符，超过预算 %(limit)d 字符",
         "en": "The index has %(total)d characters, over the budget of %(limit)d"},
+    "lint.i03.task_archive": {
+        "zh": "任务索引有 %(count)d 条已完成任务满足归档条件（早于 %(days)d 天或主表超过 %(keep)d 条）；请运行 `doc-kit flow archive --apply` 自动归档（AI 检测到后自行执行，无需用户输入命令）",
+        "en": "%(count)d completed task rows meet the archive thresholds (older than %(days)d days or more than %(keep)d rows in the main table); run `doc-kit flow archive --apply` to archive them automatically (AI runs this when detected; no user command needed)"},
+    "lint.i03.progress_archive": {
+        "zh": "进度记忆主文件有 %(count)d 条已执行，超过保留上限 %(keep)d 条；请运行 `doc-kit flow archive --apply` 自动归档（AI 检测到后自行执行，无需用户输入命令）",
+        "en": "The main progress memory has %(count)d completed entries, over the retention limit of %(keep)d; run `doc-kit flow archive --apply` to archive them automatically (AI runs this when detected; no user command needed)"},
     "lint.d01.missing_h1": {
         "zh": "文档头缺少一级标题（第一个非空行应为 `# 标题`）",
         "en": "Document header is missing a level-1 heading (the first non-empty line should be `# Title`)"},
@@ -606,6 +613,31 @@ MESSAGES = {
                             "en": "- Watched files: (fill in as needed)"},
     "flow.progress.decisions": {"zh": "- 待决策：（无）",
                                 "en": "- Open decisions: (none)"},
+    "flow.archive.help": {"zh": "按阈值归档任务索引与进度记忆",
+                          "en": "Archive task index rows and progress entries past thresholds"},
+    "flow.archive.apply_help": {"zh": "真正写文件；默认只打印计划",
+                                "en": "Write files; without this flag only print the plan"},
+    "flow.archive.task_heading": {"zh": "# 任务归档 %(year)s",
+                                  "en": "# Task archive %(year)s"},
+    "flow.archive.updated": {"zh": "更新日期：%(date)s",
+                             "en": "Last updated: %(date)s"},
+    "flow.archive.nav": {"zh": "## 任务导航", "en": "## Task navigation"},
+    "flow.archive.progress_heading": {"zh": "# 进度记忆归档 %(year)s",
+                                      "en": "# Progress archive %(year)s"},
+    "flow.archive.progress_note": {
+        "zh": "> 本文件保存 `%(main)s` 的 %(year)s 年旧条目归档（按编号倒序）。",
+        "en": "> Archived old entries of `%(main)s` for %(year)s (newest first)."},
+    "flow.archive.section": {"zh": "归档", "en": "Archive"},
+    "flow.archive.link": {"zh": "- [%(name)s](%(target)s)",
+                          "en": "- [%(name)s](%(target)s)"},
+    "flow.archive.dry": {
+        "zh": "待归档：任务索引 %(tasks)d 条，进度记忆 %(entries)d 条；加 --apply 执行。",
+        "en": "Pending archive: %(tasks)d task rows, %(entries)d progress entries; add --apply to write."},
+    "flow.archive.done": {
+        "zh": "已归档：任务索引 %(tasks)d 条，进度记忆 %(entries)d 条。",
+        "en": "Archived: %(tasks)d task rows, %(entries)d progress entries."},
+    "flow.archive.none": {"zh": "没有满足归档条件的条目。",
+                          "en": "Nothing meets the archive thresholds."},
     "flow.hint.task_missing": {"zh": "先运行 doc-kit-task 建任务文档",
                                "en": "Create the task document with doc-kit-task first"},
     "flow.hint.headings": {"zh": "任务文档缺少必需标题：%(missing)s",

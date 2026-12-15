@@ -1394,6 +1394,42 @@ def _i02(ctx, path=None):
                                     total=total, limit=file_max), "warning")
 
 
+def _i03(ctx, path=None):
+    """I03 归档阈值提醒：任务索引 / 进度记忆超过阈值时提示 AI 自动归档。
+
+    项目级规则，只读计算归档计划（不写文件）：
+    - 任务索引：已完成任务早于 `limits.task_archive_days`（默认 90）天，或主表
+      超过 `limits.task_archive_keep`（默认 100）条 → 在任务索引报一条 warning；
+    - 进度记忆：主文件「已执行」超过 `limits.progress_archive_keep`（默认 30）
+      条 → 在进度记忆报一条 warning。
+    消息里带 `doc-kit flow archive --apply`；按约定 AI 看到后自行运行，不需要
+    用户手敲归档命令。阈值与日期判定由 doc_flow 的计划函数负责，这里延迟导入
+    避免 doc_lint ←→ doc_flow 的模块级循环导入（doc_flow 顶层也导入 doc_lint）。
+
+    参数：ctx  —— 检查上下文
+    参数：path —— 项目级规则不使用这个参数
+    产出：最多两条 (对应文件绝对路径, None, 说明, "warning")
+    """
+    if path is not None:
+        return
+    try:
+        import doc_flow
+    except ImportError:
+        return
+    task_plan = doc_flow.task_archive_plan(ctx.project_root, ctx.config)
+    if task_plan["count"]:
+        yield (task_plan["index_path"], None,
+               ctx.t("lint.i03.task_archive",
+                     count=task_plan["count"], days=task_plan["days"],
+                     keep=task_plan["keep"]), "warning")
+    progress_plan = doc_flow.progress_archive_plan(ctx.project_root, ctx.config)
+    if progress_plan["count"]:
+        yield (progress_plan["path"], None,
+               ctx.t("lint.i03.progress_archive",
+                     count=progress_plan["total"], keep=progress_plan["keep"]),
+               "warning")
+
+
 def match_any(rel, globs):
     """判断相对文档根的路径是否命中任一通配模式。
 
@@ -1473,6 +1509,7 @@ RULE_TABLE = (
     Rule("S03", "lint.rule.S03", "error", "file", _s03),
     Rule("I01", "lint.rule.I01", "error", "project", _i01),
     Rule("I02", "lint.rule.I02", "warning", "project", _i02),
+    Rule("I03", "lint.rule.I03", "warning", "project", _i03),
     Rule("L01", "lint.rule.L01", "error", "file", _l01),
     Rule("L02", "lint.rule.L02", "error", "file", _l02),
     Rule("M01", "lint.rule.M01", "error", "file", _m01),

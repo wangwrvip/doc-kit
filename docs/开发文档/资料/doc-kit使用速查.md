@@ -69,8 +69,15 @@ python3 /path/to/doc-kit/install.py --target <项目>
 路径；若用 Markdown 链接，按 `任务列表/` 目录解析，用 `../` 指回文档根。
 旧格式的 `任务列表/tasks/*.md` 保留为历史，`flow` 找不到导航行时自动回落。
 
-任务多时把已完成任务移到 `任务列表/归档/<年份>.md`，主表只留活跃 / 最近任务；
-`flow task show|list|search` 会跨主表与归档查询，模型不需要整篇读索引。
+任务索引与进度记忆按明确阈值自动归档（配置在 `tools/doc_kit/config.json` 的 `limits`）：
+
+- 任务索引：已完成任务早于 90 天或主表超过 100 条时，把最旧已完成任务移到
+  `任务列表/归档/<年份>.md`（`task_archive_days` / `task_archive_keep`）。
+- 进度记忆：主文件保留最近 30 条，更早条目移到 `记忆/归档/进度记忆-<年份>.md`
+  （`progress_archive_keep`）。
+- 触发方式：`flow close` 收尾时自动归档；`doc_lint` 报 I03（归档阈值）时，AI 自行运行
+  `doc-kit flow archive --apply`，不需要用户手敲归档命令。
+- 归档后 `flow task show|list|search` 与 `flow` 跨主表、归档分片查询，模型不需要整篇读索引。
 
 ## 4. 常用命令
 
@@ -86,6 +93,8 @@ doc-kit flow task list --status 进行中    # 列出匹配任务
 doc-kit flow task search 关键词           # 按标题 / 关联路径搜索
 doc-kit flow task migrate-index           # 旧索引迁移计划（默认 dry-run）
 doc-kit flow task migrate-index --apply   # 执行迁移；旧索引存为 `历史索引.md`
+doc-kit flow archive                      # 查看待归档计划（默认 dry-run）
+doc-kit flow archive --apply              # 按阈值归档任务索引与进度记忆（AI 自动执行）
 
 python3 tools/doc_kit/doc_lint.py         # 文档结构检查，要求 0 error / 0 warning
 python3 tools/doc_kit/doc_symbols.py      # 文档声明的符号核对

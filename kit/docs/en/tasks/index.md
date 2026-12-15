@@ -7,12 +7,17 @@
 
 ## Naming and evidence
 
-- Task IDs increase globally: `TASK-<three digits>`, for example `TASK-001`.
+- Task IDs increase globally with at least three zero-padded digits, for example `TASK-001` (beyond 999 they naturally use four digits, e.g. `TASK-1000`).
 - `memory/progress.md` is the task ledger: current, planned and completed tasks live there.
 - This file is navigation only: IDs, titles, requirement / design / case / review links and status. It does not copy task content.
-- Evidence lives at `{{DOCS_ROOT}}/tasks/res/TASK-<three digits>/`.
-- A complex task may add a plan at `plans/TASK-<three digits>.md`; plans hold decisions only and are optional.
-- On large projects move completed tasks to `archive/<year>.md` and keep only active / recent rows here; `doc-kit flow task show|list|search` queries the main table and archives.
+- Evidence lives at `{{DOCS_ROOT}}/tasks/res/TASK-<id>/`.
+- A complex task may add a plan at `plans/TASK-<id>.md`; plans hold decisions only and are optional.
+- Move the oldest completed tasks to `archive/<year>.md` when a completed task is older
+  than 90 days or the main table exceeds 100 rows (limits: `limits.task_archive_days` /
+  `task_archive_keep` in `tools/doc_kit/config.json`); `flow close` and
+  `doc-kit flow archive --apply` archive automatically, and AI runs it when it sees lint
+  warning I03 without asking the user to type a command. `doc-kit flow task show|list|search`
+  queries both the main table and archives.
 
 ## Task navigation
 
@@ -20,7 +25,7 @@ Add one row for a new task; keep the three views in sync.
 
 | ID | Title | Requirement | Design | Test case | Review | Module | Status | Document |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-<three digits> | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | <plan> / — |
+| TASK-<id> | <title> | REQ-001 / — | <design> | <cases> | <review> | <module> | <status> | <plan> / — |
 
 Write docs-root-relative plain-text paths; write `—` when absent. If you use a
 Markdown link, it resolves against this file's directory, so use `../` to reach

@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitpath  # noqa: E402
 
 import contextlib
+import datetime
 import inspect
 import io
 import json
@@ -534,6 +535,68 @@ class TestI02(RuleCase, unittest.TestCase):
         ("TASK 行仍计入全文预算", {"index.md": "| TASK-001 | " + "x" * 200 + " |\n"},
          [("I02", None)], {"limits": {"index_file_chars": 100}}),
     ]
+
+
+class TestI03(unittest.TestCase):
+    """I03 归档阈值：任务索引与进度记忆超过阈值时提醒 AI 自动归档。"""
+
+    INDEX_HEAD = (
+        "# 任务列表\n\n## 任务导航\n\n"
+        "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 文档 |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
+
+    def project(self, files, config=None):
+        root = kitpath.make_project(files, config)
+        self.addCleanup(shutil.rmtree, root, True)
+        return root
+
+    def findings(self, root):
+        return doc_lint.lint_project(root, only={"I03"})["findings"]
+
+    @staticmethod
+    def entries(*numbers):
+        return "".join("- %d（2026-12-0%d）**条%d**\n  **结论**：略。\n\n"
+                       % (n, n, n) for n in numbers)
+
+    def test_progress_over_retention_warns_with_command_hint(self):
+        root = self.project(
+            {"记忆/进度记忆.md": kitpath.progress_md(self.entries(3, 2, 1))},
+            {"limits": {"progress_archive_keep": 2}})
+        found = self.findings(root)
+        self.assertEqual([(f["rule"], f["level"], f["file"]) for f in found],
+                         [("I03", "warning", "docs/开发文档/记忆/进度记忆.md")])
+        self.assertIn("flow archive --apply", found[0]["message"])
+
+    def test_progress_at_retention_limit_is_clean(self):
+        root = self.project(
+            {"记忆/进度记忆.md": kitpath.progress_md(self.entries(2, 1))},
+            {"limits": {"progress_archive_keep": 2}})
+        self.assertEqual(self.findings(root), [])
+
+    def test_task_older_than_days_warns(self):
+        old = (datetime.date.today() - datetime.timedelta(days=120)).isoformat()
+        index = self.INDEX_HEAD + "| TASK-001 | 旧任务 | — | — | — | — | m | 已完成 | — |\n"
+        progress = kitpath.progress_md("- 1（%s）**旧任务 TASK-001**\n  **结论**：略。\n" % old)
+        root = self.project({"任务列表/index.md": index, "记忆/进度记忆.md": progress})
+        found = self.findings(root)
+        self.assertEqual([(f["rule"], f["level"], f["file"]) for f in found],
+                         [("I03", "warning", "docs/开发文档/任务列表/index.md")])
+        self.assertIn("flow archive --apply", found[0]["message"])
+
+    def test_task_count_over_limit_warns(self):
+        index = self.INDEX_HEAD + "".join(
+            "| TASK-%03d | 任务%d | — | — | — | — | m | 已完成 | — |\n" % (n, n)
+            for n in (1, 2, 3))
+        root = self.project({"任务列表/index.md": index},
+                            {"limits": {"task_archive_keep": 2}})
+        found = self.findings(root)
+        self.assertEqual([(f["rule"], f["file"]) for f in found],
+                         [("I03", "docs/开发文档/任务列表/index.md")])
+
+    def test_undated_completed_task_under_count_is_clean(self):
+        index = self.INDEX_HEAD + "| TASK-001 | 旧任务 | — | — | — | — | m | 已完成 | — |\n"
+        root = self.project({"任务列表/index.md": index, "记忆/进度记忆.md": kitpath.progress_md()})
+        self.assertEqual(self.findings(root), [])
 
 
 OK_DOC = "# 标题\n\n更新日期：2026-11-30\n"

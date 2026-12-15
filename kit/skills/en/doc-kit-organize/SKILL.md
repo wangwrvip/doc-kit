@@ -11,7 +11,7 @@ Documentation paths are relative to the docs root; project-root files (`AGENTS.m
 
 ## When to use / when not to use
 
-Use: the user says "organize memory" or "tidy the memory"; lint reports M06 (Completed entry count), M07 (Single progress entry size) or M08 (Experience memory size).
+Use: the user says "organize memory" or "tidy the memory"; lint reports I03 (archive threshold), M06 (Completed entry count), M07 (Single progress entry size) or M08 (Experience memory size). When progress memory exceeds 30 entries, run `doc-kit flow archive --apply` to archive older entries automatically; do not ask the user to type a command.
 
 Do not use:
 

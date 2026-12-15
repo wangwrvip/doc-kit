@@ -23,9 +23,9 @@ Do not use:
 ### Registering a task
 
 1. Read the "Task navigation" table in `tasks/index.md`. **First apply the `AGENTS.md` convention: decide whether requirement parsing and task breakdown for a new task should start with `superpowers:brainstorming`** (filled in by `doc-kit-init`); if so, clarify goals, boundaries and trade-offs first.
-2. Add one row: `TASK-<three digits>`, title, requirement, design, test case, review, module, status, plan. Number = the current maximum in the table + 1 (use `doc-kit flow task next-id` on large projects instead of reading the whole index); write `—` in the requirement column for pure refactors and chores.
+2. Add one row: `TASK-<id>` (at least three zero-padded digits, e.g. `TASK-001`; beyond 999 use four digits, e.g. `TASK-1000`), title, requirement, design, test case, review, module, status, plan. Number = the current maximum in the table + 1 (use `doc-kit flow task next-id` on large projects instead of reading the whole index); write `—` in the requirement column for pure refactors and chores.
 3. Write link paths relative to the docs root; write `—` when absent. Create a new requirement card at `requirements/REQ-xxx.md` first (a new requirement must have a REQ); design and test cases are one file per module.
-4. **Create a plan only for complex tasks.** When the task spans phases or modules, or needs a decision record, use `doc-kit-plan` to create `tasks/plans/TASK-<three digits>.md` with decisions only; do not create it by default. Put evidence in `tasks/res/TASK-<three digits>/`.
+4. **Create a plan only for complex tasks.** When the task spans phases or modules, or needs a decision record, use `doc-kit-plan` to create `tasks/plans/TASK-<id>.md` with decisions only; do not create it by default. Put evidence in `tasks/res/TASK-<id>/`.
 5. **Start handoff.** If this task is what happens next, run `doc-kit flow start --task <N>`: it records the start, points the progress memory's "In progress" at this task, and writes the requirement / design / test-case / review paths. Whether to start now is the user's call; if it is unclear that this is the current task, ask first.
 
 ### Bug-fix record

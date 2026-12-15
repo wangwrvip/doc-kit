@@ -9,7 +9,10 @@
     "progress_entries": 100,
     "progress_entry_lines": 60,
     "memory_total_lines": 2000,
-    "memory_chapter_lines": 400
+    "memory_chapter_lines": 400,
+    "task_archive_days": 90,
+    "task_archive_keep": 100,
+    "progress_archive_keep": 30
   },
   "memory_keywords": [
     "判据",

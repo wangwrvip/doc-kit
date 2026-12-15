@@ -36,9 +36,9 @@ Do not use:
    | Reusable conclusion | Experience memory (merge using the `doc-kit-memory` format); information useful only this round goes into the scratchpad |
 
 4. **Check first when a flow state exists.** If `.doc-kit/flow.json` exists, run `doc-kit flow check`; when a required artifact is missing (task navigation row, module change log, test records), fix the document instead of writing around it. After changing a module's code, run `doc-kit flow context <path>` to confirm that module's requirement / design / test-case / review paths.
-5. **Rewrite "In progress"**: current task + related document paths + files in focus; move it out when the task ends (write "(none)"). Prefer `doc-kit flow close` to finish a task: it checks the artifacts, writes a skeleton entry with the TASK ID and links at the top of "Completed", and clears the state; then fill in the conclusion and verification.
+5. **Rewrite "In progress"**: current task + related document paths + files in focus; move it out when the task ends (write "(none)"). Prefer `doc-kit flow close` to finish a task: it checks the artifacts, writes a skeleton entry with the TASK ID and links at the top of "Completed", and clears the state; then fill in the conclusion and verification. It also archives the task index and progress memory automatically when thresholds are met.
 6. **Add one entry at the top of "Completed"** (when there is no flow state, or to record a small stage): start with `- <number> (<date>) **TASK-xxx title**`, and write the conclusion, verification and `**Related**: requirement ...; design ...; test case ...; review ...`; number = previous entry + 1, newest first, each entry at most 60 lines.
-7. **Self-check**: run `python3 tools/doc_kit/doc_lint.py` (full); when the `rules` in `tools/doc_kit/doc_symbols.json` are non-empty, also run `python3 tools/doc_kit/doc_symbols.py`. Fix errors you introduced.
+7. **Self-check**: run `python3 tools/doc_kit/doc_lint.py` (full); when the `rules` in `tools/doc_kit/doc_symbols.json` are non-empty, also run `python3 tools/doc_kit/doc_symbols.py`. Fix errors you introduced. If lint reports I03 (archive threshold), run `doc-kit flow archive --apply` yourself to archive; do not ask the user to type an archive command.
 8. **Report**: which files were written, check results, and remaining decision items.
 
 ## Common mistakes

@@ -636,6 +636,26 @@
       "file": "install.py",
       "value": "按实施顺序",
       "reason": "安装器迁移检测的旧索引表头词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "记忆/归档",
+      "reason": "中文语言剖面数据（归档目录、归档文件前缀与完成状态），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "进度记忆-",
+      "reason": "中文语言剖面数据（归档目录、归档文件前缀与完成状态），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "已完成",
+      "reason": "中文语言剖面数据（归档目录、归档文件前缀与完成状态），供中文项目直接使用"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
+      "value": "按阈值归档任务索引与进度记忆",
+      "reason": "flow 的中文命令帮助文本，仅用于中文项目"
     }
   ]
 }

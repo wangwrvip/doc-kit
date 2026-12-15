@@ -41,7 +41,8 @@ TEMPLATE_PREFIX = "_模板"  # 文件名以它开头的是模板，不算文档
 ALLOWED_RULE_LEVELS = ("error", "warning", "off")  # 配置里 rules 可用的级别
 # limits 里已知的、取值必须是正整数的键；未知键不做校验，原样合并进配置。
 _KNOWN_LIMIT_KEYS = ("index_line_chars", "index_file_chars", "progress_entries",
-                     "progress_entry_lines", "memory_total_lines", "memory_chapter_lines")
+                     "progress_entry_lines", "memory_total_lines", "memory_chapter_lines",
+                     "task_archive_days", "task_archive_keep", "progress_archive_keep")
 
 # 默认配置（设计 5.10 逐字照抄）。load_config 每次都在这份值上合并用户的配置，
 # 所以这里绝不能被原地修改。
@@ -57,6 +58,10 @@ DEFAULT_CONFIG = {
         "progress_entry_lines": 60,
         "memory_total_lines": 2000,
         "memory_chapter_lines": 400,
+        # 归档阈值：任务索引按完成天数和主表条数归档，进度记忆按主文件保留条数归档。
+        "task_archive_days": 90,
+        "task_archive_keep": 100,
+        "progress_archive_keep": 30,
     },
     "memory_keywords": ["判据", "反例", "再评估", "触发条件", "适用条件", "前提", "否则", "依据"],
     "exclude": [],
@@ -171,9 +176,12 @@ _ZH_PROFILE = {
     "task_index": "任务列表/index.md",
     "task_archive_dir": "任务列表/归档",
     "task_history_index": "任务列表/历史索引.md",
+    "task_completed_status": "已完成",
     "task_dir": "任务列表/tasks",
     "task_suffix": "任务.md",
     "task_headings": ("任务描述", "任务环境", "执行方案", "任务拆解", "完成定义", "测试方案"),
+    "progress_archive_dir": "记忆/归档",
+    "progress_archive_prefix": "进度记忆-",
     "module_change_log_title": "修改日志",
     "test_design": "详细设计/测试设计/README.md",
     "test_design_module_title": "模块索引",
@@ -256,9 +264,12 @@ _EN_PROFILE = {
     "task_index": "tasks/index.md",
     "task_archive_dir": "tasks/archive",
     "task_history_index": "tasks/history-index.md",
+    "task_completed_status": "Completed",
     "task_dir": "tasks/list",
     "task_suffix": "-task.md",
     "task_headings": ("Description", "Environment", "Plan", "Breakdown", "Definition of done"),
+    "progress_archive_dir": "memory/archive",
+    "progress_archive_prefix": "progress-",
     "module_change_log_title": "Change log",
     "test_design": "detailed-design/test-design/README.md",
     "test_design_module_title": "Module index",

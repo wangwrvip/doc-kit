@@ -4,7 +4,7 @@
 | --- | --- |
 | 模块 | `tools/doc_kit/doc_flow.py` |
 | 关联设计 | `详细设计/doc_flow/README.md` |
-| 更新日期 | 2026-12-14 |
+| 更新日期 | 2026-12-15 |
 
 ## 用例清单
 
@@ -44,6 +44,16 @@
 | TC-flow-032 | — | 主表进行中、归档已完成 | `flow task list --status 已完成` | 只列归档任务 | `tests/test_flow.py::TestTaskCommands.test_list_filters_status` |
 | TC-flow-033 | — | 主表含登录任务 | `flow task search 登录` | 输出 TASK-001 | `tests/test_flow.py::TestTaskCommands.test_search_by_title` |
 | TC-flow-034 | — | 编号不存在 | `flow task show TASK-099` | 退出码 2 | `tests/test_flow.py::TestTaskCommands.test_show_unknown_task_exits_2` |
+| TC-flow-035 | — | 进度记忆 3 条、保留 2 条 | `flow archive --apply` | 主文件留最新 2 条，旧条目进 `记忆/归档/进度记忆-2026.md` 且链接可达 | `tests/test_flow.py::TestArchiveProgress.test_apply_moves_oldest_keeps_newest_and_links_archive` |
+| TC-flow-036 | — | 同年归档已有条目 | 再次 `flow archive --apply` | 新归档条目插到分片顶部，编号保持倒序 | `tests/test_flow.py::TestArchiveProgress.test_second_archive_keeps_descending_order_in_year_shard` |
+| TC-flow-037 | — | 旧条目含相对链接 | 归档旧条目 | Markdown 链接从 `../` 改写为 `../../` | `tests/test_flow.py::TestArchiveProgress.test_moved_entries_rebase_markdown_links` |
+| TC-flow-038 | — | 归档分片有更大编号 | `next_progress_number` | 返回跨分片最大编号 + 1 | `tests/test_flow.py::TestArchiveProgress.test_next_progress_number_reads_archive_shards` |
+| TC-flow-039 | — | 主文件仅留 1 条、收尾追加新条目 | `flow close` | 自动归档旧条目并提示已归档 | `tests/test_flow.py::TestArchiveProgress.test_flow_close_auto_archives_progress` |
+| TC-flow-040 | — | 已完成任务早于 90 天、另有近期与进行中任务 | `flow archive --apply` | 旧任务移入年份分片，主表保留近期与进行中，归档后仍可查 | `tests/test_flow.py::TestArchiveTasks.test_old_completed_task_moves_to_year_archive` |
+| TC-flow-041 | — | 主表 4 条、保留 3 条 | `flow archive --apply` | 只移最旧已完成任务，进行中不归档 | `tests/test_flow.py::TestArchiveTasks.test_keep_limit_moves_oldest_completed_rows_only` |
+| TC-flow-042 | — | 任务行含相对链接 | 归档任务行 | 行内链接改写为相对归档目录的路径 | `tests/test_flow.py::TestArchiveTasks.test_task_archive_rebases_row_links` |
+| TC-flow-043 | — | 任务编号 TASK-1000 | `flow archive --apply`、`discover_task`、`flow task next-id` | 四位编号可识别、可归档，next-id 输出 1001 | `tests/test_flow.py::TestArchiveTasks.test_task_ids_beyond_999_remain_supported` |
+| TC-flow-044 | — | 默认 dry-run / 无待归档项 | `flow archive` | dry-run 不改文件；无待归档项时输出提示 | `tests/test_flow.py::TestArchiveTasks.test_dry_run_does_not_write_and_no_pending_is_silent` |
 
 ## 维护规则
 

@@ -36,9 +36,9 @@ description: 用于一轮工作收尾的时候：完成了一个阶段、用户�
    | 可复用结论 | 经验记忆（按 `doc-kit-memory` 的写法并入）；只对本轮有用的信息进草稿本 |
 
 4. **有 flow 状态时先检查。** 存在 `.doc-kit/flow.json` 时先跑 `doc-kit flow check`；强项失败（任务导航行、模块修改日志、测试记录等缺失）就先补文档，不要手写绕过。改了某个模块的代码时，用 `doc-kit flow context <路径>` 确认该模块的需求 / 设计 / 用例 / 审核文档路径。
-5. **重写「正在执行」**：当前任务 + 关联文档路径 + 关注文件；任务结束就移出（写「（无）」）。任务收尾优先用 `doc-kit flow close`：它先检查产物，通过后在「已执行」顶部写一条带 TASK 编号与关联路径的骨架并清除状态；再补结论与验证。
+5. **重写「正在执行」**：当前任务 + 关联文档路径 + 关注文件；任务结束就移出（写「（无）」）。任务收尾优先用 `doc-kit flow close`：它先检查产物，通过后在「已执行」顶部写一条带 TASK 编号与关联路径的骨架并清除状态；再补结论与验证。收尾时还会按阈值自动归档任务索引与进度记忆。
 6. **在「已执行」顶部新增一条**（没有 flow 状态或需要补记小阶段时）：以 `- <序号>（日期）**TASK-xxx 标题**` 开头，写明结论、验证与 `**关联**：需求 …；设计 …；用例 …；审核 …`；编号 = 上一条 + 1，新的在最前，单条不超过 60 行。
-7. **自检**：跑 `python3 tools/doc_kit/doc_lint.py`（全量）；`tools/doc_kit/doc_symbols.json` 的 `rules` 非空时再跑 `python3 tools/doc_kit/doc_symbols.py`。修掉自己引入的 error。
+7. **自检**：跑 `python3 tools/doc_kit/doc_lint.py`（全量）；`tools/doc_kit/doc_symbols.json` 的 `rules` 非空时再跑 `python3 tools/doc_kit/doc_symbols.py`。修掉自己引入的 error。若 lint 报 I03（归档阈值），直接运行 `doc-kit flow archive --apply` 完成归档，无需询问用户或让用户手敲命令。
 8. **汇报**：写了哪些文件、检查结果、遗留的待决策项。
 
 ## 常见错误

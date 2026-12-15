@@ -1,10 +1,10 @@
 # doc_lint 模块详细设计
 
-更新日期：2026-12-10
+更新日期：2026-12-15
 
 ## 模块概述
 
-`tools/doc_kit/doc_lint.py` 是文档自检器：20 条规则覆盖骨架完整性、记忆格式、索引可达性、
+`tools/doc_kit/doc_lint.py` 是文档自检器：21 条规则覆盖骨架完整性、记忆格式、索引可达性、
 相对链接、文档头元信息、模板占位符与检查文档编号。它提供全量检查与单文件检查两种模式，
 支持配置级别、存量基线与命令行输出。规则是实现「约定不靠自觉」的主要落点。
 
@@ -69,6 +69,7 @@ int main(argv=None)
 | S03 | error | file | 进度记忆三章及顺序 |
 | I01 | error | project | 每份文档能否从 index.md 沿相对链接到达 |
 | I02 | warning | project | index.md 行长与全文体量预算 |
+| I03 | warning | project | 归档阈值提醒：任务索引 / 进度记忆达到归档阈值时提示运行 `flow archive --apply` |
 | L01 | error | file | 相对链接目标存在 |
 | L02 | error | file | 锚点能解析到目标标题 |
 | M01 | error | file | 经验条目以日期开头 |
@@ -112,6 +113,7 @@ lint_project
 - 基线：`--write-baseline` 后二次运行全部被抑制；`--ignore-baseline` 照报。
 - 命令行：`--only`、`--file`、`--staged`、`--strict`、`--quiet-warnings`、退出码。
 - 只读性：运行后项目里不新增文件（`tests/test_common.py` 的用例）。
+- I03：任务 90 天 / 100 条、进度 30 条阈值；中英文消息都包含 `flow archive --apply`。
 
 ## 修改日志
 
@@ -120,3 +122,4 @@ lint_project
 | 2026-12-03 | 0.1.0 | 初版：20 条规则、两种模式、基线、命令行 |
 | 2026-12-10 | 0.4.0 | A1：规则与辅助函数改用语言剖面 |
 | 2026-12-14 | 1.1.2 | git_output 加超时；I02 全文预算计入 TASK 行；公开 find_chapter |
+| 2026-12-15 | 未发布 | 新增 I03 归档阈值提醒（延迟读取 doc_flow 的归档计划） |

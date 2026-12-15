@@ -102,7 +102,9 @@ Update the record promptly when you complete a segment of work: `{{DOCS_ROOT}}/m
   > [Acceptance] command + result
 ```
 
-Number = previous entry + 1, newest first; add or remove the small labels as needed, but keep at least one of "User instruction" and "Conclusion"; a single entry is <= 60 lines, with details pushed down to the code-review document / task document, leaving only conclusions and pointers in the entry. Keep about 100 entries and delete the oldest.
+Number = previous entry + 1, newest first; add or remove the small labels as needed, but keep at least one of "User instruction" and "Conclusion"; a single entry is <= 60 lines, with details pushed down to the code-review document / task document, leaving only conclusions and pointers in the entry. The main file keeps the latest 30 entries; older entries are archived to `{{DOCS_ROOT}}/memory/archive/progress-<year>.md`.
+
+**Archive thresholds (AI-triggered)**: move completed tasks older than 90 days, or overflow beyond 100 rows in the task table, to `{{DOCS_ROOT}}/tasks/archive/<year>.md`; when the main progress memory exceeds 30 entries, move older entries to `{{DOCS_ROOT}}/memory/archive/progress-<year>.md`. Thresholds live in `tools/doc_kit/config.json` under `limits.task_archive_days` / `task_archive_keep` / `progress_archive_keep`. When `doc_lint` reports I03, the AI runs `doc-kit flow archive --apply` itself instead of asking the user to type an archive command; `doc-kit flow close` also archives automatically.
 
 In progress format: what is in progress + the list of files being watched. Note:
 - 'In progress' and 'Planned' must be rewritten every time; clear outdated state promptly
@@ -127,7 +129,7 @@ When the user input asks for (memory organization / organize memory / tidy up th
 3. Some development experience comes in chains; if it is split too finely, consolidate and link it.
 4. Some experience is outdated, temporary, or unused by the current project and can be deleted.
 5. If experience with too narrow a scope has already been written back into the code, it does not need to be repeated here.
-6. 'progress.md' keeps the latest 100 entries and deletes the oldest; before deleting, check whether the content contains anything worth keeping as experience and record it in 'experience.md'.
+6. 'progress.md' keeps only the latest 30 entries in the main file; older entries are archived to `memory/archive/progress-<year>.md` (run `doc-kit flow archive --apply`; do not delete them by hand). Before archiving, check whether the content contains anything worth keeping as experience and record it in 'experience.md'.
 
 Note: write to 'scratchpad.md' first, do not modify the file directly; verify the scratchpad version and then write it back
 

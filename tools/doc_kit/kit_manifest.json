@@ -15,20 +15,20 @@
     ".claude/skills/doc-kit-i18n/SKILL.md": "5236784a76e872bc0f9d97feaad3b456f0271b9b6cf328df91aafadde574d45c",
     ".claude/skills/doc-kit-init/SKILL.md": "301d83c69931ff5931579d4482112df335053523dd130020e7c3a50ca849b313",
     ".claude/skills/doc-kit-memory/SKILL.md": "d496e4fd3b4348e3271ab272279fc7366a8c9355d3a058f7b677e6bf68d2f216",
-    ".claude/skills/doc-kit-organize/SKILL.md": "ab5f616137371fbe043682b8337688cafdd2d460e892f821bb7d5c15b22bdcd6",
+    ".claude/skills/doc-kit-organize/SKILL.md": "5eb9a0a7b35121aeb28b545503deaffd9d9179092b1cbb73eaf8a10fb5edaf6b",
     ".claude/skills/doc-kit-plan/SKILL.md": "08dee07d34d45bde2884bdd3c73f0499fe86efbb5dc0cc66a64d0ef97db72f8f",
     ".claude/skills/doc-kit-release/SKILL.md": "2c9d97a840ca2e2a122c6a3c2953378466da5cc4f5d8f088289f3ef61f21ddcd",
     ".claude/skills/doc-kit-resume/SKILL.md": "cff8b8685a4d9f38eaa0fa44ce781279e960f728dd8547eec6759f9cbcfdc24d",
-    ".claude/skills/doc-kit-sync/SKILL.md": "497efa5984f7d5b5525496919c4b7f0fe5ee21c63088857e8359845592b4e9ce",
-    ".claude/skills/doc-kit-task/SKILL.md": "84e1781e8554724f0a1d5ddf7b7acbb2ee20e706f5e3015f9b89cdba9ed51338",
+    ".claude/skills/doc-kit-sync/SKILL.md": "e5b3ffa61bd55a9d889fc3e492864c15f6d74f43bd954fa6444c7ebb50ff98b8",
+    ".claude/skills/doc-kit-task/SKILL.md": "3a1c3744c2fed524735068c7921babc9a418f32256a38db59b162fc29bfdec4e",
     ".claude/skills/doc-kit-triage/SKILL.md": "bffdd1c1f5ef21adcb23279a4fd77ab4a247fc389ba0190254726926fb78f647",
-    "tools/doc_kit/config.json": "92a01f3aa4e49c99203a790d9fee7b013160f5a158d5ea034660d0973f6effb3",
-    "tools/doc_kit/doc_common.py": "55333fe9d724fc55e0dcf1d6875217e2f3cbfb5fac422422b9a1f924dec2b845",
-    "tools/doc_kit/doc_flow.py": "e7655b503617dc2400e29261e3c6596d57034c75324af334c16a9bc1cff92037",
+    "tools/doc_kit/config.json": "8b2440dd809091ec925e2072fb3a29958446e0f76cda7e68948121f61fa32b2f",
+    "tools/doc_kit/doc_common.py": "1da3bcef9d50182d0d45b3cb11614c5424b933ad66c7a489a331075188b78905",
+    "tools/doc_kit/doc_flow.py": "474b5ec65b4edcba1a22447ec2fd32e06213aa79ad58b37b500b4022cc003f36",
     "tools/doc_kit/doc_hooks.py": "584649ee27bb601aa39761be1abb03eebf5126a4f38d39400a4d9f44d43ce473",
-    "tools/doc_kit/doc_lint.py": "fdb3a933d96d6718b2e73070f50e7c922dd2de1c297a20ba136ea164401d5bf8",
+    "tools/doc_kit/doc_lint.py": "8c86646125799d4fe290ec00ead365e371ad7b23a885f84be44e31b1fbf1353f",
     "tools/doc_kit/doc_symbols.json": "e1095bab5e6ca59b7c8d3fa2b164bfe7f831c9eb6c81a66bff22811276e35d99",
     "tools/doc_kit/doc_symbols.py": "b8f557dfc19b56bf51eab7843ceaff3d5282b9eab76d91d18dde89e26ae38f12",
-    "tools/doc_kit/messages.py": "067538627adec936911d9198a313a346959625b4df813dddab8694b60290ade8"
+    "tools/doc_kit/messages.py": "86d523d2e3ade7181d402cce14e979545a70f3fd38c1a1af39bcbf55bf26e059"
   }
 }

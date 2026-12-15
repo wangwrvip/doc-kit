@@ -18,10 +18,12 @@
     python3 tools/doc_kit/doc_flow.py check [--task N] [--json] [--strict]
     python3 tools/doc_kit/doc_flow.py close [--task N]
     python3 tools/doc_kit/doc_flow.py context <路径> [--json] [--target DIR]
+    python3 tools/doc_kit/doc_flow.py archive [--apply] [--target DIR]
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import posixpath
@@ -42,6 +44,10 @@ STATE_VERSION = 1
 _DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 _H2_RE = re.compile(r"(?m)^##\s+(.+?)\s*$")
 _H1_RE = re.compile(r"(?m)^#\s+(.+?)\s*$")
+# 进度条目 / 归档里引用任务编号的边界：避免把 TASK-0010 截成 TASK-001。
+_TASK_ID_RE = re.compile(r"(?<![A-Za-z0-9])TASK-(\d{3,})(?![A-Za-z0-9])")
+# Markdown 行内链接：保留前后文与可选标题，只改相对路径部分。
+_MD_LINK_RE = re.compile(r"(\]\(\s*)(<[^>]*>|[^)\s]+)([^)]*\))")
 
 
 # ---------------------------------------------------------------------------
@@ -140,17 +146,15 @@ def _separator_row(line: str) -> bool:
     return bool(cells) and all(set(cell) <= set("-: ") for cell in cells)
 
 
-def _registry_rows(text: str, number_header: str, title_header: str, link_headers=()):
-    """解析任务导航表，返回 [(表头, 数据行), ...]。
+def _registry_blocks(text: str, number_header: str, title_header: str, link_headers=()):
+    """解析任务导航表，返回 [(表头, [(行下标, 单元格, 原行), ...]), ...]。
 
-    只认表头同时含编号列与标题列的表格；表头行是 `|` 开头、下一行是分隔线
-    的那一行。若存在带关联列（需求 / 设计 / 用例 / 审核 / 计划）的表，只解析
-    这些表；否则退回解析所有候选表。这样「历史原文」等只含编号 / 标题的表格
-    不会被当成主登记表，也不会制造重复编号。列名由语言剖面给出。多个表按
-    出现顺序返回，数据行跳过表头与分隔线。
+    行下标从 0 起，对应 `text.splitlines()` 的行；原行保留 Markdown 原文，
+    供归档时整行搬移与改写链接。表头选择规则与 `_registry_rows` 相同：优先
+    带关联列的表，没有时才退回只含编号 / 标题的表。
     """
-    # 代码块里的示例表不算登记表：先挖掉围栏代码块与行内代码，行号保持不变。
     lines = doc_lint.strip_code(text or "").splitlines()
+    raw_lines = (text or "").splitlines()
     blocks = []
     index = 0
     while index + 1 < len(lines):
@@ -162,7 +166,8 @@ def _registry_rows(text: str, number_header: str, title_header: str, link_header
                 index += 2
                 while index < len(lines) and lines[index].strip().startswith("|"):
                     if not _separator_row(lines[index]):
-                        rows.append(_cells(lines[index]))
+                        raw = raw_lines[index] if index < len(raw_lines) else lines[index]
+                        rows.append((index, _cells(lines[index]), raw))
                     index += 1
                 blocks.append((headers, rows))
                 continue
@@ -170,8 +175,22 @@ def _registry_rows(text: str, number_header: str, title_header: str, link_header
     if not blocks:
         return []
     linked = [block for block in blocks if set(link_headers) & set(block[0])]
-    chosen = linked or blocks
-    return [(headers, row) for headers, rows in chosen for row in rows]
+    return linked or blocks
+
+
+def _registry_rows(text: str, number_header: str, title_header: str, link_headers=()):
+    """解析任务导航表，返回 [(表头, 数据行), ...]。
+
+    只认表头同时含编号列与标题列的表格；表头行是 `|` 开头、下一行是分隔线
+    的那一行。若存在带关联列（需求 / 设计 / 用例 / 审核 / 计划）的表，只解析
+    这些表；否则退回解析所有候选表。这样「历史原文」等只含编号 / 标题的表格
+    不会被当成主登记表，也不会制造重复编号。列名由语言剖面给出。多个表按
+    出现顺序返回，数据行跳过表头与分隔线。
+    """
+    return [(headers, cells)
+            for headers, rows in _registry_blocks(
+                text, number_header, title_header, link_headers)
+            for _index, cells, _raw in rows]
 
 
 def _task_number(value: str):
@@ -387,21 +406,77 @@ def replace_progress_section(root: str, config: dict, title: str, body: str) -> 
     return True
 
 
+def _entry_date_from_header(line: str, prof: dict):
+    """从进度条目首行取 YYYY-MM-DD 日期字符串；不匹配任何条目正则时返回 None。"""
+    for regex in prof["progress_entry_res"]:
+        match = regex.match(line)
+        if match:
+            return match.group(2)
+    return None
+
+
+def _parse_iso_date(value):
+    """把 YYYY-MM-DD 字符串转成 date；非法或空返回 None。"""
+    if not value:
+        return None
+    try:
+        return datetime.date(int(value[0:4]), int(value[5:7]), int(value[8:10]))
+    except (ValueError, IndexError):
+        return None
+
+
+def _coerce_date(value=None):
+    """把 date / 字符串 / None 统一成 date；None 取本地今天。"""
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    if isinstance(value, str):
+        parsed = _parse_iso_date(value)
+        if parsed is not None:
+            return parsed
+    return datetime.date.today()
+
+
+def _progress_archive_shards(root: str, config: dict):
+    """进度记忆的分片列表：主文件在前，归档 `进度记忆-*.md` 按文件名排序在后。
+
+    返回 `[(相对文档根的路径, 绝对路径), ...]`；归档目录不存在时只返回主文件。
+    """
+    prof = doc_common.profile(language(config))
+    base = docs_root(root, config)
+    shards = [(prof["memory_progress"],
+               os.path.join(base, *prof["memory_progress"].split("/")))]
+    archive_rel = prof["progress_archive_dir"]
+    archive_dir = os.path.join(base, *archive_rel.split("/"))
+    prefix = prof["progress_archive_prefix"]
+    try:
+        names = sorted(name for name in os.listdir(archive_dir)
+                       if name.startswith(prefix) and name.endswith(".md"))
+    except OSError:
+        names = []
+    for name in names:
+        shards.append((archive_rel + "/" + name, os.path.join(archive_dir, name)))
+    return shards
+
+
 def next_progress_number(root: str, config: dict) -> int:
     """进度记忆里下一条「已执行」条目的编号：现有最大编号 + 1。
 
     进度条目的编号是全局顺序（与任务编号无关），必须接着现有最大编号，
-    否则会撞号并被 M05 判成重复。
+    否则会撞号并被 M05 判成重复。扫描范围包含主文件与 `记忆/归档/` 的
+    进度记忆分片，归档旧条目后编号仍要继续递增。
     """
     prof = doc_common.profile(language(config))
-    text = read_text(progress_path(root, config)) or ""
     numbers = [0]
-    for line in text.splitlines():
-        for regex in prof["progress_entry_res"]:
-            match = regex.match(line)
-            if match:
-                numbers.append(int(match.group(1)))
-                break
+    for _rel, path in _progress_archive_shards(root, config):
+        text = read_text(path) or ""
+        for line in text.splitlines():
+            for regex in prof["progress_entry_res"]:
+                match = regex.match(line)
+                if match:
+                    numbers.append(int(match.group(1)))
+                    break
     return max(numbers) + 1
 
 
@@ -426,6 +501,449 @@ def insert_progress_entry(root: str, config: dict, entry: str) -> bool:
     new_text += "\n" + tail if tail else ""
     write_text_atomic(path, new_text)
     return True
+
+
+# ---------------------------------------------------------------------------
+# 归档：任务索引与进度记忆按阈值移入分片文件
+# ---------------------------------------------------------------------------
+
+def _rebase_markdown_links(text: str, old_dir: str, new_dir: str) -> str:
+    """把 Markdown 行内链接的相对目标从 old_dir 改到 new_dir（均相对文档根）。
+
+    归档文件比主文件多一层目录，原来相对 `任务列表/` 或 `记忆/` 的链接必须
+    改写成相对 `归档/` 的路径，否则移动后链接失效（doc_lint L01 会报错）。
+    外链、站内绝对路径、纯锚点与无路径链接保持原样。
+    """
+    def replace(match):
+        prefix, target, suffix = match.groups()
+        bracketed = target.startswith("<") and target.endswith(">")
+        raw_target = target[1:-1] if bracketed else target
+        if (not raw_target or raw_target.startswith(("/", "#"))
+                or re.match(r"(?i)^[a-z][a-z0-9+.-]*:", raw_target)):
+            return match.group(0)
+        path_part, sep, anchor = raw_target.partition("#")
+        resolved = posixpath.normpath(posixpath.join(old_dir, path_part))
+        new_path = posixpath.relpath(resolved, new_dir or ".")
+        new_target = new_path + (sep + anchor if sep else "")
+        if bracketed:
+            new_target = "<" + new_target + ">"
+        return prefix + new_target + suffix
+    return _MD_LINK_RE.sub(replace, text)
+
+
+def _update_archive_section(path: str, heading: str, bullets: list) -> None:
+    """在主文件末尾维护一个「归档」二级章节，列出归档分片的相对链接。
+
+    主索引 / 进度记忆只在有归档文件时才有这个章节；已存在时原地替换该章
+    正文，保证同一文件反复归档时链接不重复（也让 doc_lint I01 从主入口
+    可达归档分片）。
+    """
+    text = read_text(path)
+    if text is None:
+        return
+    section_lines = ["## " + heading, ""] + list(bullets)
+    lines = text.splitlines()
+    start = None
+    for index, line in enumerate(lines):
+        match = re.match(r"^##\s+(.+?)\s*$", line)
+        if match and match.group(1) == heading:
+            start = index
+            break
+    if start is None:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        if lines:
+            lines.append("")
+        lines.extend(section_lines)
+    else:
+        end = len(lines)
+        for index in range(start + 1, len(lines)):
+            if re.match(r"^##\s+", lines[index]):
+                end = index
+                break
+        replacement = list(section_lines)
+        if end < len(lines):
+            replacement.append("")
+        lines[start:end] = replacement
+    write_text_atomic(path, "\n".join(lines).rstrip("\n") + "\n")
+
+
+def _archive_dir_names(directory: str, prefix: str = ""):
+    """列出归档目录里的 `.md` 文件名（可按前缀过滤），不存在时返回空列表。"""
+    try:
+        return sorted(name for name in os.listdir(directory)
+                      if name.endswith(".md")
+                      and (not prefix or name.startswith(prefix)))
+    except OSError:
+        return []
+
+
+def _task_completion_dates(root: str, config: dict) -> dict:
+    """从进度记忆（主文件 + 归档分片）推断每个 TASK 的最近完成日期。
+
+    进度条目首行带日期；条目正文里出现的 `TASK-xxx` 都归属该条目的日期，
+    同一任务多条记录取最近一次。取不到日期的任务不出现在返回字典里，归档
+    时只按数量阈值处理。返回 `{任务编号: datetime.date}`。
+    """
+    prof = doc_common.profile(language(config))
+    lang = language(config)
+    dates = {}
+    for _rel, path in _progress_archive_shards(root, config):
+        text = read_text(path) or ""
+        if not text:
+            continue
+        lines = text.splitlines()
+        for _number, _old, start, end in doc_lint.progress_entries(text, prof, lang):
+            if start < 1 or start > len(lines):
+                continue
+            date_str = _entry_date_from_header(lines[start - 1], prof)
+            parsed = _parse_iso_date(date_str)
+            if parsed is None:
+                continue
+            block = "\n".join(lines[start - 1:end])
+            for match in _TASK_ID_RE.finditer(block):
+                task_number = int(match.group(1))
+                if task_number not in dates or parsed > dates[task_number]:
+                    dates[task_number] = parsed
+    return dates
+
+
+def _task_rows_with_lines(text: str, prof: dict) -> list:
+    """解析主索引的登记表数据行，保留行下标与原始 Markdown 行。
+
+    `_registry_blocks` 只会选带关联列的登记表（或退回只含编号 / 标题的表）；
+    这里把需要归档的列转成语义键字典，供阈值判断使用。
+    """
+    reg = prof["task_registry_headers"]
+    headers_to_keys = {header: key for key, header in reg.items()}
+    link_headers = tuple(reg[key] for key in
+                         ("requirement", "design", "test_case", "review", "plan"))
+    rows = []
+    for headers, data_rows in _registry_blocks(
+            text, reg["number"], reg["title"], link_headers):
+        for line_index, cells, raw in data_rows:
+            values = {}
+            for header, cell in zip(headers, cells):
+                key = headers_to_keys.get(header)
+                if key:
+                    values[key] = cell
+            number = _task_number(values.get("number", ""))
+            title = values.get("title", "").strip()
+            if number is None or not title:
+                continue
+            rows.append({"number": number, "line_index": line_index,
+                         "raw": raw, "values": values})
+    return rows
+
+
+def task_archive_plan(root: str, config: dict, today=None) -> dict:
+    """计算任务索引归档计划（只读）。
+
+    触发条件（任一满足即归档，且只归档「已完成」状态的任务）：
+    - 时间：进度记忆能查到该任务最近完成日期，且早于今天往前
+      `limits.task_archive_days`（默认 90）天；
+    - 数量：主登记表行数超过 `limits.task_archive_keep`（默认 100）条时，
+      按完成日期（未知视为最旧）与任务编号从旧到新移出，直到不超过上限。
+
+    参数：root / config —— 项目根与完整配置
+    参数：today —— 判定用日期（date 或 YYYY-MM-DD 字符串）；None 取本地今天
+    返回：dict，含 `moved`（[{number, year, raw}]）、`count`、`index_path`、
+          `main_text`（删掉待归档行后的新主索引文本）、`days`、`keep`
+    """
+    prof = doc_common.profile(language(config))
+    limits = config.get("limits") or {}
+    days = limits.get("task_archive_days", 90)
+    keep = limits.get("task_archive_keep", 100)
+    today_date = _coerce_date(today)
+    index_path = os.path.join(docs_root(root, config), *prof["task_index"].split("/"))
+    text = read_text(index_path)
+    result = {"moved": [], "count": 0, "index_path": index_path,
+              "main_text": None, "days": days, "keep": keep}
+    if text is None:
+        return result
+    rows = _task_rows_with_lines(text, prof)
+    if not rows:
+        return result
+    dates = _task_completion_dates(root, config)
+    status_marker = prof["task_completed_status"].casefold()
+    def completed(row):
+        status = row["values"].get("status", "").strip().casefold()
+        return status.startswith(status_marker)
+    selected = set()
+    cutoff = today_date - datetime.timedelta(days=days)
+    for row in rows:
+        if not completed(row):
+            continue
+        date = dates.get(row["number"])
+        if date is not None and date < cutoff:
+            selected.add(row["line_index"])
+    remaining = len(rows) - len(selected)
+    if remaining > keep:
+        candidates = [row for row in rows
+                      if completed(row) and row["line_index"] not in selected]
+        candidates.sort(key=lambda row: (dates.get(row["number"], datetime.date.min),
+                                         row["number"]))
+        for row in candidates[:max(0, remaining - keep)]:
+            selected.add(row["line_index"])
+    moved_rows = [row for row in rows if row["line_index"] in selected]
+    if not moved_rows:
+        return result
+    old_dir = posixpath.dirname(prof["task_index"])
+    new_dir = prof["task_archive_dir"]
+    moved = []
+    for row in moved_rows:
+        date = dates.get(row["number"])
+        year = str(date.year) if date is not None else str(today_date.year)
+        moved.append({"number": row["number"], "year": year,
+                      "raw": _rebase_markdown_links(row["raw"], old_dir, new_dir)})
+    lines = text.splitlines()
+    new_lines = [line for index, line in enumerate(lines) if index not in selected]
+    result.update({
+        "moved": moved,
+        "count": len(moved),
+        "main_text": "\n".join(new_lines).rstrip("\n") + "\n",
+    })
+    return result
+
+
+def _task_archive_path(root: str, config: dict, year: str) -> str:
+    """某个年份的任务归档分片绝对路径：`任务列表/归档/<year>.md`。"""
+    prof = doc_common.profile(language(config))
+    archive_dir = os.path.join(docs_root(root, config),
+                               *prof["task_archive_dir"].split("/"))
+    return os.path.join(archive_dir, "%s.md" % year)
+
+
+def _task_table_lines(prof: dict):
+    """按语言剖面生成标准 9 列表头与分隔行。"""
+    reg = prof["task_registry_headers"]
+    order = ("number", "title", "requirement", "design", "test_case",
+             "review", "module", "status", "plan")
+    header = "| " + " | ".join(reg[key] for key in order) + " |"
+    separator = "| " + " | ".join("---" for _ in order) + " |"
+    return header, separator
+
+
+def _render_task_archive(prof: dict, lang: str, year: str, rows: list,
+                         today) -> str:
+    """新建一个年份的任务归档分片文件。"""
+    header, separator = _task_table_lines(prof)
+    lines = [messages.t("flow.archive.task_heading", lang, year=year), "",
+             messages.t("flow.archive.updated", lang, date=today.isoformat()), "",
+             messages.t("flow.archive.nav", lang), "",
+             header, separator]
+    lines.extend(row["raw"] for row in rows)
+    return "\n".join(lines) + "\n"
+
+
+def _append_task_archive_rows(text: str, rows: list, prof: dict) -> str:
+    """把新归档的任务行追加到已有年份分片的登记表末尾（没有表就补一张）。"""
+    reg = prof["task_registry_headers"]
+    header, separator = _task_table_lines(prof)
+    lines = text.splitlines()
+    stripped = doc_lint.strip_code(text or "").splitlines()
+    insert_at = None
+    index = 0
+    while index + 1 < len(stripped):
+        line = stripped[index].strip()
+        if line.startswith("|") and _separator_row(stripped[index + 1]):
+            headers = _cells(line)
+            if {reg["number"], reg["title"]} <= set(headers):
+                cursor = index + 2
+                while cursor < len(stripped) and stripped[cursor].strip().startswith("|"):
+                    cursor += 1
+                insert_at = cursor
+                break
+        index += 1
+    new_rows = [row["raw"] for row in rows]
+    if insert_at is None:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        if lines:
+            lines.append("")
+        lines.extend([header, separator] + new_rows)
+    else:
+        lines[insert_at:insert_at] = new_rows
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def archive_tasks(root: str, config: dict, apply: bool = False,
+                  today=None) -> int:
+    """按阈值归档任务索引行；返回移动的总行数（dry-run 只计算不写）。"""
+    plan = task_archive_plan(root, config, today=today)
+    moved = plan["moved"]
+    if not apply or not moved:
+        return len(moved)
+    lang = language(config)
+    prof = doc_common.profile(lang)
+    today_date = _coerce_date(today)
+    write_text_atomic(plan["index_path"], plan["main_text"])
+    by_year = {}
+    for item in moved:
+        by_year.setdefault(item["year"], []).append(item)
+    for year in sorted(by_year):
+        path = _task_archive_path(root, config, year)
+        existing = read_text(path)
+        items = by_year[year]
+        if existing is None:
+            text = _render_task_archive(prof, lang, year, items, today_date)
+        else:
+            text = _append_task_archive_rows(existing, items, prof)
+        write_text_atomic(path, text)
+    archive_dir = os.path.join(docs_root(root, config),
+                               *prof["task_archive_dir"].split("/"))
+    names = _archive_dir_names(archive_dir)
+    if names:
+        index_dir = posixpath.dirname(prof["task_index"])
+        bullets = []
+        for name in names:
+            target = posixpath.relpath(
+                posixpath.join(prof["task_archive_dir"], name), index_dir)
+            bullets.append(messages.t("flow.archive.link", lang,
+                                      name=name[:-3], target=target))
+        _update_archive_section(plan["index_path"],
+                                messages.t("flow.archive.section", lang),
+                                bullets)
+    return len(moved)
+
+
+def _progress_archive_path(root: str, config: dict, year: str) -> str:
+    """某个年份的进度记忆归档分片绝对路径：`记忆/归档/进度记忆-<year>.md`。"""
+    prof = doc_common.profile(language(config))
+    archive_dir = os.path.join(docs_root(root, config),
+                               *prof["progress_archive_dir"].split("/"))
+    return os.path.join(archive_dir, prof["progress_archive_prefix"] + year + ".md")
+
+
+def _render_progress_archive(prof: dict, lang: str, year: str,
+                             items: list) -> str:
+    """新建一个年份的进度记忆归档分片文件。"""
+    heading = messages.t("flow.archive.progress_heading", lang, year=year)
+    note = messages.t("flow.archive.progress_note", lang,
+                      main=prof["memory_progress"], year=year)
+    block = "\n\n".join(item["text"] for item in items)
+    return "%s\n\n%s\n\n## %s\n\n%s\n" % (
+        heading, note, prof["progress_chapters"][2], block)
+
+
+def _insert_progress_entries_into_archive(text: str, items: list,
+                                         prof: dict) -> str:
+    """把新归档的条目插到已有分片「已执行」章正文最前面（编号倒序保持）。"""
+    completed = prof["progress_chapters"][2]
+    lines = text.splitlines()
+    heading_index = None
+    for index, line in enumerate(lines):
+        match = re.match(r"^##\s+(.+?)\s*$", line)
+        if match and match.group(1) == completed:
+            heading_index = index
+            break
+    block_lines = "\n\n".join(item["text"] for item in items).split("\n")
+    if heading_index is None:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        if lines:
+            lines.append("")
+        lines.extend(["## " + completed, ""] + block_lines)
+    else:
+        rest = lines[heading_index + 1:]
+        while rest and not rest[0].strip():
+            rest = rest[1:]
+        lines = (lines[:heading_index + 1] + [""] + block_lines
+                 + ([""] + rest if rest else []))
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def progress_archive_plan(root: str, config: dict, keep=None, today=None) -> dict:
+    """计算进度记忆归档计划（只读）。
+
+    主文件「已执行」章保留文档顺序最前面的 `limits.progress_archive_keep`
+    （默认 30）条，其余较旧条目按条目首行日期归入 `记忆/归档/进度记忆-<年份>.md`；
+    移动的条目会改写其中的相对 Markdown 链接。
+
+    返回：dict，含 `moved`（[{number, year, text}]，主文件原顺序）、`count`、
+          `path`（主文件绝对路径）、`main_text`（删掉旧条目后的主文件文本）、
+          `keep`
+    """
+    prof = doc_common.profile(language(config))
+    limits = config.get("limits") or {}
+    if keep is None:
+        keep = limits.get("progress_archive_keep", 30)
+    today_date = _coerce_date(today)
+    path = progress_path(root, config)
+    text = read_text(path)
+    result = {"moved": [], "count": 0, "path": path, "main_text": None,
+              "keep": keep, "total": 0}
+    if text is None:
+        return result
+    lang = language(config)
+    entries = doc_lint.progress_entries(text, prof, lang)
+    result["total"] = len(entries)
+    if len(entries) <= keep:
+        return result
+    lines = text.splitlines()
+    old_dir = posixpath.dirname(prof["memory_progress"])
+    new_dir = prof["progress_archive_dir"]
+    moved = []
+    for number, _old, start, end in entries[keep:]:
+        block_lines = lines[start - 1:end]
+        while block_lines and not block_lines[-1].strip():
+            block_lines.pop()
+        raw = "\n".join(block_lines)
+        date_str = _entry_date_from_header(block_lines[0] if block_lines else "", prof)
+        year = date_str[:4] if date_str else str(today_date.year)
+        moved.append({"number": number, "year": year,
+                      "text": _rebase_markdown_links(raw, old_dir, new_dir)})
+    body_end = entries[-1][3]             # 1-based 末行；tail 从下一行开始
+    if keep > 0:
+        prefix_end = entries[keep - 1][3]
+    else:
+        prefix_end = entries[0][2] - 1
+    new_lines = lines[:prefix_end] + lines[body_end:]
+    result.update({
+        "moved": moved,
+        "count": len(moved),
+        "main_text": "\n".join(new_lines).rstrip("\n") + "\n",
+    })
+    return result
+
+
+def archive_progress(root: str, config: dict, apply: bool = False,
+                     today=None) -> int:
+    """按保留条数归档进度记忆旧条目；返回移动条数（dry-run 只计算不写）。"""
+    plan = progress_archive_plan(root, config, today=today)
+    moved = plan["moved"]
+    if not apply or not moved:
+        return len(moved)
+    lang = language(config)
+    prof = doc_common.profile(lang)
+    by_year = {}
+    for item in moved:
+        by_year.setdefault(item["year"], []).append(item)
+    for year in sorted(by_year):
+        path = _progress_archive_path(root, config, year)
+        existing = read_text(path)
+        items = by_year[year]
+        if existing is None:
+            text = _render_progress_archive(prof, lang, year, items)
+        else:
+            text = _insert_progress_entries_into_archive(existing, items, prof)
+        write_text_atomic(path, text)
+    write_text_atomic(plan["path"], plan["main_text"])
+    archive_dir = os.path.join(docs_root(root, config),
+                               *prof["progress_archive_dir"].split("/"))
+    names = _archive_dir_names(archive_dir, prof["progress_archive_prefix"])
+    if names:
+        main_dir = posixpath.dirname(prof["memory_progress"])
+        bullets = []
+        for name in names:
+            target = posixpath.relpath(
+                posixpath.join(prof["progress_archive_dir"], name), main_dir)
+            bullets.append(messages.t("flow.archive.link", lang,
+                                      name=name[:-3], target=target))
+        _update_archive_section(plan["path"],
+                                messages.t("flow.archive.section", lang),
+                                bullets)
+    return len(moved)
 
 
 # ---------------------------------------------------------------------------
@@ -853,8 +1371,46 @@ def cmd_close(args) -> int:
                          path=doc_common.profile(lang)["memory_progress"]),
               file=sys.stderr)
         return 2
+    # 收尾时自动应用归档阈值：不再要求用户或 AI 额外敲归档命令；没有满足
+    # 条件的条目时静默，正常小项目输出保持原样。
+    archived_tasks = archive_tasks(root, config, apply=True)
+    archived_entries = archive_progress(root, config, apply=True)
     clear_state(root)
     print(messages.t("flow.msg.closed", lang, number=task_number, date=date))
+    if archived_tasks or archived_entries:
+        print(messages.t("flow.archive.done", lang,
+                         tasks=archived_tasks, entries=archived_entries))
+    return 0
+
+
+def cmd_archive(args) -> int:
+    """按阈值归档任务索引与进度记忆；默认 dry-run，--apply 才写文件。
+
+    检测由 doc_lint I03 与 `flow close` 承担；AI 看到 I03 提醒后直接运行
+    `flow archive --apply`，不需要用户手敲归档命令。
+    """
+    root = project_root(args.target)
+    try:
+        config = load_config(root)
+    except doc_common.ConfigError as exc:
+        print(messages.t("flow.err.config", doc_common.DEFAULT_LANGUAGE, error=exc),
+              file=sys.stderr)
+        return 2
+    lang = language(config)
+    task_plan = task_archive_plan(root, config)
+    progress_plan = progress_archive_plan(root, config)
+    task_count, entry_count = task_plan["count"], progress_plan["count"]
+    if not task_count and not entry_count:
+        print(messages.t("flow.archive.none", lang))
+        return 0
+    if not args.apply:
+        print(messages.t("flow.archive.dry", lang,
+                         tasks=task_count, entries=entry_count))
+        return 0
+    tasks_done = archive_tasks(root, config, apply=True)
+    entries_done = archive_progress(root, config, apply=True)
+    print(messages.t("flow.archive.done", lang,
+                     tasks=tasks_done, entries=entries_done))
     return 0
 
 
@@ -1221,6 +1777,11 @@ def build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--apply", action="store_true",
                          help="真正写文件；默认只打印计划")
     migrate.add_argument("--target", default=".")
+
+    archive = sub.add_parser("archive", help="按阈值归档任务索引与进度记忆")
+    archive.add_argument("--apply", action="store_true",
+                         help="真正写文件；默认只打印计划")
+    archive.add_argument("--target", default=".")
     return parser
 
 
@@ -1235,6 +1796,8 @@ def main(argv=None) -> int:
         return cmd_context(args)
     if args.command == "task":
         return cmd_task(args)
+    if args.command == "archive":
+        return cmd_archive(args)
     return cmd_check(args)
 
 
