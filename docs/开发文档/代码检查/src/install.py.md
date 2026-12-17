@@ -9,6 +9,7 @@
 | 日期 | 状态 | 说明 |
 | --- | --- | --- |
 | 2026-12-14 | 已完成 | 首轮通读与安装 / 升级 / 自举测试；记录 2 个低等问题；后续已修复（见文末） |
+| 2026-12-16 | 已完成 | TASK-020 复核：升级检测冗余视图并提示 compact；无新增问题 |
 
 ## 检查范围
 
@@ -84,4 +85,14 @@
   是 `--language en`。
 - 用户决策：已修复。英文项目恒用英文标题；中文项目才按根索引内容判断；回归用例
   `TestUpgradeAddsRequirementIndexLink.test_english_config_keeps_english_heading_even_with_cjk_name`。
+
+## 复核记录（2026-12-16，TASK-020 / REQ-003）
+
+- 范围：`_legacy_task_artifacts()` 返回三元组并统计新格式索引的冗余视图数；
+  `_print_legacy_hint()` 增加「运行 `flow task compact`」提示。
+- 核对：旧索引模板仍只提示 `migrate-index`，避免双提示；新格式索引含视图时只提示
+  compact；导入 `doc_flow` 失败按 0 处理，升级不中断；不改写用户索引。
+- 回归：`python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过；全量
+  721 通过 / 2 跳过。
+- 结论：无新增高 / 中 / 低问题。
 

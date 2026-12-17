@@ -4,7 +4,7 @@
 | --- | --- |
 | 模块 | `install.py` |
 | 关联设计 | `详细设计/install/README.md` |
-| 更新日期 | 2026-12-14 |
+| 更新日期 | 2026-12-16 |
 
 ## 用例清单
 
@@ -32,6 +32,7 @@
 | TC-install-020 | — | 已有受管块 | 调用 `remove_block(keep_body=True)` | 块标记删除，正文保留 | `tests/test_install.py::TestBlocks.test_remove_block_keeping_the_body` |
 | TC-install-021 | — | 交互选择菜单 | 调用 `_select_menu` | 上下键/Enter/数字键/取消/非交互默认均正确 | `tests/test_cli.py::TestInteractiveHelpers.test_select_menu_navigation_enter_and_digits` |
 | TC-install-022 | — | 是否问题菜单 | 调用 `_ask` | 使用菜单选项与默认下标 | `tests/test_cli.py::TestInteractiveHelpers.test_ask_y_uses_menu_and_default` |
+| TC-install-023 | REQ-003 | 新格式索引仍含三张冗余视图 | 升级安装 | 输出提示 `flow task compact`，不提示 `migrate-index` | `tests/test_install.py::TestUpgradeAddsRequirementIndexLink.test_redundant_views_trigger_compact_hint` |
 
 ## 维护规则
 

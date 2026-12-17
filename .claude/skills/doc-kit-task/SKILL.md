@@ -16,9 +16,9 @@ description: 用于要把一个需求写成任务、或把一个问题写成错�
 
 ## 登记任务
 
-1. 读 `任务列表/index.md` 任务导航表；按 `AGENTS.md` 约定，需要时先走 `superpowers:brainstorming`。
+1. 查已有任务用 `doc-kit flow task show|list|search`，编号用 `doc-kit flow task next-id`；不 grep、不整篇读 `任务列表/index.md`；按 `AGENTS.md` 约定，需要时先走 `superpowers:brainstorming`。
 2. **分析并推荐档位**：读需求并查相关模块/文件，按信号推荐 `hotfix`（已有行为 bug）/ `tweak`（简单改动）/ `native`（常规功能，需 REQ+设计+审核）/ `full`（复杂/跨模块/架构），向用户展示理由、涉及模块文件并用选择菜单让用户确认或改选；不靠输入参数。
-3. 在导航表补一行：`TASK-<序号>`（至少三位补零）、标题、档位、需求、设计、用例、审核、模块、状态、文档；编号取现有最大序号 + 1（大项目用 `doc-kit flow task next-id`），纯重构/杂务需求写 `—`。
+3. 在导航表补一行：`TASK-<序号>`（至少三位补零）、标题、档位、需求、设计、用例、审核、模块、状态、文档；编号取现有最大序号 + 1（用 `doc-kit flow task next-id`），纯重构/杂务需求写 `—`。改已有行时按 `flow task show` 给出的位置与原行只改该行。
 4. 按档位建产物：`tweak` 在 `任务列表/plans/TASK-xxx.md` 写简短目标/范围/验收；`native` 建 REQ 卡与模块设计、准备代码审核；`full` 走完整需求/设计/用例/审核/计划；`hotfix` 建 `错误修正/list/N.<名称>问题.md` 并登记 `错误修正/index.md`，记录现象/根因/修复/回归证据。
 5. 关联路径写相对文档根路径；新文档登记到 `index.md`。
 6. 开工交接：确认要开工时运行 `doc-kit flow start --task <N>`（记录起点并切换「正在执行」）；是否现在开工由用户决定。

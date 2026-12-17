@@ -1,6 +1,6 @@
 # doc_flow 模块详细设计
 
-更新日期：2026-12-15
+更新日期：2026-12-16
 
 ## 模块概述
 
@@ -37,13 +37,18 @@
 - `_task_shards()` 读取主索引 `任务列表/index.md` 与 `任务列表/归档/*.md`；归档目录不存在时只看主索引。
 - 同一 TASK 编号以主索引为准；只有同一文件内重复才记录 `duplicates`。
 - `flow task next-id`：跨主表、归档与旧任务目录取最大编号 + 1。
-- `flow task show TASK-xxx`：只输出单条任务，避免模型整篇读索引。
+- `flow task show TASK-xxx`：只输出单条任务，并给出 `位置：<相对文档根的路径>:<行号>` 与
+  `原行：<Markdown 原始行>`，避免模型整篇读索引、也不再 grep 找行号。
 - `flow task list [--status S] [--module M] [--limit N]`：列出匹配任务。
 - `flow task search <关键词>`：按标题与关联路径搜索。
+- `flow task compact [--apply]`：清理任务索引中旧的冗余视图（标题取自剖面
+  `task_legacy_views`，中英文各自识别）；默认 dry-run，只删视图小节，保留主表、其它
+  章节与归档分片，幂等。
 - `flow task migrate-index [--apply]`：把旧「按实施顺序」索引迁移成新 9 列导航表，
   旧索引保存为 `历史索引.md`；旧 `tasks/*.md` 一并登记并保留。默认 dry-run。
-- 升级时安装器检测到旧索引模板或旧任务文档，会提示上述迁移命令；`flow task list`
-  在只有旧任务文档时也会在 stderr 给出提示。
+- 升级时安装器检测到旧索引模板或旧任务文档，会提示上述迁移命令；新格式索引仍含
+  冗余视图时会提示 `flow task compact`；`flow task list` 在只有旧任务文档时也会在
+  stderr 给出提示。
 - 归档阈值（`limits`）：`task_archive_days=90` / `task_archive_keep=100` /
   `progress_archive_keep=30`。已完成任务的完成日期取进度记忆（主文件 + 分片）
   里引用该 TASK 编号的最近条目日期；取不到日期的任务只受数量阈值约束，按编号
@@ -65,9 +70,19 @@ int main(argv=None)
 
 dict | None discover_task(root, config, number=None)
   参数：项目根、完整配置、任务编号（None 取最大编号）
-  返回：{"number", "name", "file", "rel", "path", "kind", "links"}；
-        kind 为 "registry" 或 "legacy"，links 含 requirement / design /
-        test_case / review / plan 五个路径（没有为空串）；找不到返回 None
+  返回：{"number", "name", "file", "rel", "path", "line", "raw", "kind", "links"}；
+        line 为 1 起的物理行号，raw 为原始 Markdown 行；kind 为 "registry" 或
+        "legacy"，links 含 requirement / design / test_case / review / plan
+        五个路径（没有为空串）；找不到返回 None
+
+list[str] legacy_task_views(text, prof)
+  参数：任务索引文本与语言剖面
+  返回：仍含的旧冗余视图三级标题列表（空列表表示没有）
+
+int cmd_task(args)
+  参数：args.task_command（next-id / show / list / search / migrate-index / compact）、
+        args.apply、args.target
+  返回：0 成功；2 配置错误或任务 / 索引缺失
 
 str task_title(task, text)
   参数：旧任务字典与任务文档正文
@@ -220,3 +235,4 @@ flow archive [--apply]
 | 2026-12-14 | 1.2.0 | 任务索引分片、flow task 查询与 migrate-index |
 | 2026-12-15 | 1.3.0 | 任务索引 / 进度记忆按阈值自动归档、flow archive、flow close 自动归档 |
 | 2026-12-15 | 1.4.0 | flow progress list/show；任务档位列与四档检查（tweak/native/full/hotfix）；归档 10 列迁移 |
+| 2026-12-16 | 未发布 | 任务索引模板单视图化；flow task compact 清理旧视图；show 输出位置与原行 |

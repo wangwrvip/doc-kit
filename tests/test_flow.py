@@ -339,6 +339,15 @@ class TestTaskCommands(FlowCase):
         code, out, _ = self.run_flow("task", "show", "TASK-001")
         self.assertEqual(code, 0, out)
         self.assertIn("归档任务", out)
+        self.assertIn("位置：任务列表/归档/2026.md:7", out)
+        self.assertIn("原行：| TASK-001 | 归档任务 |", out)
+
+    def test_show_main_task_reports_location_and_raw_row(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        code, out, _ = self.run_flow("task", "show", "TASK-001")
+        self.assertEqual(code, 0, out)
+        self.assertIn("位置：任务列表/index.md:7", out)
+        self.assertIn("原行：| TASK-001 | 登录验证码 |", out)
 
     def test_list_filters_status(self):
         archive = ARCHIVE_INDEX.replace("TASK-001", "TASK-003").replace(
@@ -367,6 +376,113 @@ class TestTaskCommands(FlowCase):
         code, out, _ = self.run_flow("task", "list", "--status", "不存在")
         self.assertEqual(code, 0)
         self.assertIn("没有匹配", out)
+
+
+LEGACY_VIEWS_INDEX = """# 任务列表
+
+## 命名与证据目录
+
+- 人工说明必须保留。
+
+## 任务导航
+
+| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 档位 | 文档 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | 主任务 | — | — | — | — | m | 已完成 | full | — |
+
+### 按实施顺序
+
+| 编号 | 标题 | 状态 | 文档 |
+| --- | --- | --- | --- |
+| TASK-001 | 主任务 | 已完成 | — |
+| TASK-099 | 已归档残留 | 已完成 | — |
+
+### 按模块
+
+| 模块 | 编号 | 标题 | 状态 |
+| --- | --- | --- | --- |
+| m | TASK-001 | 主任务 | 已完成 |
+
+### 按阶段
+
+| 阶段 | 编号 | 标题 | 状态 |
+| --- | --- | --- | --- |
+| 已归档 | TASK-099 | 已归档残留 | 已完成 |
+
+## 人工备注
+
+- 也必须保留。
+"""
+
+LEGACY_VIEWS_INDEX_EN = """# Tasks
+
+## Task navigation
+
+| ID | Title | Requirement | Design | Test case | Review | Module | Status | Tier | Document |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | main task | — | — | — | — | m | Completed | full | — |
+
+### By implementation order
+
+| ID | Title | Status | Document |
+| --- | --- | --- | --- |
+| TASK-001 | main task | Completed | — |
+
+### By module
+
+| Module | ID | Title | Status |
+| --- | --- | --- | --- |
+| m | TASK-001 | main task | Completed |
+
+### By phase
+
+| Phase | ID | Title | Status |
+| --- | --- | --- | --- |
+| done | TASK-001 | main task | Completed |
+"""
+
+
+class TestTaskCompact(FlowCase):
+    def test_dry_run_does_not_write(self):
+        self.make(files={"任务列表/index.md": LEGACY_VIEWS_INDEX})
+        code, out, _ = self.run_flow("task", "compact")
+        self.assertEqual(code, 0, out)
+        self.assertIn("--apply", out)
+        self.assertEqual(self.read("docs", "开发文档", "任务列表", "index.md"),
+                         LEGACY_VIEWS_INDEX)
+
+    def test_apply_removes_only_legacy_views_and_is_idempotent(self):
+        self.make(files={"任务列表/index.md": LEGACY_VIEWS_INDEX})
+        code, out, _ = self.run_flow("task", "compact", "--apply")
+        self.assertEqual(code, 0, out)
+        text = self.read("docs", "开发文档", "任务列表", "index.md")
+        for needle in ("### 按实施顺序", "### 按模块", "### 按阶段",
+                       "已归档残留", "TASK-099"):
+            self.assertNotIn(needle, text)
+        for needle in ("## 命名与证据目录", "人工说明必须保留",
+                       "| TASK-001 | 主任务 |", "## 人工备注", "也必须保留"):
+            self.assertIn(needle, text)
+        code, out, _ = self.run_flow("task", "compact", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("无需清理", out)
+        self.assertEqual(self.read("docs", "开发文档", "任务列表", "index.md"), text)
+
+    def test_english_views_use_english_profile(self):
+        self.make(language="en", files={"tasks/index.md": LEGACY_VIEWS_INDEX_EN})
+        code, out, _ = self.run_flow("task", "compact", "--apply")
+        self.assertEqual(code, 0, out)
+        text = self.read("docs", "tasks", "index.md")
+        for needle in ("### By implementation order", "### By module", "### By phase"):
+            self.assertNotIn(needle, text)
+        self.assertIn("| TASK-001 | main task |", text)
+        self.assertIsNone(__import__("re").search(r"[一-鿿]", out))
+
+    def test_archive_contains_no_legacy_views_is_noop(self):
+        self.make(files={"任务列表/index.md": REGISTRY})
+        code, out, _ = self.run_flow("task", "compact", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("无需清理", out)
+        self.assertEqual(self.read("docs", "开发文档", "任务列表", "index.md"), REGISTRY)
 
 
 class TestTaskMigrate(FlowCase):

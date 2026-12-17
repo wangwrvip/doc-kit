@@ -164,6 +164,10 @@
 | 2026-12-14 | doc_symbols | [tools/doc_kit/doc_symbols.py](src/tools/doc_kit/doc_symbols.py.md) | `python3 -m unittest tests.test_symbols -v` 通过 | 已完成；5 项均已修复（含 2 nit） |
 | 2026-12-14 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；2 项均已修复 |
 | 2026-12-14 | install | [install.py](src/install.py.md) | `python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过 | 已完成；3 项均已修复（含 nit） |
+| 2026-12-16 | doc_common | [tools/doc_kit/doc_common.py](src/tools/doc_kit/doc_common.py.md) | `python3 -m unittest tests.test_common -v` 通过 | 已完成；TASK-020 复核无新增问题 |
+| 2026-12-16 | doc_flow | [tools/doc_kit/doc_flow.py](src/tools/doc_kit/doc_flow.py.md) | `python3 -m unittest tests.test_flow -v` 通过 | 已完成；TASK-020 复核无新增问题 |
+| 2026-12-16 | messages | [tools/doc_kit/messages.py](src/tools/doc_kit/messages.py.md) | `python3 -m unittest tests.test_messages tests.test_i18n -v` 通过 | 已完成；TASK-020 复核无新增问题 |
+| 2026-12-16 | install | [install.py](src/install.py.md) | `python3 -m unittest tests.test_install tests.test_bootstrap -v` 通过 | 已完成；TASK-020 复核无新增问题 |
 
 行写法示例（把尖括号内容换成实际值）：
 

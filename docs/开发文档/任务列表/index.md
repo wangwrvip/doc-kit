@@ -3,7 +3,7 @@
 | 属性 | 值 |
 | --- | --- |
 | 当前版本 | 1.4.1 |
-| 更新日期 | 2026-12-15 |
+| 更新日期 | 2026-12-16 |
 
 ## 命名与证据目录
 
@@ -42,6 +42,7 @@
 | TASK-017 | 轻量化：安装器交互选择菜单 | [REQ-002](../需求分析/REQ-002-轻量化与任务档位优化.md) | [install](../详细设计/install/README.md) | [install](../详细设计/测试设计/用例/install.md) | [审核索引](../代码检查/index.md) | install、messages | 已完成 | full | [计划](plans/TASK-014.md) |
 | TASK-018 | 轻量化：文档同步与发布准备 | [REQ-002](../需求分析/REQ-002-轻量化与任务档位优化.md) | [设计稿](../../superpowers/specs/2026-12-15-doc-kit-optimization-design.md) | — | — | 文档、发布 | 已完成 | full | [计划](plans/TASK-014.md) |
 | TASK-019 | 精简 README 并补四档任务工作流 | — | — | — | — | README | 已完成 | tweak | [计划](plans/TASK-019.md) |
+| TASK-020 | 任务索引上下文瘦身与查询硬化 | [REQ-003](../需求分析/REQ-003-任务索引上下文瘦身与查询硬化.md) | [doc_flow](../详细设计/doc_flow/README.md)、[doc_common](../详细设计/doc_common/README.md)、[install](../详细设计/install/README.md) | — | [审核索引](../代码检查/index.md) | doc_flow、doc_common、install、kit、skills | 已完成 | native | [设计稿](../../superpowers/specs/2026-12-16-task-index-context-slimming-design.md) |
 
 > TASK-001~009 为历史任务，均为内部开发；需求列除 TASK-009 外统一写 `—`。历史任务的
 > 用例 / 审核列指向该任务主要模块的文档，多模块任务以主模块为准；TASK-004 是 skills

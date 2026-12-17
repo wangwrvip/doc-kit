@@ -565,10 +565,27 @@ MESSAGES = {
     "flow.task.module": {"zh": "模块", "en": "Module"},
     "flow.task.status": {"zh": "状态", "en": "Status"},
     "flow.task.tier": {"zh": "档位", "en": "Tier"},
+    "flow.task.location": {"zh": "位置：%(path)s:%(line)d",
+                            "en": "Location: %(path)s:%(line)d"},
+    "flow.task.raw_row": {"zh": "原行：%(row)s", "en": "Row: %(row)s"},
     "flow.task.list_item": {"zh": "%(identifier)s [%(tier)s] %(title)s（%(status)s）",
                             "en": "%(identifier)s [%(tier)s] %(title)s (%(status)s)"},
     "flow.task.no_match": {"zh": "没有匹配的任务",
                            "en": "No matching tasks"},
+    "flow.task.compact_no_index": {
+        "zh": "找不到任务索引：%(path)s",
+        "en": "Task index not found: %(path)s"},
+    "flow.task.compact_dry": {
+        "zh": "将清理 %(views)d 个冗余视图、删除 %(lines)d 行（%(before)d → %(after)d 字符）；加 --apply 执行。",
+        "en": "Will remove %(views)d redundant view(s) and %(lines)d line(s) "
+              "(%(before)d -> %(after)d chars); add --apply to write."},
+    "flow.task.compact_done": {
+        "zh": "已清理 %(views)d 个冗余视图、删除 %(lines)d 行（%(before)d → %(after)d 字符）。",
+        "en": "Removed %(views)d redundant view(s) and %(lines)d line(s) "
+              "(%(before)d -> %(after)d chars)."},
+    "flow.task.compact_current": {
+        "zh": "任务索引没有冗余视图，无需清理。",
+        "en": "The task index has no redundant views; nothing to compact."},
     "flow.task.legacy_hint": {
         "zh": "发现 %(count)d 个未登记的旧任务文档；运行 `doc-kit flow task migrate-index` 查看处理建议。",
         "en": "Found %(count)d unregistered legacy task documents; run `doc-kit flow task migrate-index` for guidance."},
@@ -875,6 +892,9 @@ MESSAGES = {
     "install.msg.legacy_tasks": {
         "zh": "发现旧任务索引或 %(count)d 个旧任务文档；运行 `doc-kit flow task migrate-index` 查看迁移计划。",
         "en": "Found a legacy task index or %(count)d legacy task documents; run `doc-kit flow task migrate-index` to see the migration plan."},
+    "install.msg.legacy_task_views": {
+        "zh": "任务索引仍含 %(count)d 个冗余视图；运行 `doc-kit flow task compact` 查看清理计划（加 --apply 执行）。",
+        "en": "The task index still has %(count)d redundant view(s); run `doc-kit flow task compact` to preview (add --apply to write)."},
     "install.msg.error": {"zh": "错误：%(error)s", "en": "Error: %(error)s"},
     "install.msg.setting_up": {
         "zh": "正在设置 doc-kit：%(target)s",

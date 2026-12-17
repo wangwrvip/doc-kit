@@ -49,7 +49,7 @@
 - `{{DOCS_ROOT}}/记忆/`：经验记忆、进度记忆、草稿本
 - `{{DOCS_ROOT}}/详细设计/`：模块 README（从 `_模板_模块README.md` 复制）、测试设计与 `用例/`
 - `{{DOCS_ROOT}}/代码检查/`：规则清单、按代码路径镜像的问题文档
-- `{{DOCS_ROOT}}/任务列表/`：任务导航表与证据（任务总账在 `记忆/进度记忆.md`）；导航表「档位」列取 tweak / native / full / hotfix，建任务先分析并推荐、用户用选择菜单确认
+- `{{DOCS_ROOT}}/任务列表/`：任务导航表与证据（任务总账在 `记忆/进度记忆.md`）；导航表「档位」列取 tweak / native / full / hotfix，建任务先分析并推荐、用户用选择菜单确认；查任务用 `doc-kit flow task show|list|search|next-id`，不 grep、不整篇读 `任务列表/index.md`，改行按 `show` 给出的位置与原行只读/只改该行
 - `{{DOCS_ROOT}}/错误修正/`：问题文档与证据；`{{DOCS_ROOT}}/规范/`：文档审核与代码规范
 - `{{DOCS_ROOT}}/测试记录/`：日志、执行记录、缺陷与异常、测试报告
 - `{{DOCS_ROOT}}/资料/`：参考资料

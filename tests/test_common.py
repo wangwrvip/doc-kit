@@ -441,6 +441,10 @@ class TestLanguageProfile(unittest.TestCase):
         self.assertEqual(doc_common.profile("zh")["check_index"], "代码检查/index.md")
         self.assertEqual(doc_common.profile("en")["check_index"], "code-review/index.md")
         self.assertEqual(set(doc_common.profile("zh")), set(doc_common.profile("en")))
+        self.assertEqual(tuple(doc_common.profile("zh")["task_legacy_views"]),
+                         ("按实施顺序", "按模块", "按阶段"))
+        self.assertEqual(tuple(doc_common.profile("en")["task_legacy_views"]),
+                         ("By implementation order", "By module", "By phase"))
 
     def test_common_messages_have_english(self):
         import messages

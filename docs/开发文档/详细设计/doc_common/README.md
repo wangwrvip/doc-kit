@@ -1,6 +1,6 @@
 # doc_common 模块详细设计
 
-更新日期：2026-12-11
+更新日期：2026-12-16
 
 ## 模块概述
 
@@ -87,6 +87,7 @@ bool fnmatch_path(path: str, pattern: str)
 | `task_dir` / `task_index` / `task_suffix` / `task_headings` | 旧任务文档位置、索引、后缀与必需标题 | `任务列表/tasks`、`任务列表/index.md`、`任务.md`、六个标题 | `tasks/list`、`tasks/index.md`、`-task.md`、五个标题 |
 | `requirement_dir` / `requirement_index` / `requirement_prefix` / `test_case_dir` | 需求分析目录、需求索引、编号前缀、按模块的用例目录 | `需求分析`、`需求分析/index.md`、`REQ-`、`详细设计/测试设计/用例` | `requirements`、`requirements/index.md`、`REQ-`、`detailed-design/test-design/cases` |
 | `task_registry_headers` / `empty_link_cells` | 任务导航表头与「没有关联」的写法 | 编号 / 标题 / 需求 / 设计 / 用例 / 审核 / 模块 / 状态 / 档位 / 文档；含 `无` | ID / Title / Requirement / Design / Test case / Review / Module / Status / Tier / Document；none / n/a / tbd |
+| `task_legacy_views` | 旧任务索引冗余视图的三级标题（`flow task compact` 清理识别） | 按实施顺序 / 按模块 / 按阶段 | By implementation order / By module / By phase |
 | `task_completed_status` | 任务「已完成」状态前缀（归档只挑已完成） | `已完成` | `Completed` |
 | `bugfix_index` / `bugfix_headings` | 错误修正索引与 hotfix 必查章节 | `错误修正/index.md`、问题描述 / 解决方案 / 实现内容 / 测试验证方案 / 测试验证结果 | `bug-fixes/index.md`、Description / Fix / Implementation / Verification |
 | `progress_archive_dir` / `progress_archive_prefix` | 进度记忆归档目录与文件名前缀（`进度记忆-<年份>.md` / `progress-<year>.md`） | `记忆/归档` / `进度记忆-` | `memory/archive` / `progress-` |
@@ -146,3 +147,4 @@ load_config(project_root)
 | 2026-12-14 | 1.2.0 | 新增 task_archive_dir / task_history_index 剖面键 |
 | 2026-12-15 | 1.3.0 | 新增 progress_archive_dir / progress_archive_prefix / task_completed_status 剖面键与归档阈值默认值 |
 | 2026-12-15 | 1.4.0 | 导航表头增加 tier（档位/Tier）；新增 bugfix_index / bugfix_headings 与 flow.escalate_files 默认值 |
+| 2026-12-16 | 未发布 | 新增 task_legacy_views 剖面键（旧任务索引冗余视图标题） |

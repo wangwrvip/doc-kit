@@ -17,8 +17,8 @@ description: 用于要把任务与实施计划连起来的时候：用户说「�
 ## 流程
 
 1. 判断方向：任务→计划，还是计划→任务；两者都缺先登记任务。需求不清先走 `superpowers:brainstorming`。
-2. 任务→计划：读 `任务列表/index.md` 的任务行；用 `superpowers:writing-plans` 写计划，落在项目约定的计划目录（默认 `任务列表/plans/TASK-xxx.md`）；头部写 TASK 链接与 Spec 路径，并把计划路径写入导航行「文档」列。
-3. 计划→任务：导航表新增 `TASK-xxx` 行，把工作项写进需求/设计/用例/审核列（没有写 `—`）；计划头部写回任务编号，同一份计划不重复登记。
+2. 任务→计划：用 `doc-kit flow task show TASK-xxx` 读任务行与位置（不要 grep 或整篇读 `任务列表/index.md`）；用 `superpowers:writing-plans` 写计划，落在项目约定的计划目录（默认 `任务列表/plans/TASK-xxx.md`）；头部写 TASK 链接与 Spec 路径，并把计划路径写入导航行「文档」列。
+3. 计划→任务：用 `doc-kit flow task next-id` 取编号，在导航表新增 `TASK-xxx` 行，把工作项写进需求/设计/用例/审核列（没有写 `—`）；计划头部写回任务编号，同一份计划不重复登记。
 4. 核对双向链接：导航行 ↔ 计划头部的编号与标题一致；不复制计划正文到任务行。
 
 ## 产出

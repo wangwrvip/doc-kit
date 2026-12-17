@@ -23,7 +23,7 @@ Use `doc-kit flow progress list/show` when you need progress entries; do not rea
 3. If `.doc-kit/flow.json` exists, run `doc-kit flow check`; prefer `doc-kit flow close` to finish (checks, writes the Completed skeleton, archives automatically, clears state); fill missing docs first, then the conclusion/verification.
 4. Without flow state: rewrite "In progress" ("(none)" when done); add one entry at the top of "Completed" starting with `- <number> (<date>) **TASK-xxx title**` with conclusion, verification and related requirement/design/test case/review; number continues from the previous entry; each entry ≤ 60 lines.
 5. Sync documents per this round's changes: update `index.md` for doc add/delete/rename; update module design and change log for interface/flow changes; update task/requirement/case/test/convention docs and indexes; record reusable lessons in experience memory.
-6. Update the matching `tasks/index.md` row and related paths when task conclusions change; register new documents in `index.md`.
+6. When task conclusions change, locate the `tasks/index.md` row with `doc-kit flow task show TASK-xxx` (do not grep or read the whole file) and update only that row and related paths; register new documents in `index.md`.
 7. Self-check: `python3 tools/doc_kit/doc_lint.py`; when symbol rules are non-empty run `python3 tools/doc_kit/doc_symbols.py`; fix errors.
 8. Report files written, check results, and open decisions.
 

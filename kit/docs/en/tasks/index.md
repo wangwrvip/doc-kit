@@ -24,7 +24,7 @@
 
 ## Task navigation
 
-Add one row for a new task; keep the three views in sync.
+Add one row for a new task; query with `doc-kit flow task show|list|search`, do not grep or read this whole file; edit only the row from `flow task show`.
 
 | ID | Title | Requirement | Design | Test case | Review | Module | Status | Tier | Document |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -33,18 +33,3 @@ Add one row for a new task; keep the three views in sync.
 Write docs-root-relative plain-text paths; write `—` when absent. If you use a
 Markdown link, it resolves against this file's directory, so use `../` to reach
 the docs root. Pure refactors and chores write `—` in the Requirement column.
-
-### By implementation order
-
-| ID | Title | Status | Document |
-| --- | --- | --- | --- |
-
-### By module
-
-| Module | ID | Title | Status |
-| --- | --- | --- | --- |
-
-### By phase
-
-| Phase | ID | Title | Status |
-| --- | --- | --- | --- |

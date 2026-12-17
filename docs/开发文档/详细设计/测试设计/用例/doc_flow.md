@@ -4,7 +4,7 @@
 | --- | --- |
 | 模块 | `tools/doc_kit/doc_flow.py` |
 | 关联设计 | `详细设计/doc_flow/README.md` |
-| 更新日期 | 2026-12-15 |
+| 更新日期 | 2026-12-16 |
 
 ## 用例清单
 
@@ -61,6 +61,12 @@
 | TC-flow-049 | — | tweak / native / hotfix 任务 | `flow check` | 按档位检查计划、REQ/设计/审核、错误修正文档并跳过无关项 | `tests/test_flow.py::TestTaskTiers.test_tweak_requires_plan_and_skips_heavy_checks` |
 | TC-flow-050 | — | 归档分片为旧 9 列表 | `flow archive --apply` | 分片迁移成 10 列并保留旧行 full 与新行档位 | `tests/test_flow.py::TestTaskTiers.test_archive_migrates_old_nine_column_shard` |
 | TC-flow-051 | — | 非 full 档位改动超过阈值 | `flow check` | 报 `tier-hint` warning；导航行改档立即生效 | `tests/test_flow.py::TestTaskTiers.test_tier_hint_warns_when_change_is_large` |
+| TC-flow-052 | REQ-003 | 主表 TASK-001 在第 7 行 | `flow task show TASK-001` | 输出 `位置：任务列表/index.md:7` 与原行 | `tests/test_flow.py::TestTaskCommands.test_show_main_task_reports_location_and_raw_row` |
+| TC-flow-053 | REQ-003 | 归档有 TASK-001 在第 7 行 | `flow task show TASK-001` | 输出 `位置：任务列表/归档/2026.md:7` 与原行 | `tests/test_flow.py::TestTaskCommands.test_show_archive_task` |
+| TC-flow-054 | REQ-003 | 索引含三张冗余视图 | `flow task compact` | dry-run 不改文件，提示 `--apply` | `tests/test_flow.py::TestTaskCompact.test_dry_run_does_not_write` |
+| TC-flow-055 | REQ-003 | 索引含三视图、主表与人工备注 | `flow task compact --apply` 连跑两次 | 只删三视图与残留行，保留主表/其它章节；第二次无需清理 | `tests/test_flow.py::TestTaskCompact.test_apply_removes_only_legacy_views_and_is_idempotent` |
+| TC-flow-056 | REQ-003 | 英文项目含三张英文视图 | `flow task compact --apply` | 按英文剖面清理，输出无中文 | `tests/test_flow.py::TestTaskCompact.test_english_views_use_english_profile` |
+| TC-flow-057 | REQ-003 | 索引只有主表 | `flow task compact --apply` | 输出无需清理、文件不变 | `tests/test_flow.py::TestTaskCompact.test_archive_contains_no_legacy_views_is_noop` |
 
 ## 维护规则
 

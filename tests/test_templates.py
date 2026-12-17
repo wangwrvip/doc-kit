@@ -304,6 +304,25 @@ class TestSkeletonTemplates(unittest.TestCase):
         self.assertIn("### <前缀><序号> <标题>（<严重度>）【<状态>】", text)
 
 
+class TestTaskIndexTemplate(unittest.TestCase):
+    """任务索引模板只保留主表，并引导用 flow task 查询而不是 grep / 整篇读。"""
+
+    def test_chinese_template_has_single_view(self):
+        text = read(skeleton("任务列表/index.md"))
+        for heading in ("### 按实施顺序", "### 按模块", "### 按阶段"):
+            self.assertNotIn(heading, text)
+        self.assertIn("flow task", text)
+        self.assertNotIn("三种视图", text)
+
+    def test_english_template_has_single_view(self):
+        path = os.path.join(KIT, "kit", "docs", "en", "tasks", "index.md")
+        text = read(path)
+        for heading in ("### By implementation order", "### By module", "### By phase"):
+            self.assertNotIn(heading, text)
+        self.assertIn("flow task", text)
+        self.assertNotIn("three views", text)
+
+
 SKELETON_H2.update({
     "代码检查/index.md": ["纪律", "规则清单", "需要进行复检", "检查结果"],
     "任务列表/index.md": ["命名与证据目录", "任务导航"],

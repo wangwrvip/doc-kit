@@ -3355,7 +3355,11 @@ def run_doctor(argv=None) -> int:
 
 
 def _legacy_task_artifacts(target: str, docs_root: str, language: str):
-    """检测旧任务生成物：返回 (旧任务文档数, 旧索引模板是否为旧格式)。"""
+    """检测旧任务生成物：返回 (旧任务文档数, 旧索引模板, 冗余视图数)。
+
+    冗余视图只在新格式索引上统计，避免旧索引同时报 migrate-index 与 compact
+    两个提示；解析失败时按 0 处理，安装流程保持不中断。
+    """
     prof = doc_common.profile(language)
     base = os.path.join(target, *docs_root.split("/"))
     index_path = os.path.join(base, *prof["task_index"].split("/"))
@@ -3373,6 +3377,13 @@ def _legacy_task_artifacts(target: str, docs_root: str, language: str):
                 count += 1
     except OSError:
         pass
+    views = 0
+    if not old_index:
+        try:
+            import doc_flow
+            views = len(doc_flow.legacy_task_views(text, prof))
+        except Exception:
+            views = 0
     if not old_index and count:
         # 索引已是新格式时，只提示尚未按编号登记的旧任务原文；已登记的
         # 历史原文（如 doc-kit-ref 自己的 tasks/*任务.md）不该每次升级都提醒。
@@ -3383,20 +3394,22 @@ def _legacy_task_artifacts(target: str, docs_root: str, language: str):
             count = len(doc_flow._unregistered_legacy_docs(root, config))
         except Exception:
             pass  # 计算失败时保留原始计数，保守提醒
-    return count, old_index
+    return count, old_index, views
 
 
 def _print_legacy_hint(target: str, language: str) -> None:
-    """升级后提示旧任务生成物的迁移入口；没有旧生成物时静默。"""
+    """升级后提示旧任务生成物的迁移 / 清理入口；没有旧生成物时静默。"""
     try:
         config = doc_common.load_config(target)
     except doc_common.ConfigError:
         return
     docs_root = os.path.relpath(doc_common.docs_root(target, config), target)
     docs_root = docs_root.replace(os.sep, "/")
-    count, old_index = _legacy_task_artifacts(target, docs_root, language)
+    count, old_index, views = _legacy_task_artifacts(target, docs_root, language)
     if count or old_index:
         print(messages.t("install.msg.legacy_tasks", language, count=count))
+    if views:
+        print(messages.t("install.msg.legacy_task_views", language, count=views))
 
 
 def _ask_language(args) -> None:

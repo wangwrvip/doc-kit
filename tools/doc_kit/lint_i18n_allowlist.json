@@ -599,6 +599,11 @@
     },
     {
       "file": "tools/doc_kit/doc_flow.py",
+      "value": "清理任务索引中的冗余视图",
+      "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_flow.py",
       "value": "真正写文件；默认只打印计划",
       "reason": "flow 的中文输出模板与中文章节判定词，仅用于中文项目"
     },
@@ -636,6 +641,21 @@
       "file": "install.py",
       "value": "按实施顺序",
       "reason": "安装器迁移检测的旧索引表头词，仅用于中文项目"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "按模块",
+      "reason": "中文语言剖面数据（旧任务索引冗余视图标题），供中文项目 compact 清理识别"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "按阶段",
+      "reason": "中文语言剖面数据（旧任务索引冗余视图标题），供中文项目 compact 清理识别"
+    },
+    {
+      "file": "tools/doc_kit/doc_common.py",
+      "value": "按实施顺序",
+      "reason": "中文语言剖面数据（旧任务索引冗余视图标题），供中文项目 compact 清理识别"
     },
     {
       "file": "tools/doc_kit/doc_common.py",

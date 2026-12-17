@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `doc-kit flow task compact [--apply]`：清理旧任务索引的「按实施顺序 / 按模块 /
+  按阶段」冗余视图（标题取自语言剖面 `task_legacy_views`，支持中英文），默认 dry-run；
+  安装器升级检测到新格式索引仍含旧视图时提示运行该命令。
+- `doc-kit flow task show` 输出 `位置：<相对文档根路径>:<行号>` 与 `原行：<Markdown 原始行>`，
+  便于直接定位与精确改行。
+
+### Changed
+
+- 任务索引中英文模板改为只保留主表，说明改为用 `flow task show|list|search` 查询，
+  不再要求维护三张视图。
+- `AGENTS.md` 核心与 task / resume / plan / sync skills 明确以 `flow task` 为默认读写
+  入口，不 grep、不整篇读 `任务列表/index.md`；改行按 `show` 给出的位置与原行只改该行。
+
 ## [1.4.1] - 2026-12-15
 
 ### Fixed

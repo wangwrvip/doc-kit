@@ -17,8 +17,8 @@ Do not use: requirement clarification (`superpowers:brainstorming`), task regist
 ## Process
 
 1. Decide the direction (task→plan or plan→task); if both are missing, register the task first. Clarify requirements with `superpowers:brainstorming` first.
-2. Task→plan: read the task row in `tasks/index.md`; write the plan with `superpowers:writing-plans` under the project's plan directory (default `tasks/plans/TASK-xxx.md`); put the TASK link and Spec path at the top and write the plan path into the navigation row's "Document" column.
-3. Plan→task: add a `TASK-xxx` row to the navigation table with requirement/design/case/review cells (`—` when absent); write the task ID back into the plan header; never import the same plan twice.
+2. Task→plan: read the task row and location with `doc-kit flow task show TASK-xxx` (do not grep or read `tasks/index.md` in full); write the plan with `superpowers:writing-plans` under the project's plan directory (default `tasks/plans/TASK-xxx.md`); put the TASK link and Spec path at the top and write the plan path into the navigation row's "Document" column.
+3. Plan→task: get the ID with `doc-kit flow task next-id`, add a `TASK-xxx` row to the navigation table with requirement/design/case/review cells (`—` when absent); write the task ID back into the plan header; never import the same plan twice.
 4. Verify the bidirectional link: IDs and titles match on both sides; do not copy plan content into task rows.
 
 ## Output

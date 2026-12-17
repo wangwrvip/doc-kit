@@ -23,7 +23,7 @@ description: 用于一轮工作收尾的时候：完成了一个阶段、用户�
 3. 有 `.doc-kit/flow.json` 时跑 `doc-kit flow check`；收尾优先跑 `doc-kit flow close`（检查、写「已执行」骨架、自动归档、清状态）；有缺口先补文档，再补结论/验证。
 4. 没有 flow 状态时：重写「正在执行」（完成后写「（无）」），在「已执行」顶部新增一条，格式 `- <序号>（日期）**TASK-xxx 标题**`，写结论、验证与关联需求/设计/用例/审核，编号续上一条，条目 ≤60 行。
 5. 按本轮改动同步文档：文档增删改名同步 `index.md`；接口/流程变化更新模块设计并补修改日志；任务/需求/用例/测试/约定变化更新对应文档与索引；可复用结论进经验记忆。
-6. 涉及任务结论时同步 `任务列表/index.md` 对应行与关联路径；新文档登记到 `index.md`。
+6. 涉及任务结论时用 `doc-kit flow task show TASK-xxx` 定位 `任务列表/index.md` 对应行与关联路径（不要 grep 或整篇读），只改该行；新文档登记到 `index.md`。
 7. 自检：`python3 tools/doc_kit/doc_lint.py`；符号规则非空时跑 `python3 tools/doc_kit/doc_symbols.py`；修掉 error。
 8. 汇报写入的文件、检查结果与待决策项。
 

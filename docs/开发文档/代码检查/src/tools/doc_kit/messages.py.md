@@ -9,6 +9,7 @@
 | 日期 | 状态 | 说明 |
 | --- | --- | --- |
 | 2026-12-14 | 已完成 | 首轮通读与双语目录测试；记录 2 个低等问题；后续已修复（见文末） |
+| 2026-12-16 | 已完成 | TASK-020 复核：新增 location/raw_row/compact 与安装器视图提示消息；无新增问题 |
 
 ## 检查范围
 
@@ -72,3 +73,13 @@
 | --- | --- |
 | L1 | AST 重复键守护；`TestMessages.test_no_duplicate_keys_in_messages_literal` |
 | L2 | t() 格式化错误带 key；`TestMessages.test_format_error_names_the_key` |
+
+## 复核记录（2026-12-16，TASK-020 / REQ-003）
+
+- 范围：新增 `flow.task.location` / `flow.task.raw_row` / `flow.task.compact_*` 与
+  `install.msg.legacy_task_views` 中英文模板。
+- 核对：每个新键同时有 zh / en 非空值，英文无 CJK；占位符与调用点一致；中文运行时
+  字符串仅出现在本模块与 allowlist。
+- 回归：`python3 -m unittest tests.test_messages tests.test_i18n -v` 通过；全量
+  721 通过 / 2 跳过。
+- 结论：无新增高 / 中 / 低问题。

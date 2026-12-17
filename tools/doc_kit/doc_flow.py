@@ -7,7 +7,9 @@
 - `flow check`：按映射表检查产物是否在该在的地方（「正在执行」指向、追溯链、
   模块修改日志、测试设计、测试记录、测试报告、「已执行」），只做确定性判断；
 - `flow close`：先跑检查，强项通过后写一条「已执行」骨架并删除状态；
-- `flow context`：按代码路径查该模块的需求 / 设计 / 用例 / 审核文档。
+- `flow context`：按代码路径查该模块的需求 / 设计 / 用例 / 审核文档；
+- `flow task show|list|search|next-id`：只读查询任务索引；`show` 输出位置与原行；
+- `flow task compact [--apply]`：清理旧任务索引中的冗余视图（默认 dry-run）。
 
 不负责：判断文档内容质量（交给 `doc-kit-audit`）、阻断写入（钩子仍 fail-open）、
 替代 `doc_lint.py` 的结构规则。所有路径、章节名与表头都从语言剖面取，不写死中文。
@@ -19,6 +21,7 @@
     python3 tools/doc_kit/doc_flow.py close [--task N]
     python3 tools/doc_kit/doc_flow.py context <路径> [--json] [--target DIR]
     python3 tools/doc_kit/doc_flow.py archive [--apply] [--target DIR]
+    python3 tools/doc_kit/doc_flow.py task compact [--apply] [--target DIR]
 """
 from __future__ import annotations
 
@@ -255,8 +258,10 @@ def _task_shards(root: str, config: dict):
 def _registry_candidates(root: str, config: dict):
     """解析主索引与归档分片，返回 (candidates, duplicates, prof)。
 
-    `candidates` 的键是 TASK 编号，值是 `(values, rel, path)`。主索引在前，
-    同一编号以主索引为准；只有同一个文件内重复才加入 `duplicates`。
+    `candidates` 的键是 TASK 编号，值是 `(values, rel, path, line, raw)`；
+    `line` 是 1 起的物理行号，`raw` 是原始 Markdown 行，供 `flow task show`
+    定位与精确改写单行。主索引在前，同一编号以主索引为准；只有同一个文件内
+    重复才加入 `duplicates`。
     """
     prof = doc_common.profile(language(config))
     headers_to_keys = {header: key for key, header in prof["task_registry_headers"].items()}
@@ -266,26 +271,28 @@ def _registry_candidates(root: str, config: dict):
     candidates = {}
     duplicates = set()
     for rel, path in _task_shards(root, config):
-        for headers, cells in _registry_rows(
+        for headers, data_rows in _registry_blocks(
                 read_text(path) or "",
                 registry_headers["number"],
                 registry_headers["title"],
                 link_headers):
-            values = {}
-            for header, cell in zip(headers, cells):
-                key = headers_to_keys.get(header)
-                if key:
-                    values[key] = cell
-            task_number = _task_number(values.get("number", ""))
-            title = values.get("title", "").strip()
-            if task_number is None or not title:
-                continue
-            if task_number in candidates:
-                # 主索引优先：归档副本静默跳过；只有同一文件内重复才告警。
-                if candidates[task_number][1] == rel:
-                    duplicates.add(task_number)
-                continue
-            candidates[task_number] = (values, rel, path)
+            for line_index, cells, raw in data_rows:
+                values = {}
+                for header, cell in zip(headers, cells):
+                    key = headers_to_keys.get(header)
+                    if key:
+                        values[key] = cell
+                task_number = _task_number(values.get("number", ""))
+                title = values.get("title", "").strip()
+                if task_number is None or not title:
+                    continue
+                if task_number in candidates:
+                    # 主索引优先：归档副本静默跳过；只有同一文件内重复才告警。
+                    if candidates[task_number][1] == rel:
+                        duplicates.add(task_number)
+                    continue
+                candidates[task_number] = (values, rel, path,
+                                           line_index + 1, raw)
     return candidates, duplicates, prof
 
 
@@ -307,8 +314,13 @@ def _normalize_tier(value):
     return _DEFAULT_TIER, False
 
 
-def _task_dict(number: int, values: dict, rel: str, path: str, prof: dict) -> dict:
-    """把登记表一行转成任务字典（保持 discover_task 的返回形状）。"""
+def _task_dict(number: int, values: dict, rel: str, path: str, prof: dict,
+               line: int = 0, raw: str = "") -> dict:
+    """把登记表一行转成任务字典（保持 discover_task 的返回形状）。
+
+    `line` 与 `raw` 保留该行在索引文件中的位置与原文，供 `flow task show`
+    输出给模型直接定位与改行；旧调用方不传时保持空值。
+    """
     empty_cells = set(cell.lower() for cell in prof["empty_link_cells"])
     links = {key: _cell_target(values.get(key, ""), rel, empty_cells)
              for key in _LINK_KEYS}
@@ -316,6 +328,7 @@ def _task_dict(number: int, values: dict, rel: str, path: str, prof: dict) -> di
     tier, tier_valid = _normalize_tier(tier_raw)
     return {"number": number, "name": values["title"].strip(),
             "file": "TASK-%03d" % number, "rel": rel, "path": path,
+            "line": line, "raw": raw,
             "kind": "registry", "links": links,
             "module": values.get("module", "").strip(),
             "status": values.get("status", "").strip(),
@@ -325,8 +338,8 @@ def _task_dict(number: int, values: dict, rel: str, path: str, prof: dict) -> di
 def _all_registry_tasks(root: str, config: dict) -> list:
     """按编号升序返回主索引与归档里的全部任务。"""
     candidates, _duplicates, prof = _registry_candidates(root, config)
-    return [_task_dict(number, values, rel, path, prof)
-            for number, (values, rel, path) in sorted(candidates.items())]
+    return [_task_dict(number, values, rel, path, prof, line=line, raw=raw)
+            for number, (values, rel, path, line, raw) in sorted(candidates.items())]
 
 
 def _task_from_registry(root: str, config: dict, number=None):
@@ -337,8 +350,8 @@ def _task_from_registry(root: str, config: dict, number=None):
     chosen = int(number) if number is not None else max(candidates)
     if chosen not in candidates:
         return None
-    values, rel, path = candidates[chosen]
-    task = _task_dict(chosen, values, rel, path, prof)
+    values, rel, path, line, raw = candidates[chosen]
+    task = _task_dict(chosen, values, rel, path, prof, line=line, raw=raw)
     task["duplicates"] = sorted(duplicates)
     return task
 
@@ -1789,6 +1802,110 @@ def _migrate_task_index(root: str, config: dict, language_code: str, apply: bool
     return 0
 
 
+def _legacy_view_spans(text: str, prof: dict):
+    """找出旧任务索引里的冗余视图小节，返回 [(起行, 止行, 标题), ...]。
+
+    标题由语言剖面的 `task_legacy_views` 给出；只认三级标题的精确匹配，
+    围栏代码块内不参与识别。止行是不包含的下一个 1~3 级标题（或文件尾）。
+    """
+    headings = set(prof.get("task_legacy_views") or ())
+    lines = text.splitlines()
+    spans = []
+    in_fence = False
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            index += 1
+            continue
+        if in_fence:
+            index += 1
+            continue
+        match = re.match(r"^###\s+(.+?)\s*$", line)
+        if match and match.group(1) in headings:
+            end = index + 1
+            fence = False
+            while end < len(lines):
+                candidate = lines[end]
+                if candidate.lstrip().startswith("```"):
+                    fence = not fence
+                    end += 1
+                    continue
+                if not fence and re.match(r"^#{1,3}\s+", candidate):
+                    break
+                end += 1
+            spans.append((index, end, match.group(1)))
+            index = end
+            continue
+        index += 1
+    return spans
+
+
+def legacy_task_views(text: str, prof: dict) -> list:
+    """返回任务索引中命中语言剖面的旧冗余视图标题（按出现顺序）。"""
+    return [title for _start, _end, title in _legacy_view_spans(text, prof)]
+
+
+def _strip_legacy_views(text: str, prof: dict):
+    """返回 (清理后文本, 删除的视图标题列表, 删除的行数)。
+
+    只删视图小节本身；其余章节、主表与人工备注保持原样。删除处于两个
+    保留段之间时，收缩接缝处的重复空行；文件末尾统一保留一个换行。
+    """
+    lines = text.splitlines()
+    spans = _legacy_view_spans(text, prof)
+    if not spans:
+        return text, [], 0
+    removed = set()
+    for start, end, _title in spans:
+        removed.update(range(start, end))
+    kept = []
+    just_removed = False
+    for index, line in enumerate(lines):
+        if index in removed:
+            just_removed = True
+            continue
+        if just_removed and not line.strip() and kept and not kept[-1].strip():
+            # 接缝两侧原本各有一个空行：只保留一个，避免删完视图后留下双空行。
+            just_removed = False
+            continue
+        kept.append(line)
+        just_removed = False
+    while kept and not kept[-1].strip():
+        kept.pop()
+    result = "\n".join(kept)
+    if text.endswith("\n") and result:
+        result += "\n"
+    removed_lines = len(lines) - len(kept)
+    return result, [title for _start, _end, title in spans], removed_lines
+
+
+def _compact_task_index(root: str, config: dict, language_code: str, apply: bool) -> int:
+    """清理任务索引里的旧冗余视图；默认 dry-run，只有 --apply 才原子写回。
+
+    只处理主索引，归档分片不动；视图里的已归档残留行随视图一起删除。
+    """
+    prof = doc_common.profile(language_code)
+    index_path = os.path.join(docs_root(root, config), *prof["task_index"].split("/"))
+    old_text = read_text(index_path)
+    if old_text is None:
+        print(messages.t("flow.task.compact_no_index", language_code,
+                         path=prof["task_index"]), file=sys.stderr)
+        return 2
+    new_text, views, removed_lines = _strip_legacy_views(old_text, prof)
+    if not views:
+        print(messages.t("flow.task.compact_current", language_code))
+        return 0
+    template = "flow.task.compact_done" if apply else "flow.task.compact_dry"
+    if apply:
+        write_text_atomic(index_path, new_text)
+    print(messages.t(template, language_code,
+                     views=len(views), lines=removed_lines,
+                     before=len(old_text), after=len(new_text)))
+    return 0
+
+
 def _unregistered_legacy_docs(root: str, config: dict) -> list:
     """旧任务文档里尚未出现在新索引 / 归档中的条目。"""
     registered = {task["number"] for task in _all_registry_tasks(root, config)}
@@ -1814,6 +1931,9 @@ def cmd_task(args) -> int:
     if args.task_command == "migrate-index":
         return _migrate_task_index(root, config, lang, args.apply)
 
+    if args.task_command == "compact":
+        return _compact_task_index(root, config, lang, args.apply)
+
     if args.task_command == "next-id":
         numbers = [task["number"] for task in _all_registry_tasks(root, config)]
         numbers.extend(_legacy_task_numbers(root, config))
@@ -1829,6 +1949,11 @@ def cmd_task(args) -> int:
             return 2
         print(messages.t("flow.task.show_header", lang,
                          identifier=task["file"], title=task["name"]))
+        if task.get("line"):
+            print(messages.t("flow.task.location", lang,
+                             path=task["rel"], line=task["line"]))
+        if task.get("raw"):
+            print(messages.t("flow.task.raw_row", lang, row=task["raw"]))
         for key in _LINK_KEYS:
             value = task["links"].get(key) or ""
             if value:
@@ -1993,6 +2118,11 @@ def build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--apply", action="store_true",
                          help="真正写文件；默认只打印计划")
     migrate.add_argument("--target", default=".")
+
+    compact = task_sub.add_parser("compact", help="清理任务索引中的冗余视图")
+    compact.add_argument("--apply", action="store_true",
+                         help="真正写文件；默认只打印计划")
+    compact.add_argument("--target", default=".")
 
     archive = sub.add_parser("archive", help="按阈值归档任务索引与进度记忆")
     archive.add_argument("--apply", action="store_true",

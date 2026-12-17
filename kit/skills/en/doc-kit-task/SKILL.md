@@ -16,9 +16,9 @@ Do not use: checking code (`doc-kit-check`) or syncing progress (`doc-kit-sync`)
 
 ## Registering a task
 
-1. Read the task navigation table in `tasks/index.md`; follow the `AGENTS.md` convention and use `superpowers:brainstorming` first when required.
+1. Query existing tasks with `doc-kit flow task show|list|search` and get the next ID with `doc-kit flow task next-id`; do not grep or read `tasks/index.md` in full; follow the `AGENTS.md` convention and use `superpowers:brainstorming` first when required.
 2. **Analyze and recommend a tier**: read the request and inspect related modules/files; recommend `hotfix` (existing behavior bug), `tweak` (small change), `native` (regular feature needing REQ + design + review), or `full` (complex/cross-module/architecture) with reasons and affected modules; present choices and let the user confirm or pick another; no typed parameters.
-3. Add one row: `TASK-<id>` (at least three zero-padded digits), title, tier, requirement, design, test case, review, module, status, document; number = current maximum + 1 (use `doc-kit flow task next-id` on large projects); write `—` for pure refactors/chores.
+3. Add one row: `TASK-<id>` (at least three zero-padded digits), title, tier, requirement, design, test case, review, module, status, document; number = current maximum + 1 (use `doc-kit flow task next-id`); write `—` for pure refactors/chores. When editing an existing row, use only the location and raw row printed by `flow task show`.
 4. Create artifacts for the tier: `tweak` writes a short target/scope/acceptance brief in `tasks/plans/TASK-xxx.md`; `native` creates the REQ card, module design, and code review; `full` uses the full requirement/design/case/review/plan chain; `hotfix` creates `bug-fixes/list/N.<name>-issue.md` registered in `bug-fixes/index.md` with symptom, root cause, fix, and regression evidence.
 5. Write docs-root-relative paths; register new documents in `index.md`.
 6. Start handoff: when the user confirms starting, run `doc-kit flow start --task <N>` (records the base and switches "In progress"); whether to start now is the user's call.

@@ -18,7 +18,7 @@ Do not use: syncing progress (`doc-kit-sync`) or creating tasks (`doc-kit-task`)
 
 1. Read "In progress" in `memory/progress.md`; read "Completed" entries only when details are needed; `doc-kit flow progress list/show` can be used to query.
 2. Read "User settings" in `memory/experience.md`; read the matching chapter only when needed.
-3. Locate the task row by TASK ID in `tasks/index.md` (use `doc-kit flow task show TASK-xxx` on large projects); completed tasks may be in `archive/*.md`; plans live in `plans/`.
+3. Locate the task row with `doc-kit flow task show TASK-xxx` (prints location and raw row; do not grep or read `tasks/index.md` in full); completed tasks may be in `archive/*.md`; plans live in `plans/`.
 4. Compare progress memory, the task row, unfinished plan items, and `git log`; list inconsistencies item by item.
 5. Output a resume summary: current task, related document paths, done/undone, conflicts, suggested next step.
 

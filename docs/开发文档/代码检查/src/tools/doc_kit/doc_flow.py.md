@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 2026-12-14 | 已完成 | 首轮通读与 flow 行为测试；记录 1 个中等问题、3 个低等问题 |
 | 2026-12-14 | 已修复 M1 | 重复 TASK 编号保留第一行并告警；新增 `duplicate-task` 检查与回归用例 |
+| 2026-12-16 | 已完成 | TASK-020 复核：show 位置/原行与 compact 清理旧视图；无新增问题 |
 
 ## 检查范围
 
@@ -125,4 +126,15 @@
   `start` / `check` 对未知编号都是退出码 2。
 - 用户决策：已修复。显式给出 `--task` 且找不到时打印 `flow.err.no_task` 并返回 2；
   回归用例 `TestContext.test_context_unknown_task_exits_2`。
+
+## 复核记录（2026-12-16，TASK-020 / REQ-003）
+
+- 范围：`_registry_candidates` / `_task_dict` 带 1 起行号与原始行；新增
+  `_legacy_view_spans` / `legacy_task_views` / `_strip_legacy_views` /
+  `_compact_task_index`；`cmd_task` 增加 `show` 的位置/原行与 `compact` 子命令。
+- 核对：主表与归档分片位置正确；compact 只认剖面 `task_legacy_views` 的三级标题、
+  围栏代码块内不误匹配、只删视图小节、接缝空行收敛、原子写且幂等；英文输出无 CJK。
+- 回归：`python3 -m unittest tests.test_flow -v` 通过；全量 721 通过 / 2 跳过；
+  `python3 tools/doc_kit/doc_lint.py` 0 error / 0 warning。
+- 结论：无新增高 / 中 / 低问题。
 

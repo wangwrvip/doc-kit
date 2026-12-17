@@ -1,6 +1,6 @@
 # doc-kit 使用速查
 
-更新日期：2026-12-15
+更新日期：2026-12-16
 适用版本：doc-kit 1.4.1
 
 一句话：**装进项目 → `/doc-kit-init` 一次 → 日常只记两个 skill：`doc-kit-task` 开工、
@@ -84,6 +84,9 @@ python3 /path/to/doc-kit/install.py --target <项目>
 - 触发方式：`flow close` 收尾时自动归档；`doc_lint` 报 I03（归档阈值）时，AI 自行运行
   `doc-kit flow archive --apply`，不需要用户手敲归档命令。
 - 归档后 `flow task show|list|search` 与 `flow` 跨主表、归档分片查询，模型不需要整篇读索引。
+- 任务索引模板已改为单视图：查任务用 `doc-kit flow task show|list|search`，不要 grep 或
+  整篇读 `任务列表/index.md`；`flow task show` 会输出 `位置：路径:行号` 与原始行，改行
+  只按该行处理。旧索引仍有三视图时，升级提示或运行 `flow task compact [--apply]` 清理。
 
 ## 4. 常用命令
 
@@ -94,9 +97,11 @@ doc-kit flow check --strict --json        # 提醒升级为错误 / 机器输出
 doc-kit flow close                        # 检查通过后写「已执行」骨架
 doc-kit flow context src/auth/login.py [--task N]  # 改这个模块前该读哪些文档
 doc-kit flow task next-id                 # 下一个 TASK 编号（大项目用）
-doc-kit flow task show TASK-123           # 只读单条任务
+doc-kit flow task show TASK-123           # 只读单条任务（含位置与原始行）
 doc-kit flow task list --status 进行中    # 列出匹配任务
 doc-kit flow task search 关键词           # 按标题 / 关联路径搜索
+doc-kit flow task compact                 # 清理旧索引冗余视图计划（默认 dry-run）
+doc-kit flow task compact --apply         # 执行清理：删除按实施顺序/按模块/按阶段视图
 doc-kit flow task migrate-index           # 旧索引迁移计划（默认 dry-run）
 doc-kit flow task migrate-index --apply   # 执行迁移；旧索引存为 `历史索引.md`
 doc-kit flow progress list --limit 10     # 查看正在执行/计划与最近已执行标题

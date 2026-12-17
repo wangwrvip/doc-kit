@@ -39,7 +39,7 @@ Docs root: `{{DOCS_ROOT}}` (configurable at install time). The common core is ma
 - `{{DOCS_ROOT}}/memory/`: experience memory, progress memory, scratchpad
 - `{{DOCS_ROOT}}/detailed-design/`: module READMEs (copied from `_template_module-README.md`), test design and `cases/`
 - `{{DOCS_ROOT}}/code-review/`: rule checklist, issue documents mirroring code paths
-- `{{DOCS_ROOT}}/tasks/`: task navigation table and evidence (task ledger in `memory/progress.md`); the Tier column takes tweak / native / full / hotfix; analyze and recommend first, user confirms via selection menu
+- `{{DOCS_ROOT}}/tasks/`: task navigation table and evidence (task ledger in `memory/progress.md`); the Tier column takes tweak / native / full / hotfix; analyze and recommend first, user confirms via selection menu; query tasks with `doc-kit flow task show|list|search|next-id`, do not grep or read `tasks/index.md` in full, and edit only the row at the location and raw row printed by `show`
 - `{{DOCS_ROOT}}/bug-fixes/`: issue documents and evidence; `{{DOCS_ROOT}}/standards/`: doc review and coding standards
 - `{{DOCS_ROOT}}/test-records/`: test logs, execution records, defects, reports
 - `{{DOCS_ROOT}}/references/`: reference material

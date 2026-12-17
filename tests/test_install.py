@@ -1889,3 +1889,22 @@ class TestUpgradeAddsRequirementIndexLink(InstallCase):
         code, out, _ = self.install()
         self.assertEqual(code, 0)
         self.assertIn("migrate-index", out)
+
+    def test_redundant_views_trigger_compact_hint(self):
+        """新格式索引仍含三张冗余视图时，升级提示 flow task compact。"""
+        self.assertEqual(self.install()[0], 0)
+        index = ("# 任务列表\n\n## 任务导航\n\n"
+                 "| 编号 | 标题 | 需求 | 设计 | 用例 | 审核 | 模块 | 状态 | 档位 | 文档 |\n"
+                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+                 "| TASK-001 | 主任务 | — | — | — | — | — | 已完成 | full | — |\n\n"
+                 "### 按模块\n\n"
+                 "| 模块 | 编号 | 标题 | 状态 |\n"
+                 "| --- | --- | --- | --- |\n"
+                 "| m | TASK-001 | 主任务 | 已完成 |\n")
+        with open(self.path("docs/开发文档/任务列表/index.md"), "w",
+                  encoding="utf-8", newline="\n") as fh:
+            fh.write(index)
+        code, out, _ = self.install()
+        self.assertEqual(code, 0)
+        self.assertIn("flow task compact", out)
+        self.assertNotIn("migrate-index", out)
