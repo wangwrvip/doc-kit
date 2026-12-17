@@ -78,4 +78,4 @@ t(key, language, **kwargs)
 | 2026-12-14 | 1.1.3 | flow 编号分隔符与模块校验文案 |
 | 2026-12-14 | 1.2.0 | flow task 查询与迁移提示文案 |
 | 2026-12-15 | 1.4.0 | flow progress/progress 档位检查提示、hotfix 与安装器菜单文案 |
-| 2026-12-16 | 未发布 | 新增 flow task 位置/原行、compact 清理与安装器冗余视图提示文案 |
+| 2026-12-16 | 1.5.0 | 新增 flow task 位置/原行、compact 清理与安装器冗余视图提示文案 |

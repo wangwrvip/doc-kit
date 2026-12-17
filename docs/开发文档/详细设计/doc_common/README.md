@@ -147,4 +147,4 @@ load_config(project_root)
 | 2026-12-14 | 1.2.0 | 新增 task_archive_dir / task_history_index 剖面键 |
 | 2026-12-15 | 1.3.0 | 新增 progress_archive_dir / progress_archive_prefix / task_completed_status 剖面键与归档阈值默认值 |
 | 2026-12-15 | 1.4.0 | 导航表头增加 tier（档位/Tier）；新增 bugfix_index / bugfix_headings 与 flow.escalate_files 默认值 |
-| 2026-12-16 | 未发布 | 新增 task_legacy_views 剖面键（旧任务索引冗余视图标题） |
+| 2026-12-16 | 1.5.0 | 新增 task_legacy_views 剖面键（旧任务索引冗余视图标题） |

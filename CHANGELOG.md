@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-17
+
 ### Added
 
 - 新增 `doc-kit flow task compact [--apply]`：清理旧任务索引的「按实施顺序 / 按模块 /

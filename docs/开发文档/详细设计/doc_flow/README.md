@@ -235,4 +235,4 @@ flow archive [--apply]
 | 2026-12-14 | 1.2.0 | 任务索引分片、flow task 查询与 migrate-index |
 | 2026-12-15 | 1.3.0 | 任务索引 / 进度记忆按阈值自动归档、flow archive、flow close 自动归档 |
 | 2026-12-15 | 1.4.0 | flow progress list/show；任务档位列与四档检查（tweak/native/full/hotfix）；归档 10 列迁移 |
-| 2026-12-16 | 未发布 | 任务索引模板单视图化；flow task compact 清理旧视图；show 输出位置与原行 |
+| 2026-12-16 | 1.5.0 | 任务索引模板单视图化；flow task compact 清理旧视图；show 输出位置与原行 |
