@@ -122,8 +122,8 @@ Claude：doc-kit-sync → flow check → 补缺口 → flow close → doc_lint
 ## 已知限制与未验证
 
 - **Windows 和 macOS 的真机行为没有实测**，只由 CI 覆盖（Windows 部分用例因管理员权限、
-  POSIX shell 等跳过）；本地开发机是 Linux。Windows 钩子依赖 Git Bash，或显式用
-  `--python-cmd` 改走 exec form。
+  符号链接、`umask` / 可执行位与 POSIX shell 等要求跳过）；本地开发机是 Linux。Windows
+  钩子依赖 Git Bash，或显式用 `--python-cmd` 改走 exec form。
 - 钩子依据本机 Claude Code **2.1.332** 的实现与文档；版本变化后行为可能变化，但钩子全部
   fail-open，失败只会不生效。
 - 端到端 `claude -p` 验证没有做；skills 由结构测试与场景测试台覆盖。
